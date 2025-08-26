@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { 
   LayoutDashboard, 
   Users, 
@@ -19,13 +20,23 @@ import {
   Clock,
   MapPin,
   TrendingUp,
-  Activity
+  Activity,
+  Download,
+  Printer,
+  Filter,
+  CalendarIcon,
+  FileDown,
+  Table
 } from 'lucide-react';
 import { toast } from 'sonner';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
+import { format, parseISO, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from 'date-fns';
 
 const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const [employees, setEmployees] = useState([]);
   const [attendance, setAttendance] = useState([]);
+  const [filteredAttendance, setFilteredAttendance] = useState([]);
   const [stats, setStats] = useState({});
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -37,11 +48,26 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     employee_id: ''
   });
 
+  // Report filters
+  const [reportFilters, setReportFilters] = useState({
+    startDate: '',
+    endDate: '',
+    employeeId: 'all',
+    attendanceType: 'all',
+    dateRange: 'all'
+  });
+
+  const [isExporting, setIsExporting] = useState(false);
+
   useEffect(() => {
     fetchEmployees();
     fetchAttendance();
     fetchStats();
   }, []);
+
+  useEffect(() => {
+    applyFilters();
+  }, [attendance, reportFilters]);
 
   const fetchEmployees = async () => {
     try {
@@ -68,6 +94,58 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     } catch (error) {
       console.error('Failed to fetch stats:', error);
     }
+  };
+
+  const applyFilters = () => {
+    let filtered = [...attendance];
+
+    // Apply date filters
+    if (reportFilters.dateRange !== 'all') {
+      const now = new Date();
+      let startDate, endDate;
+
+      switch (reportFilters.dateRange) {
+        case 'today':
+          startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+          break;
+        case 'week':
+          startDate = startOfWeek(now);
+          endDate = endOfWeek(now);
+          break;
+        case 'month':
+          startDate = startOfMonth(now);
+          endDate = endOfMonth(now);
+          break;
+        case 'custom':
+          if (reportFilters.startDate && reportFilters.endDate) {
+            startDate = new Date(reportFilters.startDate);
+            endDate = new Date(reportFilters.endDate);
+          }
+          break;
+        default:
+          break;
+      }
+
+      if (startDate && endDate) {
+        filtered = filtered.filter(record => {
+          const recordDate = new Date(record.timestamp);
+          return recordDate >= startDate && recordDate <= endDate;
+        });
+      }
+    }
+
+    // Apply employee filter
+    if (reportFilters.employeeId !== 'all') {
+      filtered = filtered.filter(record => record.user_id === reportFilters.employeeId);
+    }
+
+    // Apply attendance type filter
+    if (reportFilters.attendanceType !== 'all') {
+      filtered = filtered.filter(record => record.type === reportFilters.attendanceType);
+    }
+
+    setFilteredAttendance(filtered);
   };
 
   const handleCreateEmployee = async (e) => {
@@ -123,6 +201,117 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     return attendance.filter(record => 
       new Date(record.timestamp).toDateString() === today
     );
+  };
+
+  // Export Functions
+  const exportToCSV = () => {
+    setIsExporting(true);
+    try {
+      const headers = ['Employee Name', 'Employee ID', 'Type', 'Date', 'Time', 'Location'];
+      const csvContent = [
+        headers.join(','),
+        ...filteredAttendance.map(record => [
+          record.user_name,
+          employees.find(emp => emp.id === record.user_id)?.employee_id || 'N/A',
+          record.type.replace('_', ' ').toUpperCase(),
+          format(parseISO(record.timestamp), 'yyyy-MM-dd'),
+          format(parseISO(record.timestamp), 'HH:mm:ss'),
+          record.location ? `"${record.location.latitude}, ${record.location.longitude}"` : 'N/A'
+        ].join(','))
+      ].join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `attendance-report-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+      
+      toast.success('CSV exported successfully');
+    } catch (error) {
+      toast.error('Failed to export CSV');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const exportToPDF = async () => {
+    setIsExporting(true);
+    try {
+      const element = document.getElementById('attendance-report-table');
+      
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('l', 'mm', 'a4'); // landscape orientation
+      
+      // Add title
+      pdf.setFontSize(20);
+      pdf.text('AttendanceGPS - Attendance Report', 20, 20);
+      
+      // Add date range
+      pdf.setFontSize(12);
+      const dateRange = reportFilters.dateRange !== 'all' 
+        ? `Period: ${reportFilters.dateRange.charAt(0).toUpperCase() + reportFilters.dateRange.slice(1)}`
+        : 'Period: All Records';
+      pdf.text(dateRange, 20, 30);
+      
+      // Add generated date
+      pdf.text(`Generated: ${format(new Date(), 'yyyy-MM-dd HH:mm:ss')}`, 20, 37);
+      
+      // Add table
+      const imgWidth = 257; // A4 landscape width minus margins
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      
+      pdf.addImage(imgData, 'PNG', 20, 45, imgWidth, imgHeight);
+      
+      pdf.save(`attendance-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+      toast.success('PDF exported successfully');
+    } catch (error) {
+      toast.error('Failed to export PDF');
+      console.error('PDF export error:', error);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const printReport = () => {
+    const printContent = document.getElementById('attendance-report-table');
+    const printWindow = window.open('', '_blank');
+    
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>AttendanceGPS - Attendance Report</title>
+          <style>
+            body { font-family: Arial, sans-serif; margin: 20px; }
+            h1 { color: #4f46e5; text-align: center; }
+            .header { margin-bottom: 20px; text-align: center; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+            th { background-color: #f8f9fa; font-weight: bold; }
+            tr:nth-child(even) { background-color: #f9f9f9; }
+            .meta-info { font-size: 12px; color: #666; margin-bottom: 15px; }
+          </style>
+        </head>
+        <body>
+          <h1>AttendanceGPS - Attendance Report</h1>
+          <div class="header">
+            <div class="meta-info">Generated: ${format(new Date(), 'yyyy-MM-dd HH:mm:ss')}</div>
+            <div class="meta-info">Total Records: ${filteredAttendance.length}</div>
+          </div>
+          ${printContent.outerHTML}
+        </body>
+      </html>
+    `);
+    
+    printWindow.document.close();
+    printWindow.print();
   };
 
   return (
@@ -428,35 +617,180 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
             </Dialog>
           </TabsContent>
 
-          {/* Reports Tab */}
+          {/* Enhanced Reports Tab */}
           <TabsContent value="reports" className="space-y-6">
-            <h2 className="text-2xl font-bold text-gray-900">Attendance Reports</h2>
-            
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+              <h2 className="text-2xl font-bold text-gray-900">Attendance Reports</h2>
+              
+              {/* Export Actions */}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  onClick={printReport}
+                  variant="outline"
+                  className="flex items-center space-x-2"
+                >
+                  <Printer className="h-4 w-4" />
+                  <span>Print</span>
+                </Button>
+                <Button
+                  onClick={exportToPDF}
+                  disabled={isExporting}
+                  className="flex items-center space-x-2 bg-red-600 hover:bg-red-700"
+                >
+                  <FileDown className="h-4 w-4" />
+                  <span>{isExporting ? 'Exporting...' : 'Export PDF'}</span>
+                </Button>
+                <Button
+                  onClick={exportToCSV}
+                  disabled={isExporting}
+                  className="flex items-center space-x-2 bg-green-600 hover:bg-green-700"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>{isExporting ? 'Exporting...' : 'Export CSV'}</span>
+                </Button>
+              </div>
+            </div>
+
+            {/* Filters */}
             <Card className="glass shadow-lg border-0">
               <CardHeader>
                 <CardTitle className="flex items-center space-x-2">
-                  <FileText className="h-5 w-5 text-indigo-600" />
-                  <span>All Attendance Records</span>
+                  <Filter className="h-5 w-5 text-indigo-600" />
+                  <span>Report Filters</span>
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="overflow-x-auto">
-                  <table className="w-full">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div>
+                    <Label>Date Range</Label>
+                    <Select
+                      value={reportFilters.dateRange}
+                      onValueChange={(value) => setReportFilters({...reportFilters, dateRange: value})}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select range" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Time</SelectItem>
+                        <SelectItem value="today">Today</SelectItem>
+                        <SelectItem value="week">This Week</SelectItem>
+                        <SelectItem value="month">This Month</SelectItem>
+                        <SelectItem value="custom">Custom Range</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {reportFilters.dateRange === 'custom' && (
+                    <>
+                      <div>
+                        <Label>Start Date</Label>
+                        <Input
+                          type="date"
+                          value={reportFilters.startDate}
+                          onChange={(e) => setReportFilters({...reportFilters, startDate: e.target.value})}
+                        />
+                      </div>
+                      <div>
+                        <Label>End Date</Label>
+                        <Input
+                          type="date"
+                          value={reportFilters.endDate}
+                          onChange={(e) => setReportFilters({...reportFilters, endDate: e.target.value})}
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  <div>
+                    <Label>Employee</Label>
+                    <Select
+                      value={reportFilters.employeeId}
+                      onValueChange={(value) => setReportFilters({...reportFilters, employeeId: value})}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select employee" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Employees</SelectItem>
+                        {employees.map(emp => (
+                          <SelectItem key={emp.id} value={emp.id}>
+                            {emp.full_name} ({emp.employee_id || emp.email})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label>Type</Label>
+                    <Select
+                      value={reportFilters.attendanceType}
+                      onValueChange={(value) => setReportFilters({...reportFilters, attendanceType: value})}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Types</SelectItem>
+                        <SelectItem value="time_in">Time In</SelectItem>
+                        <SelectItem value="time_out">Time Out</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between">
+                  <div className="text-sm text-gray-600">
+                    Showing {filteredAttendance.length} of {attendance.length} records
+                  </div>
+                  <Button
+                    onClick={() => setReportFilters({
+                      startDate: '',
+                      endDate: '',
+                      employeeId: 'all',
+                      attendanceType: 'all',
+                      dateRange: 'all'
+                    })}
+                    variant="outline"
+                    size="sm"
+                  >
+                    Clear Filters
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+            
+            {/* Report Table */}
+            <Card className="glass shadow-lg border-0">
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <Table className="h-5 w-5 text-indigo-600" />
+                  <span>Attendance Records ({filteredAttendance.length})</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div id="attendance-report-table" className="overflow-x-auto">
+                  <table className="w-full border-collapse">
                     <thead className="bg-gray-50 bg-opacity-50">
                       <tr>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee</th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date & Time</th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
+                        <th className="border border-gray-200 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee</th>
+                        <th className="border border-gray-200 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+                        <th className="border border-gray-200 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                        <th className="border border-gray-200 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                        <th className="border border-gray-200 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time</th>
+                        <th className="border border-gray-200 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
-                      {attendance.slice(0, 50).map((record, index) => (
+                      {filteredAttendance.map((record, index) => (
                         <tr key={record.id} className={`${index % 2 === 0 ? 'bg-white bg-opacity-30' : 'bg-gray-50 bg-opacity-30'} hover:bg-indigo-50 hover:bg-opacity-50 transition-colors`}>
-                          <td className="px-4 py-4 whitespace-nowrap">
+                          <td className="border border-gray-200 px-4 py-4 whitespace-nowrap">
                             <div className="font-medium text-gray-900">{record.user_name}</div>
                           </td>
-                          <td className="px-4 py-4 whitespace-nowrap">
+                          <td className="border border-gray-200 px-4 py-4 whitespace-nowrap text-sm text-gray-600">
+                            {employees.find(emp => emp.id === record.user_id)?.employee_id || 'N/A'}
+                          </td>
+                          <td className="border border-gray-200 px-4 py-4 whitespace-nowrap">
                             <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full capitalize ${
                               record.type === 'time_in' 
                                 ? 'bg-green-100 text-green-800' 
@@ -465,14 +799,19 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                               {record.type.replace('_', ' ')}
                             </span>
                           </td>
-                          <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-600">
-                            {formatDate(record.timestamp)}
+                          <td className="border border-gray-200 px-4 py-4 whitespace-nowrap text-sm text-gray-600">
+                            {format(parseISO(record.timestamp), 'MMM dd, yyyy')}
                           </td>
-                          <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-600">
+                          <td className="border border-gray-200 px-4 py-4 whitespace-nowrap text-sm text-gray-600">
+                            {format(parseISO(record.timestamp), 'HH:mm:ss')}
+                          </td>
+                          <td className="border border-gray-200 px-4 py-4 whitespace-nowrap text-sm text-gray-600">
                             {record.location ? (
                               <div className="flex items-center space-x-1">
                                 <MapPin className="h-3 w-3" />
-                                <span>Available</span>
+                                <span className="text-xs">
+                                  {record.location.latitude?.toFixed(4)}, {record.location.longitude?.toFixed(4)}
+                                </span>
                               </div>
                             ) : (
                               'N/A'
@@ -482,9 +821,9 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                       ))}
                     </tbody>
                   </table>
-                  {attendance.length === 0 && (
+                  {filteredAttendance.length === 0 && (
                     <div className="text-center py-8 text-gray-500">
-                      No attendance records found
+                      No attendance records found for the selected filters
                     </div>
                   )}
                 </div>

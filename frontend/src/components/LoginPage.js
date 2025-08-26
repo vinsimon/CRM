@@ -1,0 +1,167 @@
+import React, { useState } from 'react';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './ui/card';
+import { Input } from './ui/input';
+import { Button } from './ui/button';
+import { Label } from './ui/label';
+import { Eye, EyeOff, Building, Clock, MapPin } from 'lucide-react';
+import { toast } from 'sonner';
+
+const LoginPage = ({ onLogin, axiosInstance }) => {
+  const [formData, setFormData] = useState({
+    email: '',
+    password: ''
+  });
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleInputChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    
+    try {
+      const response = await axiosInstance.post('/auth/login', formData);
+      const { access_token, user } = response.data;
+      
+      onLogin(user, access_token);
+      toast.success(`Welcome back, ${user.full_name}!`);
+      
+    } catch (error) {
+      console.error('Login error:', error);
+      toast.error(error.response?.data?.detail || 'Login failed. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-blue-50 px-4">
+      {/* Background Elements */}
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-blue-100 rounded-full opacity-60 animate-pulse"></div>
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-indigo-100 rounded-full opacity-60 animate-pulse" style={{ animationDelay: '1s' }}></div>
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-violet-50 rounded-full opacity-40 animate-pulse" style={{ animationDelay: '2s' }}></div>
+      </div>
+      
+      <div className="relative w-full max-w-md space-y-8">
+        {/* Logo/Brand Section */}
+        <div className="text-center fade-in">
+          <div className="mx-auto h-16 w-16 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-2xl flex items-center justify-center mb-4 shadow-lg">
+            <Building className="h-8 w-8 text-white" />
+          </div>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">AttendanceGPS</h1>
+          <p className="text-gray-600">Smart workforce management system</p>
+        </div>
+
+        {/* Features Preview */}
+        <div className="grid grid-cols-2 gap-4 fade-in" style={{ animationDelay: '0.2s' }}>
+          <div className="glass rounded-xl p-4 text-center">
+            <Clock className="h-6 w-6 text-indigo-600 mx-auto mb-2" />
+            <p className="text-sm text-gray-700 font-medium">Time Tracking</p>
+          </div>
+          <div className="glass rounded-xl p-4 text-center">
+            <MapPin className="h-6 w-6 text-indigo-600 mx-auto mb-2" />
+            <p className="text-sm text-gray-700 font-medium">GPS Location</p>
+          </div>
+        </div>
+
+        {/* Login Form */}
+        <Card className="glass border-0 shadow-2xl fade-in" style={{ animationDelay: '0.4s' }}>
+          <CardHeader className="text-center pb-4">
+            <CardTitle className="text-2xl font-semibold text-gray-900">Sign In</CardTitle>
+            <CardDescription className="text-gray-600">
+              Enter your credentials to access your account
+            </CardDescription>
+          </CardHeader>
+          
+          <form onSubmit={handleSubmit}>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="email" className="text-sm font-medium text-gray-700">
+                  Email Address
+                </Label>
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  placeholder="Enter your email"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  className="focus-ring"
+                  required
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="password" className="text-sm font-medium text-gray-700">
+                  Password
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
+                    value={formData.password}
+                    onChange={handleInputChange}
+                    className="focus-ring pr-10"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-500 hover:text-gray-700"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            </CardContent>
+            
+            <CardFooter className="flex flex-col space-y-4">
+              <Button
+                type="submit"
+                className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-medium py-2.5 btn-animate"
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <div className="flex items-center justify-center">
+                    <div className="loading-spinner mr-2"></div>
+                    Signing In...
+                  </div>
+                ) : (
+                  'Sign In'
+                )}
+              </Button>
+              
+              <div className="text-center text-sm text-gray-600">
+                <p className="mb-2">Demo Credentials:</p>
+                <div className="space-y-1 text-xs">
+                  <p><strong>Admin:</strong> admin@company.com / admin123</p>
+                  <p><strong>Employee:</strong> Create via admin panel</p>
+                </div>
+              </div>
+            </CardFooter>
+          </form>
+        </Card>
+        
+        {/* Footer */}
+        <div className="text-center text-sm text-gray-500 fade-in" style={{ animationDelay: '0.6s' }}>
+          <p>Secure • Reliable • Smart</p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default LoginPage;

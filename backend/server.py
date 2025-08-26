@@ -1,4 +1,5 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +7,12 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional
 import uuid
-from datetime import datetime
-
+from datetime import datetime, timezone, timedelta
+import jwt
+from passlib.context import CryptContext
+from geopy import Point
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,38 +22,300 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
+# JWT Configuration
+SECRET_KEY = os.environ.get('JWT_SECRET', 'your-secret-key-change-in-production')
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 30
+
+# Password hashing
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+security = HTTPBearer()
+
 # Create the main app without a prefix
 app = FastAPI()
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
-
-# Define Models
-class StatusCheck(BaseModel):
+# Database Models
+class User(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    email: str
+    password_hash: str
+    full_name: str
+    role: str  # "admin" or "employee"
+    employee_id: Optional[str] = None
+    is_active: bool = True
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class UserCreate(BaseModel):
+    email: str
+    password: str
+    full_name: str
+    role: str = "employee"
+    employee_id: Optional[str] = None
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
+class UserResponse(BaseModel):
+    id: str
+    email: str
+    full_name: str
+    role: str
+    employee_id: Optional[str] = None
+    is_active: bool
+    created_at: datetime
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
+class AttendanceRecord(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    user_name: str
+    type: str  # "time_in" or "time_out"
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    location: Optional[dict] = None  # {"latitude": float, "longitude": float, "address": str}
+    
+class AttendanceCreate(BaseModel):
+    type: str
+    location: Optional[dict] = None
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
+class AttendanceResponse(BaseModel):
+    id: str
+    user_id: str
+    user_name: str
+    type: str
+    timestamp: datetime
+    location: Optional[dict] = None
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str
+    user: UserResponse
+
+# Authentication functions
+def verify_password(plain_password, hashed_password):
+    return pwd_context.verify(plain_password, hashed_password)
+
+def get_password_hash(password):
+    return pwd_context.hash(password)
+
+def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
+    to_encode = data.copy()
+    if expires_delta:
+        expire = datetime.now(timezone.utc) + expires_delta
+    else:
+        expire = datetime.now(timezone.utc) + timedelta(minutes=15)
+    to_encode.update({"exp": expire})
+    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    return encoded_jwt
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    try:
+        payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
+        email: str = payload.get("sub")
+        if email is None:
+            raise credentials_exception
+    except jwt.PyJWTError:
+        raise credentials_exception
+    
+    user = await db.users.find_one({"email": email})
+    if user is None:
+        raise credentials_exception
+    return User(**user)
+
+async def get_admin_user(current_user: User = Depends(get_current_user)):
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not enough permissions"
+        )
+    return current_user
+
+# Authentication endpoints
+@api_router.post("/auth/login", response_model=TokenResponse)
+async def login(login_data: LoginRequest):
+    user_doc = await db.users.find_one({"email": login_data.email})
+    if not user_doc or not verify_password(login_data.password, user_doc["password_hash"]):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    user = User(**user_doc)
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Inactive user"
+        )
+    
+    access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token = create_access_token(
+        data={"sub": user.email}, expires_delta=access_token_expires
+    )
+    
+    user_response = UserResponse(**user_doc)
+    return {"access_token": access_token, "token_type": "bearer", "user": user_response}
+
+@api_router.get("/auth/me", response_model=UserResponse)
+async def read_users_me(current_user: User = Depends(get_current_user)):
+    return UserResponse(**current_user.dict())
+
+# Employee management endpoints (Admin only)
+@api_router.post("/employees", response_model=UserResponse)
+async def create_employee(user_data: UserCreate, admin_user: User = Depends(get_admin_user)):
+    # Check if email already exists
+    existing_user = await db.users.find_one({"email": user_data.email})
+    if existing_user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email already registered"
+        )
+    
+    # Hash password and create user
+    hashed_password = get_password_hash(user_data.password)
+    user_dict = user_data.dict()
+    user_dict["password_hash"] = hashed_password
+    del user_dict["password"]
+    
+    user_obj = User(**user_dict)
+    user_doc = user_obj.dict()
+    
+    await db.users.insert_one(user_doc)
+    return UserResponse(**user_doc)
+
+@api_router.get("/employees", response_model=List[UserResponse])
+async def get_employees(admin_user: User = Depends(get_admin_user)):
+    employees = await db.users.find({"role": "employee"}).to_list(1000)
+    return [UserResponse(**emp) for emp in employees]
+
+@api_router.put("/employees/{employee_id}", response_model=UserResponse)
+async def update_employee(employee_id: str, user_data: UserCreate, admin_user: User = Depends(get_admin_user)):
+    update_dict = user_data.dict()
+    if update_dict["password"]:
+        update_dict["password_hash"] = get_password_hash(update_dict["password"])
+    del update_dict["password"]
+    
+    result = await db.users.update_one(
+        {"id": employee_id},
+        {"$set": update_dict}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Employee not found"
+        )
+    
+    updated_user = await db.users.find_one({"id": employee_id})
+    return UserResponse(**updated_user)
+
+@api_router.delete("/employees/{employee_id}")
+async def delete_employee(employee_id: str, admin_user: User = Depends(get_admin_user)):
+    result = await db.users.delete_one({"id": employee_id})
+    if result.deleted_count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Employee not found"
+        )
+    return {"message": "Employee deleted successfully"}
+
+# Attendance endpoints
+@api_router.post("/attendance", response_model=AttendanceResponse)
+async def create_attendance(attendance_data: AttendanceCreate, current_user: User = Depends(get_current_user)):
+    attendance_dict = attendance_data.dict()
+    attendance_dict["user_id"] = current_user.id
+    attendance_dict["user_name"] = current_user.full_name
+    
+    attendance_obj = AttendanceRecord(**attendance_dict)
+    attendance_doc = attendance_obj.dict()
+    
+    await db.attendance.insert_one(attendance_doc)
+    return AttendanceResponse(**attendance_doc)
+
+@api_router.get("/attendance", response_model=List[AttendanceResponse])
+async def get_attendance(current_user: User = Depends(get_current_user)):
+    if current_user.role == "admin":
+        # Admin can see all attendance records
+        attendance_records = await db.attendance.find().sort("timestamp", -1).to_list(1000)
+    else:
+        # Employee can only see their own records
+        attendance_records = await db.attendance.find({"user_id": current_user.id}).sort("timestamp", -1).to_list(1000)
+    
+    return [AttendanceResponse(**record) for record in attendance_records]
+
+@api_router.get("/attendance/user/{user_id}", response_model=List[AttendanceResponse])
+async def get_user_attendance(user_id: str, admin_user: User = Depends(get_admin_user)):
+    attendance_records = await db.attendance.find({"user_id": user_id}).sort("timestamp", -1).to_list(1000)
+    return [AttendanceResponse(**record) for record in attendance_records]
+
+@api_router.get("/attendance/today")
+async def get_today_attendance(current_user: User = Depends(get_current_user)):
+    today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    tomorrow = today + timedelta(days=1)
+    
+    if current_user.role == "admin":
+        # Admin gets summary of all employees
+        attendance_records = await db.attendance.find({
+            "timestamp": {"$gte": today, "$lt": tomorrow}
+        }).to_list(1000)
+    else:
+        # Employee gets their own records
+        attendance_records = await db.attendance.find({
+            "user_id": current_user.id,
+            "timestamp": {"$gte": today, "$lt": tomorrow}
+        }).to_list(1000)
+    
+    return {"records": [AttendanceResponse(**record) for record in attendance_records]}
+
+# Dashboard stats (Admin only)
+@api_router.get("/dashboard/stats")
+async def get_dashboard_stats(admin_user: User = Depends(get_admin_user)):
+    total_employees = await db.users.count_documents({"role": "employee", "is_active": True})
+    
+    today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    tomorrow = today + timedelta(days=1)
+    
+    # Count unique employees who logged in today
+    today_attendance = await db.attendance.find({
+        "timestamp": {"$gte": today, "$lt": tomorrow},
+        "type": "time_in"
+    }).to_list(1000)
+    
+    present_today = len(set(record["user_id"] for record in today_attendance))
+    
+    return {
+        "total_employees": total_employees,
+        "present_today": present_today,
+        "absent_today": total_employees - present_today,
+        "attendance_rate": round((present_today / total_employees) * 100, 1) if total_employees > 0 else 0
+    }
+
+# Initialize admin user if not exists
+@api_router.post("/init/admin")
+async def init_admin():
+    existing_admin = await db.users.find_one({"role": "admin"})
+    if existing_admin:
+        return {"message": "Admin already exists"}
+    
+    admin_data = {
+        "email": "admin@company.com",
+        "password_hash": get_password_hash("admin123"),
+        "full_name": "System Administrator",
+        "role": "admin",
+        "is_active": True
+    }
+    
+    admin_obj = User(**admin_data)
+    await db.users.insert_one(admin_obj.dict())
+    
+    return {"message": "Admin user created", "email": "admin@company.com", "password": "admin123"}
 
 # Include the router in the main app
 app.include_router(api_router)

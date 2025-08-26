@@ -1,0 +1,381 @@
+import requests
+import sys
+import json
+from datetime import datetime
+
+class AttendanceGPSAPITester:
+    def __init__(self, base_url="https://attendance-gps.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.admin_token = None
+        self.employee_token = None
+        self.employee_id = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name, success, message="", response_data=None):
+        """Log test results"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            status = "✅ PASS"
+        else:
+            status = "❌ FAIL"
+        
+        result = f"{status} - {name}: {message}"
+        print(result)
+        self.test_results.append({
+            "name": name,
+            "success": success,
+            "message": message,
+            "response_data": response_data
+        })
+        return success
+
+    def make_request(self, method, endpoint, data=None, token=None, expected_status=200):
+        """Make HTTP request with error handling"""
+        url = f"{self.api_url}/{endpoint}"
+        headers = {'Content-Type': 'application/json'}
+        
+        if token:
+            headers['Authorization'] = f'Bearer {token}'
+
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, timeout=10)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=headers, timeout=10)
+            else:
+                return False, {"error": "Invalid HTTP method"}
+
+            success = response.status_code == expected_status
+            try:
+                response_data = response.json()
+            except:
+                response_data = {"status_code": response.status_code, "text": response.text}
+
+            return success, response_data
+
+        except requests.exceptions.RequestException as e:
+            return False, {"error": str(e)}
+
+    def test_init_admin(self):
+        """Test admin initialization"""
+        success, response = self.make_request('POST', 'init/admin', expected_status=200)
+        return self.log_test(
+            "Initialize Admin User",
+            success,
+            f"Admin initialization: {response.get('message', 'Unknown response')}",
+            response
+        )
+
+    def test_admin_login(self):
+        """Test admin login"""
+        login_data = {
+            "email": "admin@company.com",
+            "password": "admin123"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+        
+        if success and 'access_token' in response:
+            self.admin_token = response['access_token']
+            user_data = response.get('user', {})
+            message = f"Admin login successful. Role: {user_data.get('role')}, Name: {user_data.get('full_name')}"
+        else:
+            message = f"Admin login failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Admin Login", success, message, response)
+
+    def test_employee_login_invalid(self):
+        """Test employee login with invalid credentials"""
+        login_data = {
+            "email": "john.smith@company.com",
+            "password": "password123"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=401)
+        message = f"Expected 401 for non-existent employee: {response.get('detail', 'No detail')}"
+        
+        return self.log_test("Employee Login (Invalid)", success, message, response)
+
+    def test_create_employee(self):
+        """Test creating an employee"""
+        if not self.admin_token:
+            return self.log_test("Create Employee", False, "No admin token available")
+
+        employee_data = {
+            "email": "john.smith@company.com",
+            "password": "password123",
+            "full_name": "John Smith",
+            "employee_id": "EMP001",
+            "role": "employee"
+        }
+        
+        success, response = self.make_request(
+            'POST', 'employees', employee_data, self.admin_token, expected_status=200
+        )
+        
+        if success:
+            self.employee_id = response.get('id')
+            message = f"Employee created successfully. ID: {self.employee_id}, Name: {response.get('full_name')}"
+        else:
+            message = f"Employee creation failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Create Employee", success, message, response)
+
+    def test_employee_login_valid(self):
+        """Test employee login with valid credentials"""
+        login_data = {
+            "email": "john.smith@company.com",
+            "password": "password123"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+        
+        if success and 'access_token' in response:
+            self.employee_token = response['access_token']
+            user_data = response.get('user', {})
+            message = f"Employee login successful. Role: {user_data.get('role')}, Name: {user_data.get('full_name')}"
+        else:
+            message = f"Employee login failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Employee Login (Valid)", success, message, response)
+
+    def test_get_current_user(self):
+        """Test getting current user info"""
+        if not self.employee_token:
+            return self.log_test("Get Current User", False, "No employee token available")
+
+        success, response = self.make_request('GET', 'auth/me', token=self.employee_token)
+        
+        if success:
+            message = f"User info retrieved: {response.get('full_name')} ({response.get('role')})"
+        else:
+            message = f"Failed to get user info: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Get Current User", success, message, response)
+
+    def test_create_attendance_time_in(self):
+        """Test creating time in attendance record"""
+        if not self.employee_token:
+            return self.log_test("Create Time In", False, "No employee token available")
+
+        attendance_data = {
+            "type": "time_in",
+            "location": {
+                "latitude": 37.7749,
+                "longitude": -122.4194,
+                "address": "San Francisco, CA",
+                "timestamp": datetime.now().isoformat()
+            }
+        }
+        
+        success, response = self.make_request(
+            'POST', 'attendance', attendance_data, self.employee_token, expected_status=200
+        )
+        
+        if success:
+            message = f"Time in recorded. Type: {response.get('type')}, User: {response.get('user_name')}"
+        else:
+            message = f"Time in failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Create Time In", success, message, response)
+
+    def test_create_attendance_time_out(self):
+        """Test creating time out attendance record"""
+        if not self.employee_token:
+            return self.log_test("Create Time Out", False, "No employee token available")
+
+        attendance_data = {
+            "type": "time_out",
+            "location": {
+                "latitude": 37.7749,
+                "longitude": -122.4194,
+                "address": "San Francisco, CA",
+                "timestamp": datetime.now().isoformat()
+            }
+        }
+        
+        success, response = self.make_request(
+            'POST', 'attendance', attendance_data, self.employee_token, expected_status=200
+        )
+        
+        if success:
+            message = f"Time out recorded. Type: {response.get('type')}, User: {response.get('user_name')}"
+        else:
+            message = f"Time out failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Create Time Out", success, message, response)
+
+    def test_get_employee_attendance(self):
+        """Test getting employee's own attendance records"""
+        if not self.employee_token:
+            return self.log_test("Get Employee Attendance", False, "No employee token available")
+
+        success, response = self.make_request('GET', 'attendance', token=self.employee_token)
+        
+        if success:
+            records_count = len(response) if isinstance(response, list) else 0
+            message = f"Retrieved {records_count} attendance records"
+        else:
+            message = f"Failed to get attendance: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Get Employee Attendance", success, message, response)
+
+    def test_get_today_attendance_employee(self):
+        """Test getting today's attendance for employee"""
+        if not self.employee_token:
+            return self.log_test("Get Today Attendance (Employee)", False, "No employee token available")
+
+        success, response = self.make_request('GET', 'attendance/today', token=self.employee_token)
+        
+        if success:
+            records = response.get('records', [])
+            message = f"Retrieved {len(records)} today's records"
+        else:
+            message = f"Failed to get today's attendance: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Get Today Attendance (Employee)", success, message, response)
+
+    def test_get_employees_list(self):
+        """Test getting list of employees (admin only)"""
+        if not self.admin_token:
+            return self.log_test("Get Employees List", False, "No admin token available")
+
+        success, response = self.make_request('GET', 'employees', token=self.admin_token)
+        
+        if success:
+            employees_count = len(response) if isinstance(response, list) else 0
+            message = f"Retrieved {employees_count} employees"
+        else:
+            message = f"Failed to get employees: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Get Employees List", success, message, response)
+
+    def test_get_all_attendance_admin(self):
+        """Test getting all attendance records (admin only)"""
+        if not self.admin_token:
+            return self.log_test("Get All Attendance (Admin)", False, "No admin token available")
+
+        success, response = self.make_request('GET', 'attendance', token=self.admin_token)
+        
+        if success:
+            records_count = len(response) if isinstance(response, list) else 0
+            message = f"Retrieved {records_count} total attendance records"
+        else:
+            message = f"Failed to get all attendance: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Get All Attendance (Admin)", success, message, response)
+
+    def test_get_dashboard_stats(self):
+        """Test getting dashboard statistics (admin only)"""
+        if not self.admin_token:
+            return self.log_test("Get Dashboard Stats", False, "No admin token available")
+
+        success, response = self.make_request('GET', 'dashboard/stats', token=self.admin_token)
+        
+        if success:
+            stats = f"Total: {response.get('total_employees', 0)}, Present: {response.get('present_today', 0)}, Rate: {response.get('attendance_rate', 0)}%"
+            message = f"Dashboard stats retrieved - {stats}"
+        else:
+            message = f"Failed to get dashboard stats: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Get Dashboard Stats", success, message, response)
+
+    def test_update_employee(self):
+        """Test updating employee information"""
+        if not self.admin_token or not self.employee_id:
+            return self.log_test("Update Employee", False, "No admin token or employee ID available")
+
+        update_data = {
+            "email": "john.smith@company.com",
+            "password": "newpassword123",
+            "full_name": "John Smith Updated",
+            "employee_id": "EMP001-UPDATED",
+            "role": "employee"
+        }
+        
+        success, response = self.make_request(
+            'PUT', f'employees/{self.employee_id}', update_data, self.admin_token
+        )
+        
+        if success:
+            message = f"Employee updated: {response.get('full_name')} ({response.get('employee_id')})"
+        else:
+            message = f"Employee update failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Update Employee", success, message, response)
+
+    def test_unauthorized_access(self):
+        """Test unauthorized access to admin endpoints"""
+        if not self.employee_token:
+            return self.log_test("Unauthorized Access Test", False, "No employee token available")
+
+        # Employee trying to access admin-only endpoint
+        success, response = self.make_request('GET', 'employees', token=self.employee_token, expected_status=403)
+        
+        message = f"Expected 403 for employee accessing admin endpoint: {response.get('detail', 'No detail')}"
+        return self.log_test("Unauthorized Access Test", success, message, response)
+
+    def run_all_tests(self):
+        """Run all API tests in sequence"""
+        print("🚀 Starting AttendanceGPS API Tests")
+        print("=" * 50)
+        
+        # Test sequence
+        test_methods = [
+            self.test_init_admin,
+            self.test_admin_login,
+            self.test_employee_login_invalid,
+            self.test_create_employee,
+            self.test_employee_login_valid,
+            self.test_get_current_user,
+            self.test_create_attendance_time_in,
+            self.test_create_attendance_time_out,
+            self.test_get_employee_attendance,
+            self.test_get_today_attendance_employee,
+            self.test_get_employees_list,
+            self.test_get_all_attendance_admin,
+            self.test_get_dashboard_stats,
+            self.test_update_employee,
+            self.test_unauthorized_access
+        ]
+        
+        for test_method in test_methods:
+            try:
+                test_method()
+            except Exception as e:
+                self.log_test(test_method.__name__, False, f"Exception: {str(e)}")
+            print()  # Add spacing between tests
+        
+        # Print summary
+        print("=" * 50)
+        print(f"📊 TEST SUMMARY")
+        print(f"Total Tests: {self.tests_run}")
+        print(f"Passed: {self.tests_passed}")
+        print(f"Failed: {self.tests_run - self.tests_passed}")
+        print(f"Success Rate: {(self.tests_passed/self.tests_run)*100:.1f}%")
+        
+        # Print failed tests
+        failed_tests = [test for test in self.test_results if not test['success']]
+        if failed_tests:
+            print("\n❌ FAILED TESTS:")
+            for test in failed_tests:
+                print(f"  - {test['name']}: {test['message']}")
+        
+        return self.tests_passed == self.tests_run
+
+def main():
+    """Main test execution"""
+    tester = AttendanceGPSAPITester()
+    success = tester.run_all_tests()
+    return 0 if success else 1
+
+if __name__ == "__main__":
+    sys.exit(main())

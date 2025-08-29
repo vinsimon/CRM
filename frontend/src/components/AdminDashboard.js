@@ -1232,51 +1232,78 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                     <thead className="bg-gray-50 bg-opacity-50">
                       <tr>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee</th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Work Hours</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Weekly Schedule</th>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Work Days</th>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
-                      {schedules.map((schedule, index) => (
-                        <tr key={schedule.id} className={`${index % 2 === 0 ? 'bg-white bg-opacity-30' : 'bg-gray-50 bg-opacity-30'} hover:bg-indigo-50 hover:bg-opacity-50 transition-colors`}>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="font-medium text-gray-900">{schedule.user_name}</div>
-                            <div className="text-sm text-gray-500">
-                              {employees.find(emp => emp.id === schedule.user_id)?.employee_id || 'N/A'}
-                            </div>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-gray-600">
-                            <div className="flex items-center space-x-1">
-                              <Clock className="h-4 w-4 text-gray-400" />
-                              <span>{schedule.start_time} - {schedule.end_time}</span>
-                            </div>
-                          </td>
-                          <td className="px-6 py-4 text-gray-600">
-                            <div className="flex flex-wrap gap-1">
-                              {schedule.days.map(day => (
-                                <span key={day} className="inline-flex px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded">
-                                  {day.substr(0, 3)}
-                                </span>
-                              ))}
-                            </div>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                            {format(parseISO(schedule.created_at), 'MMM dd, yyyy')}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handleDeleteSchedule(schedule.id)}
-                              className="text-red-600 hover:text-red-800"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
+                      {schedules.map((schedule, index) => {
+                        const enabledDays = Object.entries(schedule.schedule_data || {})
+                          .filter(([day, data]) => data.enabled)
+                          .map(([day, data]) => ({ day, ...data }));
+                        
+                        const uniqueTimeSlots = [...new Set(enabledDays.map(d => `${d.start_time}-${d.end_time}`))];
+                        
+                        return (
+                          <tr key={schedule.id} className={`${index % 2 === 0 ? 'bg-white bg-opacity-30' : 'bg-gray-50 bg-opacity-30'} hover:bg-indigo-50 hover:bg-opacity-50 transition-colors`}>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className="font-medium text-gray-900">{schedule.user_name}</div>
+                              <div className="text-sm text-gray-500">
+                                {employees.find(emp => emp.id === schedule.user_id)?.employee_id || 'N/A'}
+                              </div>
+                            </td>
+                            <td className="px-6 py-4">
+                              <div className="space-y-1 max-w-xs">
+                                {uniqueTimeSlots.length === 1 ? (
+                                  <div className="flex items-center space-x-1">
+                                    <Clock className="h-4 w-4 text-gray-400" />
+                                    <span className="text-sm">{uniqueTimeSlots[0]}</span>
+                                  </div>
+                                ) : (
+                                  <div className="text-xs space-y-1">
+                                    {enabledDays.slice(0, 3).map((dayData, idx) => (
+                                      <div key={idx} className="flex justify-between">
+                                        <span className="text-gray-600">{dayData.day.substr(0, 3)}:</span>
+                                        <span className="text-gray-800">{dayData.start_time}-{dayData.end_time}</span>
+                                      </div>
+                                    ))}
+                                    {enabledDays.length > 3 && (
+                                      <div className="text-gray-500 italic">+{enabledDays.length - 3} more...</div>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-6 py-4">
+                              <div className="flex flex-wrap gap-1 max-w-xs">
+                                {enabledDays.map((dayData, idx) => (
+                                  <span key={idx} className="inline-flex px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded">
+                                    {dayData.day.substr(0, 3)}
+                                  </span>
+                                ))}
+                                {enabledDays.length === 0 && (
+                                  <span className="text-xs text-gray-400">No work days</span>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                              {format(parseISO(schedule.created_at), 'MMM dd, yyyy')}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleDeleteSchedule(schedule.id)}
+                                className="text-red-600 hover:text-red-800"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                   {schedules.length === 0 && (

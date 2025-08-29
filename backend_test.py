@@ -548,6 +548,7 @@ class AttendanceGPSAPITester:
             self.test_get_my_schedule,
             self.test_attendance_with_comment,
             self.test_unauthorized_access,
+            self.test_create_maria_santos_employee,
             self.test_delete_schedule
         ]
         

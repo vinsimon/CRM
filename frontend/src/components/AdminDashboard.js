@@ -1252,6 +1252,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                         <th className="border border-gray-200 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time</th>
                         <th className="border border-gray-200 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
                         <th className="border border-gray-200 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Comments</th>
+                        <th className="border border-gray-200 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
@@ -1303,6 +1304,31 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                             ) : (
                               <span className="text-gray-400 text-xs">No comment</span>
                             )}
+                          </td>
+                          <td className="border border-gray-200 px-4 py-4 whitespace-nowrap text-sm font-medium">
+                            <div className="flex space-x-1">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                  setSelectedAttendance(record);
+                                  setIsEditAttendanceDialogOpen(true);
+                                }}
+                                className="text-blue-600 hover:text-blue-800 hover:bg-blue-50 p-1 h-auto"
+                                title="Edit attendance record"
+                              >
+                                <Edit className="h-3 w-3" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleDeleteAttendance(record.id, record.user_name)}
+                                className="text-red-600 hover:text-red-800 hover:bg-red-50 p-1 h-auto"
+                                title="Delete attendance record"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            </div>
                           </td>
                         </tr>
                       ))}

@@ -10,6 +10,7 @@ class AttendanceGPSAPITester:
         self.admin_token = None
         self.employee_token = None
         self.employee_id = None
+        self.employee_email = None
         self.schedule_id = None
         self.tests_run = 0
         self.tests_passed = 0

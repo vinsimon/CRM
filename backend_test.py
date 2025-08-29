@@ -326,8 +326,32 @@ class AttendanceGPSAPITester:
         success, response = self.make_request('GET', 'dashboard/stats', token=self.admin_token)
         
         if success:
-            stats = f"Total: {response.get('total_employees', 0)}, Present: {response.get('present_today', 0)}, Rate: {response.get('attendance_rate', 0)}%"
-            message = f"Dashboard stats retrieved - {stats}"
+            # Verify all required fields are present
+            required_fields = ['total_employees', 'present_today', 'absent_today', 'attendance_rate', 'total_time_ins_today', 'total_time_outs_today', 'employees_still_in']
+            missing_fields = [field for field in required_fields if field not in response]
+            
+            if missing_fields:
+                message = f"Dashboard stats missing fields: {missing_fields}"
+                success = False
+            else:
+                # Verify mathematical accuracy
+                total = response.get('total_employees', 0)
+                present = response.get('present_today', 0)
+                absent = response.get('absent_today', 0)
+                rate = response.get('attendance_rate', 0)
+                
+                # Check Present + Absent = Total
+                math_check = (present + absent == total)
+                # Check attendance rate calculation
+                expected_rate = round((present / total) * 100, 1) if total > 0 else 0
+                rate_check = (rate == expected_rate)
+                
+                if math_check and rate_check:
+                    stats = f"Total: {total}, Present: {present}, Absent: {absent}, Rate: {rate}%, Still In: {response.get('employees_still_in', 0)}, Total Check-ins: {response.get('total_time_ins_today', 0)}"
+                    message = f"Dashboard stats correct - {stats}"
+                else:
+                    message = f"Dashboard stats math error - Present({present}) + Absent({absent}) = {present + absent}, Expected Total: {total}, Rate: {rate}%, Expected Rate: {expected_rate}%"
+                    success = False
         else:
             message = f"Failed to get dashboard stats: {response.get('detail', 'Unknown error')}"
         

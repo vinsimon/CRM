@@ -771,6 +771,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                 </Dialog>
               </div>
 
+            </div>
+
             <Card className="glass shadow-lg border-0">
               <CardContent className="p-0">
                 <div className="overflow-x-auto">

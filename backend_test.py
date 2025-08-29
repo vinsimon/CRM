@@ -380,16 +380,23 @@ class AttendanceGPSAPITester:
         message = f"Expected 403 for employee accessing admin endpoint: {response.get('detail', 'No detail')}"
         return self.log_test("Unauthorized Access Test", success, message, response)
 
-    def test_create_schedule(self):
-        """Test creating a schedule for an employee"""
+    def test_create_schedule_standard_business_hours(self):
+        """Test creating a standard business hours schedule (Scenario A)"""
         if not self.admin_token or not self.employee_id:
-            return self.log_test("Create Schedule", False, "No admin token or employee ID available")
+            return self.log_test("Create Schedule - Standard Business Hours", False, "No admin token or employee ID available")
 
+        # Scenario A: Standard Business Hours - Monday-Friday: 09:00-17:00, Weekend: Disabled
         schedule_data = {
             "user_id": self.employee_id,
-            "start_time": "09:00",
-            "end_time": "17:00",
-            "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+            "schedule_data": {
+                "Monday": {"start_time": "09:00", "end_time": "17:00", "enabled": True},
+                "Tuesday": {"start_time": "09:00", "end_time": "17:00", "enabled": True},
+                "Wednesday": {"start_time": "09:00", "end_time": "17:00", "enabled": True},
+                "Thursday": {"start_time": "09:00", "end_time": "17:00", "enabled": True},
+                "Friday": {"start_time": "09:00", "end_time": "17:00", "enabled": True},
+                "Saturday": {"start_time": "09:00", "end_time": "13:00", "enabled": False},
+                "Sunday": {"start_time": "09:00", "end_time": "13:00", "enabled": False}
+            }
         }
         
         success, response = self.make_request(
@@ -398,11 +405,119 @@ class AttendanceGPSAPITester:
         
         if success:
             self.schedule_id = response.get('id')
-            message = f"Schedule created successfully. ID: {self.schedule_id}, Employee: {response.get('user_name')}"
+            # Verify schedule_data structure
+            returned_schedule = response.get('schedule_data', {})
+            enabled_days = [day for day, data in returned_schedule.items() if data.get('enabled')]
+            expected_days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
+            
+            if set(enabled_days) == set(expected_days):
+                message = f"Standard business hours schedule created successfully. ID: {self.schedule_id}, Employee: {response.get('user_name')}, Enabled days: {enabled_days}"
+            else:
+                message = f"Schedule created but enabled days don't match. Expected: {expected_days}, Got: {enabled_days}"
+                success = False
         else:
-            message = f"Schedule creation failed: {response.get('detail', 'Unknown error')}"
+            message = f"Standard business hours schedule creation failed: {response.get('detail', 'Unknown error')}"
         
-        return self.log_test("Create Schedule", success, message, response)
+        return self.log_test("Create Schedule - Standard Business Hours", success, message, response)
+
+    def test_create_schedule_retail(self):
+        """Test creating a retail schedule (Scenario B)"""
+        if not self.admin_token:
+            return self.log_test("Create Schedule - Retail", False, "No admin token available")
+
+        # Find Maria Santos employee for this test
+        employees_success, employees_response = self.make_request('GET', 'employees', token=self.admin_token)
+        if not employees_success:
+            return self.log_test("Create Schedule - Retail", False, "Failed to get employees list")
+        
+        maria_employee = None
+        for emp in employees_response:
+            if emp.get('full_name') == 'Maria Santos':
+                maria_employee = emp
+                break
+        
+        if not maria_employee:
+            return self.log_test("Create Schedule - Retail", False, "Maria Santos employee not found")
+
+        # Scenario B: Retail Schedule - Mon-Fri: 09:00-18:00, Sat: 09:00-15:00, Sun: 10:00-14:00
+        schedule_data = {
+            "user_id": maria_employee['id'],
+            "schedule_data": {
+                "Monday": {"start_time": "09:00", "end_time": "18:00", "enabled": True},
+                "Tuesday": {"start_time": "09:00", "end_time": "18:00", "enabled": True},
+                "Wednesday": {"start_time": "09:00", "end_time": "18:00", "enabled": True},
+                "Thursday": {"start_time": "09:00", "end_time": "18:00", "enabled": True},
+                "Friday": {"start_time": "09:00", "end_time": "18:00", "enabled": True},
+                "Saturday": {"start_time": "09:00", "end_time": "15:00", "enabled": True},
+                "Sunday": {"start_time": "10:00", "end_time": "14:00", "enabled": True}
+            }
+        }
+        
+        success, response = self.make_request(
+            'POST', 'schedule', schedule_data, self.admin_token, expected_status=200
+        )
+        
+        if success:
+            returned_schedule = response.get('schedule_data', {})
+            # Verify all days are enabled
+            enabled_days = [day for day, data in returned_schedule.items() if data.get('enabled')]
+            all_days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+            
+            # Verify specific times
+            saturday_correct = returned_schedule.get('Saturday', {}).get('end_time') == '15:00'
+            sunday_correct = returned_schedule.get('Sunday', {}).get('start_time') == '10:00' and returned_schedule.get('Sunday', {}).get('end_time') == '14:00'
+            
+            if set(enabled_days) == set(all_days) and saturday_correct and sunday_correct:
+                message = f"Retail schedule created successfully. Employee: {response.get('user_name')}, All 7 days enabled with correct times"
+            else:
+                message = f"Retail schedule created but times incorrect. Enabled days: {len(enabled_days)}/7, Sat end: {returned_schedule.get('Saturday', {}).get('end_time')}, Sun: {returned_schedule.get('Sunday', {}).get('start_time')}-{returned_schedule.get('Sunday', {}).get('end_time')}"
+                success = False
+        else:
+            message = f"Retail schedule creation failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Create Schedule - Retail", success, message, response)
+
+    def test_create_schedule_part_time(self):
+        """Test creating a part-time schedule (Scenario C)"""
+        if not self.admin_token or not self.employee_id:
+            return self.log_test("Create Schedule - Part-time", False, "No admin token or employee ID available")
+
+        # Scenario C: Part-time Employee - Mon: 09:00-13:00, Wed: 14:00-18:00, Fri: 09:00-13:00, Other days: Disabled
+        schedule_data = {
+            "user_id": self.employee_id,
+            "schedule_data": {
+                "Monday": {"start_time": "09:00", "end_time": "13:00", "enabled": True},
+                "Tuesday": {"start_time": "09:00", "end_time": "17:00", "enabled": False},
+                "Wednesday": {"start_time": "14:00", "end_time": "18:00", "enabled": True},
+                "Thursday": {"start_time": "09:00", "end_time": "17:00", "enabled": False},
+                "Friday": {"start_time": "09:00", "end_time": "13:00", "enabled": True},
+                "Saturday": {"start_time": "09:00", "end_time": "13:00", "enabled": False},
+                "Sunday": {"start_time": "09:00", "end_time": "13:00", "enabled": False}
+            }
+        }
+        
+        success, response = self.make_request(
+            'POST', 'schedule', schedule_data, self.admin_token, expected_status=200
+        )
+        
+        if success:
+            returned_schedule = response.get('schedule_data', {})
+            enabled_days = [day for day, data in returned_schedule.items() if data.get('enabled')]
+            expected_days = ['Monday', 'Wednesday', 'Friday']
+            
+            # Verify specific times for part-time schedule
+            monday_correct = returned_schedule.get('Monday', {}).get('end_time') == '13:00'
+            wednesday_correct = returned_schedule.get('Wednesday', {}).get('start_time') == '14:00'
+            
+            if set(enabled_days) == set(expected_days) and monday_correct and wednesday_correct:
+                message = f"Part-time schedule created successfully. Employee: {response.get('user_name')}, Enabled days: {enabled_days}, Different times per day verified"
+            else:
+                message = f"Part-time schedule created but configuration incorrect. Enabled days: {enabled_days}, Mon end: {returned_schedule.get('Monday', {}).get('end_time')}, Wed start: {returned_schedule.get('Wednesday', {}).get('start_time')}"
+                success = False
+        else:
+            message = f"Part-time schedule creation failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Create Schedule - Part-time", success, message, response)
 
     def test_get_schedules(self):
         """Test getting all schedules (admin only)"""

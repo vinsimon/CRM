@@ -49,7 +49,10 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     email: '',
     password: '',
     full_name: '',
-    employee_id: ''
+    employee_id: '',
+    branch: '',
+    position: '',
+    department: ''
   });
 
   const [newSchedule, setNewSchedule] = useState({

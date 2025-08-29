@@ -1187,6 +1187,10 @@ class AttendanceGPSAPITester:
             self.test_admin_vs_employee_separation,
             self.test_new_admin_login,
             self.test_new_admin_privileges,
+            # Admin Edit and Delete Functionality Tests
+            self.test_admin_edit_functionality,
+            self.test_admin_delete_functionality,
+            self.test_admin_self_delete_prevention,
             # Existing employee tests
             self.test_employee_login_invalid,
             self.test_create_employee,

@@ -1016,11 +1016,11 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                     Create Schedule
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="max-w-md">
+                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                   <DialogHeader>
-                    <DialogTitle>Create Employee Schedule</DialogTitle>
+                    <DialogTitle>Create Employee Schedule - Flexible Daily Hours</DialogTitle>
                   </DialogHeader>
-                  <form onSubmit={handleCreateSchedule} className="space-y-4">
+                  <form onSubmit={handleCreateSchedule} className="space-y-6">
                     <div>
                       <Label htmlFor="schedule_employee">Employee</Label>
                       <Select
@@ -1045,59 +1045,173 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                       </Select>
                     </div>
                     
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <Label htmlFor="start_time">Start Time</Label>
-                        <Input
-                          id="start_time"
-                          type="time"
-                          value={newSchedule.start_time}
-                          onChange={(e) => setNewSchedule({...newSchedule, start_time: e.target.value})}
-                          required
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="end_time">End Time</Label>
-                        <Input
-                          id="end_time"
-                          type="time"
-                          value={newSchedule.end_time}
-                          onChange={(e) => setNewSchedule({...newSchedule, end_time: e.target.value})}
-                          required
-                        />
-                      </div>
-                    </div>
-
                     <div>
-                      <Label>Work Days</Label>
-                      <div className="grid grid-cols-2 gap-2 mt-2">
+                      <Label className="text-base font-semibold">Weekly Schedule Configuration</Label>
+                      <p className="text-sm text-gray-600 mb-4">Set different work hours for each day or disable days off</p>
+                      
+                      <div className="space-y-4">
                         {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(day => (
-                          <label key={day} className="flex items-center space-x-2">
-                            <input
-                              type="checkbox"
-                              checked={newSchedule.days.includes(day)}
-                              onChange={(e) => {
-                                if (e.target.checked) {
-                                  setNewSchedule({
+                          <div key={day} className="flex items-center space-x-4 p-3 border border-gray-200 rounded-lg">
+                            <div className="w-20">
+                              <label className="flex items-center space-x-2">
+                                <input
+                                  type="checkbox"
+                                  checked={newSchedule.schedule_data[day].enabled}
+                                  onChange={(e) => setNewSchedule({
                                     ...newSchedule,
-                                    days: [...newSchedule.days, day]
-                                  });
-                                } else {
-                                  setNewSchedule({
-                                    ...newSchedule,
-                                    days: newSchedule.days.filter(d => d !== day)
-                                  });
-                                }
-                              }}
-                              className="rounded border-gray-300"
-                            />
-                            <span className="text-sm">{day}</span>
-                          </label>
+                                    schedule_data: {
+                                      ...newSchedule.schedule_data,
+                                      [day]: {
+                                        ...newSchedule.schedule_data[day],
+                                        enabled: e.target.checked
+                                      }
+                                    }
+                                  })}
+                                  className="rounded border-gray-300"
+                                />
+                                <span className={`text-sm font-medium ${
+                                  newSchedule.schedule_data[day].enabled ? 'text-gray-900' : 'text-gray-400'
+                                }`}>
+                                  {day}
+                                </span>
+                              </label>
+                            </div>
+                            
+                            {newSchedule.schedule_data[day].enabled && (
+                              <div className="flex items-center space-x-3 flex-1">
+                                <div>
+                                  <Label className="text-xs">Start Time</Label>
+                                  <Input
+                                    type="time"
+                                    value={newSchedule.schedule_data[day].start_time}
+                                    onChange={(e) => setNewSchedule({
+                                      ...newSchedule,
+                                      schedule_data: {
+                                        ...newSchedule.schedule_data,
+                                        [day]: {
+                                          ...newSchedule.schedule_data[day],
+                                          start_time: e.target.value
+                                        }
+                                      }
+                                    })}
+                                    className="w-24 text-sm"
+                                  />
+                                </div>
+                                <div className="text-gray-400">to</div>
+                                <div>
+                                  <Label className="text-xs">End Time</Label>
+                                  <Input
+                                    type="time"
+                                    value={newSchedule.schedule_data[day].end_time}
+                                    onChange={(e) => setNewSchedule({
+                                      ...newSchedule,
+                                      schedule_data: {
+                                        ...newSchedule.schedule_data,
+                                        [day]: {
+                                          ...newSchedule.schedule_data[day],
+                                          end_time: e.target.value
+                                        }
+                                      }
+                                    })}
+                                    className="w-24 text-sm"
+                                  />
+                                </div>
+                                <div className="text-xs text-gray-500 ml-4">
+                                  {(() => {
+                                    const start = newSchedule.schedule_data[day].start_time.split(':');
+                                    const end = newSchedule.schedule_data[day].end_time.split(':');
+                                    const startMinutes = parseInt(start[0]) * 60 + parseInt(start[1]);
+                                    const endMinutes = parseInt(end[0]) * 60 + parseInt(end[1]);
+                                    const totalMinutes = endMinutes - startMinutes;
+                                    const hours = Math.floor(totalMinutes / 60);
+                                    const minutes = totalMinutes % 60;
+                                    return `(${hours}h${minutes > 0 ? ` ${minutes}m` : ''})`;
+                                  })()}
+                                </div>
+                              </div>
+                            )}
+                            
+                            {!newSchedule.schedule_data[day].enabled && (
+                              <div className="flex-1 text-sm text-gray-400 italic">
+                                Day off
+                              </div>
+                            )}
+                          </div>
                         ))}
                       </div>
+                      
+                      {/* Quick Actions */}
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            const mondayToFriday = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+                            setNewSchedule({
+                              ...newSchedule,
+                              schedule_data: {
+                                ...newSchedule.schedule_data,
+                                ...Object.keys(newSchedule.schedule_data).reduce((acc, day) => {
+                                  acc[day] = {
+                                    ...newSchedule.schedule_data[day],
+                                    enabled: mondayToFriday.includes(day)
+                                  };
+                                  return acc;
+                                }, {})
+                              }
+                            });
+                          }}
+                        >
+                          Mon-Fri Only
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setNewSchedule({
+                              ...newSchedule,
+                              schedule_data: Object.keys(newSchedule.schedule_data).reduce((acc, day) => {
+                                acc[day] = {
+                                  ...newSchedule.schedule_data[day],
+                                  enabled: true
+                                };
+                                return acc;
+                              }, {})
+                            });
+                          }}
+                        >
+                          Enable All Days
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setNewSchedule({
+                              ...newSchedule,
+                              schedule_data: Object.keys(newSchedule.schedule_data).reduce((acc, day) => {
+                                acc[day] = {
+                                  start_time: '09:00',
+                                  end_time: ['Saturday', 'Sunday'].includes(day) ? '13:00' : '17:00',
+                                  enabled: !['Saturday', 'Sunday'].includes(day)
+                                };
+                                return acc;
+                              }, {})
+                            });
+                          }}
+                        >
+                          Reset to Default
+                        </Button>
+                      </div>
                     </div>
 
-                    <Button type="submit" className="w-full" disabled={!newSchedule.user_id || newSchedule.days.length === 0}>
+                    <Button 
+                      type="submit" 
+                      className="w-full" 
+                      disabled={!newSchedule.user_id || !Object.values(newSchedule.schedule_data).some(day => day.enabled)}
+                    >
                       Create Schedule
                     </Button>
                   </form>

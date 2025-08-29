@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
-import { Clock, MapPin, LogOut, User, Calendar, CheckCircle, XCircle } from 'lucide-react';
+import { Textarea } from './ui/textarea';
+import { Label } from './ui/label';
+import { Clock, MapPin, LogOut, User, Calendar, CheckCircle, XCircle, MessageSquare, Send } from 'lucide-react';
 import { toast } from 'sonner';
 
 const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
@@ -10,6 +12,8 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
   const [isLoadingLocation, setIsLoadingLocation] = useState(false);
   const [todayAttendance, setTodayAttendance] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [comment, setComment] = useState('');
+  const [schedule, setSchedule] = useState(null);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -21,6 +25,7 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
 
   useEffect(() => {
     fetchTodayAttendance();
+    fetchMySchedule();
   }, []);
 
   const fetchTodayAttendance = async () => {
@@ -29,6 +34,15 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
       setTodayAttendance(response.data.records);
     } catch (error) {
       console.error('Error fetching attendance:', error);
+    }
+  };
+
+  const fetchMySchedule = async () => {
+    try {
+      const response = await axiosInstance.get('/schedule/my-schedule');
+      setSchedule(response.data);
+    } catch (error) {
+      console.error('Error fetching schedule:', error);
     }
   };
 
@@ -76,11 +90,15 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
         timestamp: new Date().toISOString()
       };
 
-      // Submit attendance
+      // Submit attendance with comment
       await axiosInstance.post('/attendance', {
         type: type,
-        location: locationData
+        location: locationData,
+        comment: comment.trim() || null
       });
+
+      // Clear comment after successful submission
+      setComment('');
 
       // Refresh today's attendance
       await fetchTodayAttendance();
@@ -146,6 +164,17 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
     return new Date(lastTimeIn.timestamp) > new Date(lastTimeOut.timestamp); // Last action was time in
   };
 
+  const isWorkingHours = () => {
+    if (!schedule) return true; // If no schedule, allow anytime
+    
+    const now = new Date();
+    const currentTime = now.getHours() * 100 + now.getMinutes();
+    const startTime = parseInt(schedule.start_time.replace(':', ''));
+    const endTime = parseInt(schedule.end_time.replace(':', ''));
+    
+    return currentTime >= startTime && currentTime <= endTime;
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
       {/* Header */}
@@ -153,9 +182,11 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
         <div className="max-w-4xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <div className="h-10 w-10 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-lg flex items-center justify-center">
-                <User className="h-6 w-6 text-white" />
-              </div>
+              <img 
+                src="https://customer-assets.emergentagent.com/job_attendance-gps/artifacts/4z15s1ak_ISOURCE%20FINAL_LOGO.jpg"
+                alt="iSOURCE Logo"
+                className="h-8 w-auto object-contain"
+              />
               <div>
                 <h1 className="text-xl font-semibold text-gray-900">{user.full_name}</h1>
                 <p className="text-sm text-gray-500">{user.employee_id || user.email}</p>
@@ -195,9 +226,63 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
             </CardContent>
           </Card>
 
+          {/* Schedule Display */}
+          {schedule && (
+            <Card className="glass shadow-lg border-0 fade-in" style={{ animationDelay: '0.1s' }}>
+              <CardHeader>
+                <CardTitle className="text-lg font-semibold text-gray-900 flex items-center">
+                  <Calendar className="h-5 w-5 text-indigo-600 mr-2" />
+                  Today's Schedule
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between">
+                  <div className="text-sm text-gray-600">
+                    <p><strong>Work Hours:</strong> {schedule.start_time} - {schedule.end_time}</p>
+                    {schedule.days && <p><strong>Days:</strong> {schedule.days.join(', ')}</p>}
+                  </div>
+                  <div className={`px-3 py-1 rounded-full text-xs font-medium ${
+                    isWorkingHours() ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                  }`}>
+                    {isWorkingHours() ? 'Work Hours' : 'Outside Work Hours'}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Comment Box for Field Employees */}
+          <Card className="glass shadow-lg border-0 fade-in" style={{ animationDelay: '0.2s' }}>
+            <CardHeader>
+              <CardTitle className="text-lg font-semibold text-gray-900 flex items-center">
+                <MessageSquare className="h-5 w-5 text-indigo-600 mr-2" />
+                Field Notes / Comments
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <Label htmlFor="comment" className="text-sm font-medium text-gray-700">
+                  Add a note with your attendance (optional)
+                </Label>
+                <Textarea
+                  id="comment"
+                  placeholder="e.g., Working on client site, Meeting with supervisor, Equipment maintenance..."
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  className="min-h-[80px] resize-none"
+                  maxLength={500}
+                />
+                <div className="flex justify-between text-xs text-gray-500">
+                  <span>This note will be attached to your next time in/out record</span>
+                  <span>{comment.length}/500</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Attendance Buttons */}
           <div className="grid md:grid-cols-2 gap-6">
-            <Card className="glass shadow-lg border-0 card-hover fade-in" style={{ animationDelay: '0.2s' }}>
+            <Card className="glass shadow-lg border-0 card-hover fade-in" style={{ animationDelay: '0.3s' }}>
               <CardHeader className="text-center">
                 <CardTitle className="text-lg font-semibold text-gray-900 flex items-center justify-center">
                   <CheckCircle className="h-5 w-5 text-green-600 mr-2" />
@@ -266,7 +351,7 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
 
           {/* Location Status */}
           {location && (
-            <Card className="glass shadow-lg border-0 fade-in" style={{ animationDelay: '0.6s' }}>
+            <Card className="glass shadow-lg border-0 fade-in" style={{ animationDelay: '0.5s' }}>
               <CardHeader>
                 <CardTitle className="text-lg font-semibold text-gray-900 flex items-center">
                   <MapPin className="h-5 w-5 text-indigo-600 mr-2" />
@@ -285,7 +370,7 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
 
           {/* Today's Activity */}
           {todayAttendance.length > 0 && (
-            <Card className="glass shadow-lg border-0 fade-in" style={{ animationDelay: '0.8s' }}>
+            <Card className="glass shadow-lg border-0 fade-in" style={{ animationDelay: '0.6s' }}>
               <CardHeader>
                 <CardTitle className="text-lg font-semibold text-gray-900 flex items-center">
                   <Calendar className="h-5 w-5 text-indigo-600 mr-2" />
@@ -297,25 +382,33 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
                   {todayAttendance.map((record, index) => (
                     <div
                       key={record.id}
-                      className="flex items-center justify-between p-3 bg-white bg-opacity-50 rounded-lg"
+                      className="flex items-start justify-between p-3 bg-white bg-opacity-50 rounded-lg"
                     >
-                      <div className="flex items-center space-x-3">
+                      <div className="flex items-start space-x-3">
                         {record.type === 'time_in' ? (
-                          <CheckCircle className="h-5 w-5 text-green-600" />
+                          <CheckCircle className="h-5 w-5 text-green-600 mt-0.5" />
                         ) : (
-                          <XCircle className="h-5 w-5 text-red-600" />
+                          <XCircle className="h-5 w-5 text-red-600 mt-0.5" />
                         )}
-                        <div>
+                        <div className="flex-1">
                           <p className="font-medium text-gray-900 capitalize">
                             {record.type.replace('_', ' ')}
                           </p>
                           <p className="text-sm text-gray-500">
                             {new Date(record.timestamp).toLocaleTimeString()}
                           </p>
+                          {record.comment && (
+                            <div className="mt-2 p-2 bg-blue-50 rounded-md">
+                              <p className="text-sm text-blue-800">
+                                <MessageSquare className="h-3 w-3 inline mr-1" />
+                                {record.comment}
+                              </p>
+                            </div>
+                          )}
                         </div>
                       </div>
                       {record.location && (
-                        <MapPin className="h-4 w-4 text-gray-400" />
+                        <MapPin className="h-4 w-4 text-gray-400 mt-0.5" />
                       )}
                     </div>
                   ))}

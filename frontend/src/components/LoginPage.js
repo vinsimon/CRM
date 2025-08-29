@@ -52,11 +52,17 @@ const LoginPage = ({ onLogin, axiosInstance }) => {
       <div className="relative w-full max-w-md space-y-8">
         {/* Logo/Brand Section */}
         <div className="text-center fade-in">
-          <div className="mx-auto h-16 w-16 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-2xl flex items-center justify-center mb-4 shadow-lg">
-            <Building className="h-8 w-8 text-white" />
+          <div className="mx-auto mb-6 flex flex-col items-center">
+            <img 
+              src="https://customer-assets.emergentagent.com/job_attendance-gps/artifacts/4z15s1ak_ISOURCE%20FINAL_LOGO.jpg"
+              alt="iSOURCE Logo"
+              className="h-20 w-auto mb-4 object-contain"
+            />
+            <div className="text-center">
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">Attendance System</h1>
+              <p className="text-gray-600">Smart workforce management by iSOURCE</p>
+            </div>
           </div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">AttendanceGPS</h1>
-          <p className="text-gray-600">Smart workforce management system</p>
         </div>
 
         {/* Features Preview */}
@@ -157,7 +163,7 @@ const LoginPage = ({ onLogin, axiosInstance }) => {
         
         {/* Footer */}
         <div className="text-center text-sm text-gray-500 fade-in" style={{ animationDelay: '0.6s' }}>
-          <p>Secure • Reliable • Smart</p>
+          <p>Powered by iSOURCE • Asia Business Solutions Corporation</p>
         </div>
       </div>
     </div>

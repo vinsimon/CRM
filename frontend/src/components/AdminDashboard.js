@@ -449,6 +449,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold text-gray-900">{stats.total_employees || 0}</div>
+                  <div className="text-xs text-gray-500 mt-1">Active employees</div>
                 </CardContent>
               </Card>
 
@@ -459,6 +460,12 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold text-green-600">{stats.present_today || 0}</div>
+                  <div className="text-xs text-gray-500 mt-1">
+                    Unique employees clocked in
+                    {stats.total_time_ins_today && stats.total_time_ins_today > stats.present_today && (
+                      <span className="ml-1">({stats.total_time_ins_today} total check-ins)</span>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
 
@@ -469,6 +476,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold text-red-600">{stats.absent_today || 0}</div>
+                  <div className="text-xs text-gray-500 mt-1">Employees not checked in</div>
                 </CardContent>
               </Card>
 
@@ -479,6 +487,11 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold text-blue-600">{stats.attendance_rate || 0}%</div>
+                  <div className="text-xs text-gray-500 mt-1">
+                    {stats.employees_still_in !== undefined && (
+                      <span>{stats.employees_still_in} still in office</span>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             </div>

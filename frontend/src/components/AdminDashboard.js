@@ -98,6 +98,15 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     }
   };
 
+  const fetchSchedules = async () => {
+    try {
+      const response = await axiosInstance.get('/schedule');
+      setSchedules(response.data);
+    } catch (error) {
+      console.error('Failed to fetch schedules:', error);
+    }
+  };
+
   const fetchStats = async () => {
     try {
       const response = await axiosInstance.get('/dashboard/stats');

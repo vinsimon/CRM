@@ -831,6 +831,9 @@ class AttendanceGPSAPITester:
             self.test_get_employees_list,
             self.test_get_all_attendance_admin,
             self.test_get_dashboard_stats,
+            # New attendance scenario tests
+            self.test_attendance_scenario_multiple_checkins,
+            self.test_attendance_scenario_in_out_tracking,
             self.test_update_employee,
             self.test_create_maria_santos_employee,
             # New flexible schedule tests

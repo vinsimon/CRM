@@ -712,7 +712,6 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                   )}
                 </DialogContent>
               </Dialog>
-            </div>
 
               <Card className="glass shadow-lg border-0">
                 <CardContent className="p-0">

@@ -165,14 +165,26 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
   };
 
   const isWorkingHours = () => {
-    if (!schedule) return true; // If no schedule, allow anytime
+    if (!schedule || !schedule.schedule_data) return true; // If no schedule, allow anytime
     
     const now = new Date();
+    const currentDay = now.toLocaleDateString('en-US', { weekday: 'long' });
+    const todaySchedule = schedule.schedule_data[currentDay];
+    
+    if (!todaySchedule || !todaySchedule.enabled) return false; // Not a work day
+    
     const currentTime = now.getHours() * 100 + now.getMinutes();
-    const startTime = parseInt(schedule.start_time.replace(':', ''));
-    const endTime = parseInt(schedule.end_time.replace(':', ''));
+    const startTime = parseInt(todaySchedule.start_time.replace(':', ''));
+    const endTime = parseInt(todaySchedule.end_time.replace(':', ''));
     
     return currentTime >= startTime && currentTime <= endTime;
+  };
+
+  const getTodaySchedule = () => {
+    if (!schedule || !schedule.schedule_data) return null;
+    
+    const currentDay = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+    return schedule.schedule_data[currentDay];
   };
 
   return (

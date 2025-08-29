@@ -100,25 +100,19 @@ class Schedule(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     user_id: str
     user_name: str
-    start_time: str  # "09:00"
-    end_time: str    # "17:00"
-    days: List[str]  # ["Monday", "Tuesday", ...]
+    schedule_data: dict  # {"Monday": {"start_time": "09:00", "end_time": "17:00", "enabled": True}, ...}
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     is_active: bool = True
 
 class ScheduleCreate(BaseModel):
     user_id: str
-    start_time: str
-    end_time: str
-    days: List[str]
+    schedule_data: dict  # Day-wise schedule configuration
 
 class ScheduleResponse(BaseModel):
     id: str
     user_id: str
     user_name: str
-    start_time: str
-    end_time: str
-    days: List[str]
+    schedule_data: dict
     created_at: datetime
     is_active: bool
 

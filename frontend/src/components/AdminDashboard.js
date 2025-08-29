@@ -885,14 +885,164 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
 
           {/* Schedule Tab */}
           <TabsContent value="schedule" className="space-y-6">
-            <h2 className="text-2xl font-bold text-gray-900">Schedule Management</h2>
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-bold text-gray-900">Schedule Management</h2>
+              <Dialog open={isScheduleDialogOpen} onOpenChange={setIsScheduleDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 btn-animate">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create Schedule
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>Create Employee Schedule</DialogTitle>
+                  </DialogHeader>
+                  <form onSubmit={handleCreateSchedule} className="space-y-4">
+                    <div>
+                      <Label htmlFor="schedule_employee">Employee</Label>
+                      <Select
+                        value={newSchedule.user_id}
+                        onValueChange={(value) => setNewSchedule({...newSchedule, user_id: value})}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select employee" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {employees.map(emp => (
+                            <SelectItem key={emp.id} value={emp.id}>
+                              {emp.full_name} ({emp.employee_id || emp.email})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="start_time">Start Time</Label>
+                        <Input
+                          id="start_time"
+                          type="time"
+                          value={newSchedule.start_time}
+                          onChange={(e) => setNewSchedule({...newSchedule, start_time: e.target.value})}
+                          required
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="end_time">End Time</Label>
+                        <Input
+                          id="end_time"
+                          type="time"
+                          value={newSchedule.end_time}
+                          onChange={(e) => setNewSchedule({...newSchedule, end_time: e.target.value})}
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <Label>Work Days</Label>
+                      <div className="grid grid-cols-2 gap-2 mt-2">
+                        {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(day => (
+                          <label key={day} className="flex items-center space-x-2">
+                            <input
+                              type="checkbox"
+                              checked={newSchedule.days.includes(day)}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setNewSchedule({
+                                    ...newSchedule,
+                                    days: [...newSchedule.days, day]
+                                  });
+                                } else {
+                                  setNewSchedule({
+                                    ...newSchedule,
+                                    days: newSchedule.days.filter(d => d !== day)
+                                  });
+                                }
+                              }}
+                              className="rounded border-gray-300"
+                            />
+                            <span className="text-sm">{day}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    <Button type="submit" className="w-full" disabled={!newSchedule.user_id || newSchedule.days.length === 0}>
+                      Create Schedule
+                    </Button>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            </div>
             
             <Card className="glass shadow-lg border-0">
-              <CardContent className="flex items-center justify-center py-16">
-                <div className="text-center">
-                  <Calendar className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">Schedule Management</h3>
-                  <p className="text-gray-500">Advanced scheduling features coming soon!</p>
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <Calendar className="h-5 w-5 text-indigo-600" />
+                  <span>Employee Schedules ({schedules.length})</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="bg-gray-50 bg-opacity-50">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Work Hours</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Work Days</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {schedules.map((schedule, index) => (
+                        <tr key={schedule.id} className={`${index % 2 === 0 ? 'bg-white bg-opacity-30' : 'bg-gray-50 bg-opacity-30'} hover:bg-indigo-50 hover:bg-opacity-50 transition-colors`}>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="font-medium text-gray-900">{schedule.user_name}</div>
+                            <div className="text-sm text-gray-500">
+                              {employees.find(emp => emp.id === schedule.user_id)?.employee_id || 'N/A'}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-gray-600">
+                            <div className="flex items-center space-x-1">
+                              <Clock className="h-4 w-4 text-gray-400" />
+                              <span>{schedule.start_time} - {schedule.end_time}</span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 text-gray-600">
+                            <div className="flex flex-wrap gap-1">
+                              {schedule.days.map(day => (
+                                <span key={day} className="inline-flex px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded">
+                                  {day.substr(0, 3)}
+                                </span>
+                              ))}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                            {format(parseISO(schedule.created_at), 'MMM dd, yyyy')}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleDeleteSchedule(schedule.id)}
+                              className="text-red-600 hover:text-red-800"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {schedules.length === 0 && (
+                    <div className="text-center py-8 text-gray-500">
+                      No schedules created. Create your first employee schedule!
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>

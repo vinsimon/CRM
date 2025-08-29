@@ -189,7 +189,12 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
               />
               <div>
                 <h1 className="text-xl font-semibold text-gray-900">{user.full_name}</h1>
-                <p className="text-sm text-gray-500">{user.employee_id || user.email}</p>
+                <div className="flex items-center space-x-4 text-sm text-gray-500">
+                  <span>{user.employee_id || user.email}</span>
+                  {user.position && <span>• {user.position}</span>}
+                  {user.department && <span>• {user.department}</span>}
+                  {user.branch && <span>• {user.branch}</span>}
+                </div>
               </div>
             </div>
             <Button

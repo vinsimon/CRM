@@ -178,7 +178,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
       await axiosInstance.post('/employees', newEmployee);
       toast.success('Employee created successfully');
       setIsCreateDialogOpen(false);
-      setNewEmployee({ email: '', password: '', full_name: '', employee_id: '' });
+      setNewEmployee({ email: '', password: '', full_name: '', employee_id: '', branch: '', position: '', department: '' });
       fetchEmployees();
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Failed to create employee');

@@ -57,9 +57,15 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
 
   const [newSchedule, setNewSchedule] = useState({
     user_id: '',
-    start_time: '09:00',
-    end_time: '17:00',
-    days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
+    schedule_data: {
+      Monday: { start_time: '09:00', end_time: '17:00', enabled: true },
+      Tuesday: { start_time: '09:00', end_time: '17:00', enabled: true },
+      Wednesday: { start_time: '09:00', end_time: '17:00', enabled: true },
+      Thursday: { start_time: '09:00', end_time: '17:00', enabled: true },
+      Friday: { start_time: '09:00', end_time: '17:00', enabled: true },
+      Saturday: { start_time: '09:00', end_time: '13:00', enabled: false },
+      Sunday: { start_time: '09:00', end_time: '13:00', enabled: false }
+    }
   });
 
   // Report filters

@@ -567,98 +567,209 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
 
           {/* Employees Tab */}
           <TabsContent value="employees" className="space-y-6">
-            <div className="flex justify-between items-center">
-              <h2 className="text-2xl font-bold text-gray-900">Employee Management</h2>
-              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 btn-animate">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Employee
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Create New Employee</DialogTitle>
-                  </DialogHeader>
-                  <form onSubmit={handleCreateEmployee} className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
+            {/* Admin Accounts Section */}
+            <div className="space-y-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900">Admin Accounts</h2>
+                  <p className="text-sm text-gray-600">Manage system administrators</p>
+                </div>
+                <Dialog open={isCreateAdminDialogOpen} onOpenChange={setIsCreateAdminDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 btn-animate">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Admin
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Create New Admin Account</DialogTitle>
+                    </DialogHeader>
+                    <form onSubmit={handleCreateAdmin} className="space-y-4">
                       <div>
-                        <Label htmlFor="full_name">Full Name</Label>
+                        <Label htmlFor="admin_full_name">Full Name</Label>
                         <Input
-                          id="full_name"
-                          value={newEmployee.full_name}
-                          onChange={(e) => setNewEmployee({...newEmployee, full_name: e.target.value})}
+                          id="admin_full_name"
+                          value={newAdmin.full_name}
+                          onChange={(e) => setNewAdmin({...newAdmin, full_name: e.target.value})}
                           required
                         />
                       </div>
                       <div>
-                        <Label htmlFor="email">Email</Label>
+                        <Label htmlFor="admin_email">Email</Label>
                         <Input
-                          id="email"
+                          id="admin_email"
                           type="email"
-                          value={newEmployee.email}
-                          onChange={(e) => setNewEmployee({...newEmployee, email: e.target.value})}
+                          value={newAdmin.email}
+                          onChange={(e) => setNewAdmin({...newAdmin, email: e.target.value})}
                           required
                         />
                       </div>
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <Label htmlFor="employee_id">Employee ID</Label>
+                        <Label htmlFor="admin_password">Password</Label>
                         <Input
-                          id="employee_id"
-                          value={newEmployee.employee_id}
-                          onChange={(e) => setNewEmployee({...newEmployee, employee_id: e.target.value})}
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="password">Password</Label>
-                        <Input
-                          id="password"
+                          id="admin_password"
                           type="password"
-                          value={newEmployee.password}
-                          onChange={(e) => setNewEmployee({...newEmployee, password: e.target.value})}
+                          value={newAdmin.password}
+                          onChange={(e) => setNewAdmin({...newAdmin, password: e.target.value})}
                           required
                         />
                       </div>
-                    </div>
+                      <Button type="submit" className="w-full">Create Admin Account</Button>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+              </div>
 
-                    <div className="grid grid-cols-3 gap-4">
-                      <div>
-                        <Label htmlFor="branch">Branch</Label>
-                        <Input
-                          id="branch"
-                          placeholder="e.g., Manila, Cebu"
-                          value={newEmployee.branch}
-                          onChange={(e) => setNewEmployee({...newEmployee, branch: e.target.value})}
-                        />
+              <Card className="glass shadow-lg border-0">
+                <CardContent className="p-0">
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-purple-50 bg-opacity-50">
+                        <tr>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-purple-700 uppercase tracking-wider">Admin Name</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-purple-700 uppercase tracking-wider">Email</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-purple-700 uppercase tracking-wider">Status</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-purple-700 uppercase tracking-wider">Created</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-200">
+                        {admins.map((admin, index) => (
+                          <tr key={admin.id} className={`${index % 2 === 0 ? 'bg-white bg-opacity-30' : 'bg-purple-50 bg-opacity-20'} hover:bg-purple-50 hover:bg-opacity-50 transition-colors`}>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className="flex items-center">
+                                <div className="h-8 w-8 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-full flex items-center justify-center mr-3">
+                                  <User className="h-4 w-4 text-white" />
+                                </div>
+                                <div className="font-medium text-gray-900">{admin.full_name}</div>
+                              </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-gray-600">
+                              {admin.email}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-purple-100 text-purple-800">
+                                Administrator
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                              {new Date(admin.created_at).toLocaleDateString('en-US', {
+                                year: 'numeric',
+                                month: 'short',
+                                day: 'numeric'
+                              })}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {admins.length === 0 && (
+                      <div className="text-center py-8 text-gray-500">
+                        No admin accounts found
                       </div>
-                      <div>
-                        <Label htmlFor="position">Position</Label>
-                        <Input
-                          id="position"
-                          placeholder="e.g., Software Engineer"
-                          value={newEmployee.position}
-                          onChange={(e) => setNewEmployee({...newEmployee, position: e.target.value})}
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="department">Department</Label>
-                        <Input
-                          id="department"
-                          placeholder="e.g., IT, HR, Finance"
-                          value={newEmployee.department}
-                          onChange={(e) => setNewEmployee({...newEmployee, department: e.target.value})}
-                        />
-                      </div>
-                    </div>
-
-                    <Button type="submit" className="w-full">Create Employee</Button>
-                  </form>
-                </DialogContent>
-              </Dialog>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
             </div>
+
+            {/* Employee Accounts Section */}
+            <div className="space-y-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900">Employee Management</h2>
+                  <p className="text-sm text-gray-600">Manage employee accounts and information</p>
+                </div>
+                <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 btn-animate">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Employee
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Create New Employee</DialogTitle>
+                    </DialogHeader>
+                    <form onSubmit={handleCreateEmployee} className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="full_name">Full Name</Label>
+                          <Input
+                            id="full_name"
+                            value={newEmployee.full_name}
+                            onChange={(e) => setNewEmployee({...newEmployee, full_name: e.target.value})}
+                            required
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="email">Email</Label>
+                          <Input
+                            id="email"
+                            type="email"
+                            value={newEmployee.email}
+                            onChange={(e) => setNewEmployee({...newEmployee, email: e.target.value})}
+                            required
+                          />
+                        </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="employee_id">Employee ID</Label>
+                          <Input
+                            id="employee_id"
+                            value={newEmployee.employee_id}
+                            onChange={(e) => setNewEmployee({...newEmployee, employee_id: e.target.value})}
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="password">Password</Label>
+                          <Input
+                            id="password"
+                            type="password"
+                            value={newEmployee.password}
+                            onChange={(e) => setNewEmployee({...newEmployee, password: e.target.value})}
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-4">
+                        <div>
+                          <Label htmlFor="branch">Branch</Label>
+                          <Input
+                            id="branch"
+                            placeholder="e.g., Manila, Cebu"
+                            value={newEmployee.branch}
+                            onChange={(e) => setNewEmployee({...newEmployee, branch: e.target.value})}
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="position">Position</Label>
+                          <Input
+                            id="position"
+                            placeholder="e.g., Software Engineer"
+                            value={newEmployee.position}
+                            onChange={(e) => setNewEmployee({...newEmployee, position: e.target.value})}
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="department">Department</Label>
+                          <Input
+                            id="department"
+                            placeholder="e.g., IT, HR, Finance"
+                            value={newEmployee.department}
+                            onChange={(e) => setNewEmployee({...newEmployee, department: e.target.value})}
+                          />
+                        </div>
+                      </div>
+
+                      <Button type="submit" className="w-full">Create Employee</Button>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+              </div>
 
             <Card className="glass shadow-lg border-0">
               <CardContent className="p-0">

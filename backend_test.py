@@ -107,7 +107,7 @@ class AttendanceGPSAPITester:
         return self.log_test("Employee Login (Invalid)", success, message, response)
 
     def test_create_employee(self):
-        """Test creating an employee"""
+        """Test creating an employee with enhanced fields"""
         if not self.admin_token:
             return self.log_test("Create Employee", False, "No admin token available")
 
@@ -119,7 +119,10 @@ class AttendanceGPSAPITester:
             "password": "password123",
             "full_name": "John Smith Test",
             "employee_id": f"EMP{timestamp}",
-            "role": "employee"
+            "role": "employee",
+            "branch": "Manila Head Office",
+            "position": "Software Engineer",
+            "department": "Information Technology"
         }
         
         success, response = self.make_request(
@@ -128,11 +131,20 @@ class AttendanceGPSAPITester:
         
         if success:
             self.employee_id = response.get('id')
-            message = f"Employee created successfully. ID: {self.employee_id}, Name: {response.get('full_name')}"
+            # Verify enhanced fields are returned
+            branch_ok = response.get('branch') == employee_data['branch']
+            position_ok = response.get('position') == employee_data['position']
+            department_ok = response.get('department') == employee_data['department']
+            
+            if branch_ok and position_ok and department_ok:
+                message = f"Employee created with enhanced fields. ID: {self.employee_id}, Branch: {response.get('branch')}, Position: {response.get('position')}, Department: {response.get('department')}"
+            else:
+                message = f"Employee created but enhanced fields missing. Branch: {response.get('branch')}, Position: {response.get('position')}, Department: {response.get('department')}"
+                success = False
         else:
             message = f"Employee creation failed: {response.get('detail', 'Unknown error')}"
         
-        return self.log_test("Create Employee", success, message, response)
+        return self.log_test("Create Employee (Enhanced)", success, message, response)
 
     def test_employee_login_valid(self):
         """Test employee login with valid credentials"""

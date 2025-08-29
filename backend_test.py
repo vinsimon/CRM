@@ -309,7 +309,7 @@ class AttendanceGPSAPITester:
         return self.log_test("Get Dashboard Stats", success, message, response)
 
     def test_update_employee(self):
-        """Test updating employee information"""
+        """Test updating employee information with enhanced fields"""
         if not self.admin_token or not self.employee_id or not self.employee_email:
             return self.log_test("Update Employee", False, "No admin token, employee ID, or email available")
 
@@ -318,7 +318,10 @@ class AttendanceGPSAPITester:
             "password": "password123",     # Keep same password
             "full_name": "John Smith Updated",
             "employee_id": "EMP001-UPDATED",
-            "role": "employee"
+            "role": "employee",
+            "branch": "Cebu Branch Office",
+            "position": "Senior Software Engineer", 
+            "department": "Research and Development"
         }
         
         success, response = self.make_request(
@@ -326,11 +329,20 @@ class AttendanceGPSAPITester:
         )
         
         if success:
-            message = f"Employee updated: {response.get('full_name')} ({response.get('employee_id')})"
+            # Verify enhanced fields are updated
+            branch_ok = response.get('branch') == update_data['branch']
+            position_ok = response.get('position') == update_data['position']
+            department_ok = response.get('department') == update_data['department']
+            
+            if branch_ok and position_ok and department_ok:
+                message = f"Employee updated with enhanced fields: {response.get('full_name')} - Branch: {response.get('branch')}, Position: {response.get('position')}, Department: {response.get('department')}"
+            else:
+                message = f"Employee updated but enhanced fields not properly saved. Branch: {response.get('branch')}, Position: {response.get('position')}, Department: {response.get('department')}"
+                success = False
         else:
             message = f"Employee update failed: {response.get('detail', 'Unknown error')}"
         
-        return self.log_test("Update Employee", success, message, response)
+        return self.log_test("Update Employee (Enhanced)", success, message, response)
 
     def test_unauthorized_access(self):
         """Test unauthorized access to admin endpoints"""

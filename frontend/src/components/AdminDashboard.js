@@ -261,18 +261,24 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const exportToCSV = () => {
     setIsExporting(true);
     try {
-      const headers = ['Employee Name', 'Employee ID', 'Type', 'Date', 'Time', 'Location', 'Comments'];
+      const headers = ['Employee Name', 'Employee ID', 'Branch', 'Position', 'Department', 'Type', 'Date', 'Time', 'Location', 'Comments'];
       const csvContent = [
         headers.join(','),
-        ...filteredAttendance.map(record => [
-          record.user_name,
-          employees.find(emp => emp.id === record.user_id)?.employee_id || 'N/A',
-          record.type.replace('_', ' ').toUpperCase(),
-          format(parseISO(record.timestamp), 'yyyy-MM-dd'),
-          format(parseISO(record.timestamp), 'HH:mm:ss'),
-          record.location ? `"${record.location.latitude}, ${record.location.longitude}"` : 'N/A',
-          record.comment ? `"${record.comment.replace(/"/g, '""')}"` : 'No comment'
-        ].join(','))
+        ...filteredAttendance.map(record => {
+          const employee = employees.find(emp => emp.id === record.user_id);
+          return [
+            record.user_name,
+            employee?.employee_id || 'N/A',
+            employee?.branch || 'N/A',
+            employee?.position || 'N/A', 
+            employee?.department || 'N/A',
+            record.type.replace('_', ' ').toUpperCase(),
+            format(parseISO(record.timestamp), 'yyyy-MM-dd'),
+            format(parseISO(record.timestamp), 'HH:mm:ss'),
+            record.location ? `"${record.location.latitude}, ${record.location.longitude}"` : 'N/A',
+            record.comment ? `"${record.comment.replace(/"/g, '""')}"` : 'No comment'
+          ].join(',');
+        })
       ].join('\n');
 
       const blob = new Blob([csvContent], { type: 'text/csv' });

@@ -264,7 +264,7 @@ class AttendanceGPSAPITester:
         return self.log_test("Get Today Attendance (Employee)", success, message, response)
 
     def test_get_employees_list(self):
-        """Test getting list of employees (admin only)"""
+        """Test getting list of employees with enhanced fields"""
         if not self.admin_token:
             return self.log_test("Get Employees List", False, "No admin token available")
 
@@ -272,11 +272,36 @@ class AttendanceGPSAPITester:
         
         if success:
             employees_count = len(response) if isinstance(response, list) else 0
-            message = f"Retrieved {employees_count} employees"
+            
+            # Check if enhanced fields are present in employee data
+            enhanced_fields_present = False
+            if employees_count > 0:
+                # Check the created employee for enhanced fields
+                test_employee = None
+                for emp in response:
+                    if emp.get('id') == self.employee_id:
+                        test_employee = emp
+                        break
+                
+                if test_employee:
+                    has_branch = 'branch' in test_employee and test_employee['branch']
+                    has_position = 'position' in test_employee and test_employee['position'] 
+                    has_department = 'department' in test_employee and test_employee['department']
+                    enhanced_fields_present = has_branch and has_position and has_department
+                    
+                    if enhanced_fields_present:
+                        message = f"Retrieved {employees_count} employees with enhanced fields. Test employee: Branch={test_employee.get('branch')}, Position={test_employee.get('position')}, Department={test_employee.get('department')}"
+                    else:
+                        message = f"Retrieved {employees_count} employees but enhanced fields missing or empty for test employee"
+                        success = False
+                else:
+                    message = f"Retrieved {employees_count} employees but test employee not found"
+            else:
+                message = f"Retrieved {employees_count} employees"
         else:
             message = f"Failed to get employees: {response.get('detail', 'Unknown error')}"
         
-        return self.log_test("Get Employees List", success, message, response)
+        return self.log_test("Get Employees List (Enhanced)", success, message, response)
 
     def test_get_all_attendance_admin(self):
         """Test getting all attendance records (admin only)"""

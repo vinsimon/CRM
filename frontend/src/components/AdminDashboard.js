@@ -614,17 +614,52 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
               <CardContent>
                 <div className="space-y-3 max-h-96 overflow-y-auto">
                   {getTodayAttendance().slice(0, 10).map((record) => (
-                    <div key={record.id} className="flex items-center justify-between p-3 bg-white bg-opacity-50 rounded-lg">
-                      <div className="flex items-center space-x-3">
+                    <div key={record.id} className="flex items-center justify-between p-3 bg-white bg-opacity-50 rounded-lg hover:bg-white hover:bg-opacity-70 transition-colors">
+                      <div className="flex items-center space-x-3 flex-1">
                         <div className={`h-2 w-2 rounded-full ${record.type === 'time_in' ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                        <div>
+                        <div className="flex-1">
                           <p className="font-medium text-gray-900">{record.user_name}</p>
-                          <p className="text-sm text-gray-500 capitalize">{record.type.replace('_', ' ')}</p>
+                          <div className="flex items-center space-x-2 text-sm text-gray-500">
+                            <span className="capitalize">{record.type.replace('_', ' ')}</span>
+                            <span>•</span>
+                            <span>{formatDate(record.timestamp)}</span>
+                            {record.location && (
+                              <>
+                                <span>•</span>
+                                <MapPin className="h-3 w-3 inline" />
+                              </>
+                            )}
+                          </div>
+                          {record.comment && (
+                            <div className="mt-1 p-1 bg-blue-50 rounded text-xs text-blue-800">
+                              <MessageSquare className="h-3 w-3 inline mr-1" />
+                              {record.comment}
+                            </div>
+                          )}
                         </div>
                       </div>
-                      <div className="text-right text-sm text-gray-500">
-                        <p>{formatDate(record.timestamp)}</p>
-                        {record.location && <MapPin className="h-3 w-3 inline ml-1" />}
+                      <div className="flex space-x-1 ml-4">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setSelectedAttendance(record);
+                            setIsEditAttendanceDialogOpen(true);
+                          }}
+                          className="text-blue-600 hover:text-blue-800 hover:bg-blue-50 p-1 h-auto"
+                          title="Edit attendance record"
+                        >
+                          <Edit className="h-3 w-3" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleDeleteAttendance(record.id, record.user_name)}
+                          className="text-red-600 hover:text-red-800 hover:bg-red-50 p-1 h-auto"
+                          title="Delete attendance record"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
                       </div>
                     </div>
                   ))}

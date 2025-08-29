@@ -873,6 +873,7 @@ class AttendanceGPSAPITester:
             self.test_get_today_attendance_employee,
             self.test_get_employees_list,
             self.test_get_all_attendance_admin,
+            self.test_debug_employee_attendance_data,
             self.test_get_dashboard_stats,
             # New attendance scenario tests
             self.test_attendance_scenario_multiple_checkins,

@@ -287,6 +287,45 @@ async def get_attendance(current_user: User = Depends(get_current_user)):
     
     return [AttendanceResponse(**record) for record in attendance_records]
 
+@api_router.put("/attendance/{attendance_id}", response_model=AttendanceResponse)
+async def update_attendance(attendance_id: str, attendance_data: AttendanceCreate, admin_user: User = Depends(get_admin_user)):
+    # Find the attendance record
+    existing_record = await db.attendance.find_one({"id": attendance_id})
+    if not existing_record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Attendance record not found"
+        )
+    
+    # Update the record with new data
+    update_dict = attendance_data.dict()
+    update_dict["user_name"] = existing_record["user_name"]  # Keep original user name
+    update_dict["user_id"] = existing_record["user_id"]  # Keep original user ID
+    
+    result = await db.attendance.update_one(
+        {"id": attendance_id},
+        {"$set": update_dict}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Attendance record not found"
+        )
+    
+    updated_record = await db.attendance.find_one({"id": attendance_id})
+    return AttendanceResponse(**updated_record)
+
+@api_router.delete("/attendance/{attendance_id}")
+async def delete_attendance(attendance_id: str, admin_user: User = Depends(get_admin_user)):
+    result = await db.attendance.delete_one({"id": attendance_id})
+    if result.deleted_count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Attendance record not found"
+        )
+    return {"message": "Attendance record deleted successfully"}
+
 @api_router.get("/attendance/user/{user_id}", response_model=List[AttendanceResponse])
 async def get_user_attendance(user_id: str, admin_user: User = Depends(get_admin_user)):
     attendance_records = await db.attendance.find({"user_id": user_id}).sort("timestamp", -1).to_list(1000)

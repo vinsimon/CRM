@@ -658,12 +658,16 @@ class AttendanceGPSAPITester:
             self.test_get_all_attendance_admin,
             self.test_get_dashboard_stats,
             self.test_update_employee,
-            self.test_create_schedule,
+            self.test_create_maria_santos_employee,
+            # New flexible schedule tests
+            self.test_create_schedule_standard_business_hours,
+            self.test_create_schedule_retail,
+            self.test_create_schedule_part_time,
             self.test_get_schedules,
             self.test_get_my_schedule,
+            self.test_schedule_backward_compatibility,
             self.test_attendance_with_comment,
             self.test_unauthorized_access,
-            self.test_create_maria_santos_employee,
             self.test_delete_schedule
         ]
         

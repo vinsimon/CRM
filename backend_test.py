@@ -811,6 +811,49 @@ class AttendanceGPSAPITester:
         
         return self.log_test("In/Out Tracking Scenario", stats_success2 if 'stats_success2' in locals() else False, message, stats_response2 if 'stats_response2' in locals() else {})
 
+    def test_debug_employee_attendance_data(self):
+        """Debug test to understand employee and attendance data"""
+        if not self.admin_token:
+            return self.log_test("Debug Employee/Attendance Data", False, "No admin token available")
+
+        # Get employees count
+        emp_success, emp_response = self.make_request('GET', 'employees', token=self.admin_token)
+        
+        # Get today's attendance
+        att_success, att_response = self.make_request('GET', 'attendance/today', token=self.admin_token)
+        
+        # Get dashboard stats
+        stats_success, stats_response = self.make_request('GET', 'dashboard/stats', token=self.admin_token)
+        
+        if emp_success and att_success and stats_success:
+            total_employees = len(emp_response)
+            active_employees = len([emp for emp in emp_response if emp.get('is_active', True)])
+            today_records = att_response.get('records', [])
+            
+            # Count unique employees with time_in today
+            unique_time_ins = set()
+            unique_time_outs = set()
+            total_time_ins = 0
+            total_time_outs = 0
+            
+            for record in today_records:
+                if record['type'] == 'time_in':
+                    unique_time_ins.add(record['user_id'])
+                    total_time_ins += 1
+                elif record['type'] == 'time_out':
+                    unique_time_outs.add(record['user_id'])
+                    total_time_outs += 1
+            
+            stats = stats_response
+            
+            message = f"Debug Data - Total Employees: {total_employees}, Active: {active_employees}, Unique Time-ins: {len(unique_time_ins)}, Total Time-ins: {total_time_ins}, Unique Time-outs: {len(unique_time_outs)}, Total Time-outs: {total_time_outs}, Stats Present: {stats.get('present_today')}, Stats Total: {stats.get('total_employees')}, Stats Absent: {stats.get('absent_today')}"
+            
+        else:
+            message = f"Debug failed - Employees: {emp_success}, Attendance: {att_success}, Stats: {stats_success}"
+            stats_success = False
+        
+        return self.log_test("Debug Employee/Attendance Data", stats_success, message, stats_response if 'stats_response' in locals() else {})
+
     def run_all_tests(self):
         """Run all API tests in sequence"""
         print("🚀 Starting AttendanceGPS API Tests")

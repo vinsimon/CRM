@@ -314,19 +314,33 @@ async def get_dashboard_stats(admin_user: User = Depends(get_admin_user)):
     today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     tomorrow = today + timedelta(days=1)
     
-    # Count unique employees who logged in today
+    # Get all attendance records for today
     today_attendance = await db.attendance.find({
-        "timestamp": {"$gte": today, "$lt": tomorrow},
-        "type": "time_in"
+        "timestamp": {"$gte": today, "$lt": tomorrow}
     }).to_list(1000)
     
-    present_today = len(set(record["user_id"] for record in today_attendance))
+    # Count unique employees who have clocked in today (regardless of multiple time-ins)
+    employees_present_today = set()
+    
+    for record in today_attendance:
+        if record["type"] == "time_in":
+            employees_present_today.add(record["user_id"])
+    
+    present_today = len(employees_present_today)
+    absent_today = total_employees - present_today
+    
+    # Additional stats for better insights
+    total_time_ins = len([r for r in today_attendance if r["type"] == "time_in"])
+    total_time_outs = len([r for r in today_attendance if r["type"] == "time_out"])
     
     return {
         "total_employees": total_employees,
         "present_today": present_today,
-        "absent_today": total_employees - present_today,
-        "attendance_rate": round((present_today / total_employees) * 100, 1) if total_employees > 0 else 0
+        "absent_today": absent_today,
+        "attendance_rate": round((present_today / total_employees) * 100, 1) if total_employees > 0 else 0,
+        "total_time_ins_today": total_time_ins,
+        "total_time_outs_today": total_time_outs,
+        "employees_still_in": present_today - len(set(r["user_id"] for r in today_attendance if r["type"] == "time_out"))
     }
 
 # Schedule endpoints

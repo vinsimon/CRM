@@ -831,6 +831,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                         <th className="border border-gray-200 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
                         <th className="border border-gray-200 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time</th>
                         <th className="border border-gray-200 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
+                        <th className="border border-gray-200 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Comments</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
@@ -867,6 +868,20 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                               </div>
                             ) : (
                               'N/A'
+                            )}
+                          </td>
+                          <td className="border border-gray-200 px-4 py-4 text-sm text-gray-600">
+                            {record.comment ? (
+                              <div className="max-w-xs">
+                                <div className="flex items-start space-x-1">
+                                  <MessageSquare className="h-3 w-3 text-blue-500 mt-0.5 flex-shrink-0" />
+                                  <span className="text-xs text-gray-700 truncate" title={record.comment}>
+                                    {record.comment}
+                                  </span>
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="text-gray-400 text-xs">No comment</span>
                             )}
                           </td>
                         </tr>

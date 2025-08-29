@@ -326,6 +326,84 @@ async def get_dashboard_stats(admin_user: User = Depends(get_admin_user)):
         "attendance_rate": round((present_today / total_employees) * 100, 1) if total_employees > 0 else 0
     }
 
+# Schedule endpoints
+@api_router.post("/schedule", response_model=ScheduleResponse)
+async def create_schedule(schedule_data: ScheduleCreate, admin_user: User = Depends(get_admin_user)):
+    # Get user info
+    user = await db.users.find_one({"id": schedule_data.user_id})
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    
+    # Delete existing schedule for this user
+    await db.schedules.delete_many({"user_id": schedule_data.user_id})
+    
+    schedule_dict = schedule_data.dict()
+    schedule_dict["user_name"] = user["full_name"]
+    
+    schedule_obj = Schedule(**schedule_dict)
+    schedule_doc = schedule_obj.dict()
+    
+    await db.schedules.insert_one(schedule_doc)
+    return ScheduleResponse(**schedule_doc)
+
+@api_router.get("/schedule", response_model=List[ScheduleResponse])
+async def get_schedules(admin_user: User = Depends(get_admin_user)):
+    schedules = await db.schedules.find({"is_active": True}).to_list(1000)
+    return [ScheduleResponse(**schedule) for schedule in schedules]
+
+@api_router.get("/schedule/my-schedule", response_model=ScheduleResponse)
+async def get_my_schedule(current_user: User = Depends(get_current_user)):
+    schedule = await db.schedules.find_one({"user_id": current_user.id, "is_active": True})
+    if not schedule:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No schedule found"
+        )
+    return ScheduleResponse(**schedule)
+
+@api_router.put("/schedule/{schedule_id}", response_model=ScheduleResponse)
+async def update_schedule(schedule_id: str, schedule_data: ScheduleCreate, admin_user: User = Depends(get_admin_user)):
+    # Get user info
+    user = await db.users.find_one({"id": schedule_data.user_id})
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    
+    update_dict = schedule_data.dict()
+    update_dict["user_name"] = user["full_name"]
+    
+    result = await db.schedules.update_one(
+        {"id": schedule_id},
+        {"$set": update_dict}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Schedule not found"
+        )
+    
+    updated_schedule = await db.schedules.find_one({"id": schedule_id})
+    return ScheduleResponse(**updated_schedule)
+
+@api_router.delete("/schedule/{schedule_id}")
+async def delete_schedule(schedule_id: str, admin_user: User = Depends(get_admin_user)):
+    result = await db.schedules.update_one(
+        {"id": schedule_id},
+        {"$set": {"is_active": False}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Schedule not found"
+        )
+    return {"message": "Schedule deleted successfully"}
+
 # Initialize admin user if not exists
 @api_router.post("/init/admin")
 async def init_admin():

@@ -604,11 +604,19 @@ class AttendanceGPSAPITester:
 
     def test_delete_schedule(self):
         """Test deleting a schedule"""
-        if not self.admin_token or not hasattr(self, 'schedule_id') or not self.schedule_id:
-            return self.log_test("Delete Schedule", False, "No admin token or schedule ID available")
+        if not self.admin_token:
+            return self.log_test("Delete Schedule", False, "No admin token available")
+
+        # Get existing schedules first
+        schedules_success, schedules_response = self.make_request('GET', 'schedule', token=self.admin_token)
+        if not schedules_success or not schedules_response:
+            return self.log_test("Delete Schedule", False, "No schedules available to delete")
+        
+        # Use the first available schedule ID
+        schedule_to_delete = schedules_response[0]['id']
 
         success, response = self.make_request(
-            'DELETE', f'schedule/{self.schedule_id}', token=self.admin_token, expected_status=200
+            'DELETE', f'schedule/{schedule_to_delete}', token=self.admin_token, expected_status=200
         )
         
         if success:

@@ -514,43 +514,79 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                     <DialogTitle>Create New Employee</DialogTitle>
                   </DialogHeader>
                   <form onSubmit={handleCreateEmployee} className="space-y-4">
-                    <div>
-                      <Label htmlFor="full_name">Full Name</Label>
-                      <Input
-                        id="full_name"
-                        value={newEmployee.full_name}
-                        onChange={(e) => setNewEmployee({...newEmployee, full_name: e.target.value})}
-                        required
-                      />
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="full_name">Full Name</Label>
+                        <Input
+                          id="full_name"
+                          value={newEmployee.full_name}
+                          onChange={(e) => setNewEmployee({...newEmployee, full_name: e.target.value})}
+                          required
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="email">Email</Label>
+                        <Input
+                          id="email"
+                          type="email"
+                          value={newEmployee.email}
+                          onChange={(e) => setNewEmployee({...newEmployee, email: e.target.value})}
+                          required
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <Label htmlFor="email">Email</Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        value={newEmployee.email}
-                        onChange={(e) => setNewEmployee({...newEmployee, email: e.target.value})}
-                        required
-                      />
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="employee_id">Employee ID</Label>
+                        <Input
+                          id="employee_id"
+                          value={newEmployee.employee_id}
+                          onChange={(e) => setNewEmployee({...newEmployee, employee_id: e.target.value})}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="password">Password</Label>
+                        <Input
+                          id="password"
+                          type="password"
+                          value={newEmployee.password}
+                          onChange={(e) => setNewEmployee({...newEmployee, password: e.target.value})}
+                          required
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <Label htmlFor="employee_id">Employee ID</Label>
-                      <Input
-                        id="employee_id"
-                        value={newEmployee.employee_id}
-                        onChange={(e) => setNewEmployee({...newEmployee, employee_id: e.target.value})}
-                      />
+
+                    <div className="grid grid-cols-3 gap-4">
+                      <div>
+                        <Label htmlFor="branch">Branch</Label>
+                        <Input
+                          id="branch"
+                          placeholder="e.g., Manila, Cebu"
+                          value={newEmployee.branch}
+                          onChange={(e) => setNewEmployee({...newEmployee, branch: e.target.value})}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="position">Position</Label>
+                        <Input
+                          id="position"
+                          placeholder="e.g., Software Engineer"
+                          value={newEmployee.position}
+                          onChange={(e) => setNewEmployee({...newEmployee, position: e.target.value})}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="department">Department</Label>
+                        <Input
+                          id="department"
+                          placeholder="e.g., IT, HR, Finance"
+                          value={newEmployee.department}
+                          onChange={(e) => setNewEmployee({...newEmployee, department: e.target.value})}
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <Label htmlFor="password">Password</Label>
-                      <Input
-                        id="password"
-                        type="password"
-                        value={newEmployee.password}
-                        onChange={(e) => setNewEmployee({...newEmployee, password: e.target.value})}
-                        required
-                      />
-                    </div>
+
                     <Button type="submit" className="w-full">Create Employee</Button>
                   </form>
                 </DialogContent>

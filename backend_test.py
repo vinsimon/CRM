@@ -113,8 +113,9 @@ class AttendanceGPSAPITester:
 
         # Use timestamp to ensure unique email
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        self.employee_email = f"john.smith.{timestamp}@company.com"
         employee_data = {
-            "email": f"john.smith.{timestamp}@company.com",
+            "email": self.employee_email,
             "password": "password123",
             "full_name": "John Smith Test",
             "employee_id": f"EMP{timestamp}",

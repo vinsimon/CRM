@@ -1022,6 +1022,11 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                           {employees.map(emp => (
                             <SelectItem key={emp.id} value={emp.id}>
                               {emp.full_name} ({emp.employee_id || emp.email})
+                              {(emp.position || emp.department) && (
+                                <span className="text-xs text-gray-500 ml-2">
+                                  {emp.position && emp.department ? `${emp.position} - ${emp.department}` : (emp.position || emp.department)}
+                                </span>
+                              )}
                             </SelectItem>
                           ))}
                         </SelectContent>

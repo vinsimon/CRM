@@ -45,6 +45,9 @@ class User(BaseModel):
     full_name: str
     role: str  # "admin" or "employee"
     employee_id: Optional[str] = None
+    branch: Optional[str] = None
+    position: Optional[str] = None  
+    department: Optional[str] = None
     is_active: bool = True
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
@@ -54,6 +57,9 @@ class UserCreate(BaseModel):
     full_name: str
     role: str = "employee"
     employee_id: Optional[str] = None
+    branch: Optional[str] = None
+    position: Optional[str] = None
+    department: Optional[str] = None
 
 class UserResponse(BaseModel):
     id: str
@@ -61,6 +67,9 @@ class UserResponse(BaseModel):
     full_name: str
     role: str
     employee_id: Optional[str] = None
+    branch: Optional[str] = None
+    position: Optional[str] = None
+    department: Optional[str] = None
     is_active: bool
     created_at: datetime
 

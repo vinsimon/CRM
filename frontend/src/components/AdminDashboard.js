@@ -680,41 +680,77 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                 </DialogHeader>
                 {selectedEmployee && (
                   <form onSubmit={handleUpdateEmployee} className="space-y-4">
-                    <div>
-                      <Label htmlFor="edit_full_name">Full Name</Label>
-                      <Input
-                        id="edit_full_name"
-                        value={selectedEmployee.full_name}
-                        onChange={(e) => setSelectedEmployee({...selectedEmployee, full_name: e.target.value})}
-                        required
-                      />
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="edit_full_name">Full Name</Label>
+                        <Input
+                          id="edit_full_name"
+                          value={selectedEmployee.full_name}
+                          onChange={(e) => setSelectedEmployee({...selectedEmployee, full_name: e.target.value})}
+                          required
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="edit_email">Email</Label>
+                        <Input
+                          id="edit_email"
+                          type="email"
+                          value={selectedEmployee.email}
+                          onChange={(e) => setSelectedEmployee({...selectedEmployee, email: e.target.value})}
+                          required
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <Label htmlFor="edit_email">Email</Label>
-                      <Input
-                        id="edit_email"
-                        type="email"
-                        value={selectedEmployee.email}
-                        onChange={(e) => setSelectedEmployee({...selectedEmployee, email: e.target.value})}
-                        required
-                      />
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="edit_employee_id">Employee ID</Label>
+                        <Input
+                          id="edit_employee_id"
+                          value={selectedEmployee.employee_id || ''}
+                          onChange={(e) => setSelectedEmployee({...selectedEmployee, employee_id: e.target.value})}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="edit_password">New Password (leave blank to keep current)</Label>
+                        <Input
+                          id="edit_password"
+                          type="password"
+                          onChange={(e) => setSelectedEmployee({...selectedEmployee, password: e.target.value})}
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <Label htmlFor="edit_employee_id">Employee ID</Label>
-                      <Input
-                        id="edit_employee_id"
-                        value={selectedEmployee.employee_id || ''}
-                        onChange={(e) => setSelectedEmployee({...selectedEmployee, employee_id: e.target.value})}
-                      />
+
+                    <div className="grid grid-cols-3 gap-4">
+                      <div>
+                        <Label htmlFor="edit_branch">Branch</Label>
+                        <Input
+                          id="edit_branch"
+                          placeholder="e.g., Manila, Cebu"
+                          value={selectedEmployee.branch || ''}
+                          onChange={(e) => setSelectedEmployee({...selectedEmployee, branch: e.target.value})}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="edit_position">Position</Label>
+                        <Input
+                          id="edit_position"
+                          placeholder="e.g., Software Engineer"
+                          value={selectedEmployee.position || ''}
+                          onChange={(e) => setSelectedEmployee({...selectedEmployee, position: e.target.value})}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="edit_department">Department</Label>
+                        <Input
+                          id="edit_department"
+                          placeholder="e.g., IT, HR, Finance"
+                          value={selectedEmployee.department || ''}
+                          onChange={(e) => setSelectedEmployee({...selectedEmployee, department: e.target.value})}
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <Label htmlFor="edit_password">New Password (leave blank to keep current)</Label>
-                      <Input
-                        id="edit_password"
-                        type="password"
-                        onChange={(e) => setSelectedEmployee({...selectedEmployee, password: e.target.value})}
-                      />
-                    </div>
+
                     <Button type="submit" className="w-full">Update Employee</Button>
                   </form>
                 )}

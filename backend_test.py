@@ -1349,6 +1349,10 @@ class AttendanceGPSAPITester:
             self.test_get_all_attendance_admin,
             self.test_debug_employee_attendance_data,
             self.test_get_dashboard_stats,
+            # New attendance edit/delete functionality tests
+            self.test_attendance_edit_functionality,
+            self.test_attendance_delete_functionality,
+            self.test_attendance_admin_only_access,
             # New attendance scenario tests
             self.test_attendance_scenario_multiple_checkins,
             self.test_attendance_scenario_in_out_tracking,

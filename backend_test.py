@@ -696,6 +696,121 @@ class AttendanceGPSAPITester:
         
         return self.log_test("Create Maria Santos Employee", success, message, response)
 
+    def test_attendance_scenario_multiple_checkins(self):
+        """Test Scenario B: Multiple check-ins by same employee should count as 1 present"""
+        if not self.employee_token:
+            return self.log_test("Multiple Check-ins Scenario", False, "No employee token available")
+
+        # Create multiple time-in records for the same employee
+        attendance_data = {
+            "type": "time_in",
+            "location": {
+                "latitude": 37.7749,
+                "longitude": -122.4194,
+                "address": "San Francisco, CA"
+            }
+        }
+        
+        # Create 3 time-in records
+        checkin_results = []
+        for i in range(3):
+            success, response = self.make_request(
+                'POST', 'attendance', attendance_data, self.employee_token, expected_status=200
+            )
+            checkin_results.append(success)
+        
+        if all(checkin_results):
+            # Now check dashboard stats
+            stats_success, stats_response = self.make_request('GET', 'dashboard/stats', token=self.admin_token)
+            
+            if stats_success:
+                present_count = stats_response.get('present_today', 0)
+                total_checkins = stats_response.get('total_time_ins_today', 0)
+                
+                # Should have 1 unique employee present but 3+ total check-ins
+                if present_count >= 1 and total_checkins >= 3:
+                    message = f"Multiple check-ins scenario correct: {present_count} unique employee(s) present, {total_checkins} total check-ins"
+                else:
+                    message = f"Multiple check-ins scenario failed: Expected 1+ present, 3+ check-ins, Got {present_count} present, {total_checkins} check-ins"
+                    stats_success = False
+            else:
+                message = f"Failed to get stats after multiple check-ins: {stats_response.get('detail', 'Unknown error')}"
+                stats_success = False
+        else:
+            message = f"Failed to create multiple check-ins: {sum(checkin_results)}/3 successful"
+            stats_success = False
+        
+        return self.log_test("Multiple Check-ins Scenario", stats_success, message, stats_response if 'stats_response' in locals() else {})
+
+    def test_attendance_scenario_in_out_tracking(self):
+        """Test Scenario C: In/Out tracking for 'still in office' count"""
+        if not self.employee_token:
+            return self.log_test("In/Out Tracking Scenario", False, "No employee token available")
+
+        # First, clock in
+        time_in_data = {
+            "type": "time_in",
+            "location": {
+                "latitude": 37.7749,
+                "longitude": -122.4194,
+                "address": "San Francisco, CA"
+            }
+        }
+        
+        in_success, in_response = self.make_request(
+            'POST', 'attendance', time_in_data, self.employee_token, expected_status=200
+        )
+        
+        if in_success:
+            # Check stats after time-in (should show 1 still in office)
+            stats_success1, stats_response1 = self.make_request('GET', 'dashboard/stats', token=self.admin_token)
+            
+            if stats_success1:
+                still_in_after_checkin = stats_response1.get('employees_still_in', 0)
+                
+                # Now clock out
+                time_out_data = {
+                    "type": "time_out",
+                    "location": {
+                        "latitude": 37.7749,
+                        "longitude": -122.4194,
+                        "address": "San Francisco, CA"
+                    }
+                }
+                
+                out_success, out_response = self.make_request(
+                    'POST', 'attendance', time_out_data, self.employee_token, expected_status=200
+                )
+                
+                if out_success:
+                    # Check stats after time-out (should show 0 or reduced still in office)
+                    stats_success2, stats_response2 = self.make_request('GET', 'dashboard/stats', token=self.admin_token)
+                    
+                    if stats_success2:
+                        still_in_after_checkout = stats_response2.get('employees_still_in', 0)
+                        present_count = stats_response2.get('present_today', 0)
+                        
+                        # Employee should still be counted as present but not still in office
+                        if present_count >= 1 and still_in_after_checkout < still_in_after_checkin:
+                            message = f"In/Out tracking correct: Present={present_count}, Still in office: {still_in_after_checkin} -> {still_in_after_checkout}"
+                        else:
+                            message = f"In/Out tracking failed: Present={present_count}, Still in office: {still_in_after_checkin} -> {still_in_after_checkout}"
+                            stats_success2 = False
+                    else:
+                        message = f"Failed to get stats after time-out: {stats_response2.get('detail', 'Unknown error')}"
+                        stats_success2 = False
+                else:
+                    message = f"Failed to create time-out: {out_response.get('detail', 'Unknown error')}"
+                    stats_success2 = False
+            else:
+                message = f"Failed to get stats after time-in: {stats_response1.get('detail', 'Unknown error')}"
+                stats_success2 = False
+        else:
+            message = f"Failed to create time-in: {in_response.get('detail', 'Unknown error')}"
+            stats_success2 = False
+        
+        return self.log_test("In/Out Tracking Scenario", stats_success2 if 'stats_success2' in locals() else False, message, stats_response2 if 'stats_response2' in locals() else {})
+
     def run_all_tests(self):
         """Run all API tests in sequence"""
         print("🚀 Starting AttendanceGPS API Tests")

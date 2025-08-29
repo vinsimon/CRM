@@ -206,6 +206,36 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     }
   };
 
+  const handleCreateSchedule = async (e) => {
+    e.preventDefault();
+    try {
+      await axiosInstance.post('/schedule', newSchedule);
+      toast.success('Schedule created successfully');
+      setIsScheduleDialogOpen(false);
+      setNewSchedule({
+        user_id: '',
+        start_time: '09:00',
+        end_time: '17:00',
+        days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
+      });
+      fetchSchedules();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to create schedule');
+    }
+  };
+
+  const handleDeleteSchedule = async (scheduleId) => {
+    if (window.confirm('Are you sure you want to delete this schedule?')) {
+      try {
+        await axiosInstance.delete(`/schedule/${scheduleId}`);
+        toast.success('Schedule deleted successfully');
+        fetchSchedules();
+      } catch (error) {
+        toast.error(error.response?.data?.detail || 'Failed to delete schedule');
+      }
+    }
+  };
+
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',

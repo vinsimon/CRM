@@ -696,6 +696,173 @@ class AttendanceGPSAPITester:
         
         return self.log_test("Create Maria Santos Employee", success, message, response)
 
+    def test_create_admin_account(self):
+        """Test creating admin account via POST /api/employees with role: admin"""
+        if not self.admin_token:
+            return self.log_test("Create Admin Account", False, "No admin token available")
+
+        # Test creating Maria Garcia admin as specified in requirements
+        admin_data = {
+            "email": "maria.garcia@isourceasia.com.ph",
+            "password": "admin123456",
+            "full_name": "Maria Garcia",
+            "role": "admin"
+        }
+        
+        success, response = self.make_request(
+            'POST', 'employees', admin_data, self.admin_token, expected_status=200
+        )
+        
+        if success:
+            # Verify admin role is set correctly
+            role_correct = response.get('role') == 'admin'
+            fields_match = (
+                response.get('full_name') == admin_data['full_name'] and
+                response.get('email') == admin_data['email'] and
+                response.get('role') == admin_data['role']
+            )
+            
+            if role_correct and fields_match:
+                self.new_admin_id = response.get('id')
+                message = f"Admin account created successfully: {response.get('full_name')} ({response.get('email')}) with role: {response.get('role')}"
+            else:
+                message = f"Admin account created but role/fields incorrect. Role: {response.get('role')}, Expected: admin"
+                success = False
+        else:
+            # Check if it's because user already exists
+            if 'already registered' in response.get('detail', ''):
+                message = f"Admin account already exists (expected): {response.get('detail')}"
+                success = True
+            else:
+                message = f"Admin account creation failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Create Admin Account", success, message, response)
+
+    def test_get_admins_endpoint(self):
+        """Test GET /api/admins endpoint returns list of admin accounts"""
+        if not self.admin_token:
+            return self.log_test("Get Admins Endpoint", False, "No admin token available")
+
+        success, response = self.make_request('GET', 'admins', token=self.admin_token)
+        
+        if success:
+            admins_count = len(response) if isinstance(response, list) else 0
+            
+            # Verify all returned accounts have admin role
+            all_admins = True
+            admin_emails = []
+            for admin in response:
+                if admin.get('role') != 'admin':
+                    all_admins = False
+                    break
+                admin_emails.append(admin.get('email'))
+            
+            if all_admins and admins_count > 0:
+                message = f"Retrieved {admins_count} admin accounts successfully. Admins: {', '.join(admin_emails)}"
+            elif admins_count == 0:
+                message = f"No admin accounts found (this might be expected)"
+            else:
+                message = f"Retrieved {admins_count} accounts but some don't have admin role"
+                success = False
+        else:
+            message = f"Failed to get admin accounts: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Get Admins Endpoint", success, message, response)
+
+    def test_admin_vs_employee_separation(self):
+        """Test that admins don't appear in employee list and vice versa"""
+        if not self.admin_token:
+            return self.log_test("Admin vs Employee Separation", False, "No admin token available")
+
+        # Get employees list
+        emp_success, emp_response = self.make_request('GET', 'employees', token=self.admin_token)
+        
+        # Get admins list  
+        admin_success, admin_response = self.make_request('GET', 'admins', token=self.admin_token)
+        
+        if emp_success and admin_success:
+            # Check that no admin appears in employee list
+            employee_emails = [emp.get('email') for emp in emp_response]
+            admin_emails = [admin.get('email') for admin in admin_response]
+            
+            # Check for overlap
+            overlap = set(employee_emails) & set(admin_emails)
+            
+            if len(overlap) == 0:
+                message = f"Proper separation: {len(emp_response)} employees, {len(admin_response)} admins, no overlap"
+            else:
+                message = f"Separation failed: Found overlap in accounts: {list(overlap)}"
+                emp_success = False
+        else:
+            message = f"Failed to get lists - Employees: {emp_success}, Admins: {admin_success}"
+            emp_success = False
+        
+        return self.log_test("Admin vs Employee Separation", emp_success, message, {"employees": len(emp_response) if emp_success else 0, "admins": len(admin_response) if admin_success else 0})
+
+    def test_new_admin_login(self):
+        """Test newly created admin can login successfully"""
+        login_data = {
+            "email": "maria.garcia@isourceasia.com.ph",
+            "password": "admin123456"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+        
+        if success and 'access_token' in response:
+            self.new_admin_token = response['access_token']
+            user_data = response.get('user', {})
+            
+            # Verify role is admin
+            if user_data.get('role') == 'admin':
+                message = f"New admin login successful. Name: {user_data.get('full_name')}, Role: {user_data.get('role')}"
+            else:
+                message = f"New admin login successful but role incorrect: {user_data.get('role')}"
+                success = False
+        else:
+            message = f"New admin login failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("New Admin Login", success, message, response)
+
+    def test_new_admin_privileges(self):
+        """Test new admin has full administrative privileges"""
+        if not hasattr(self, 'new_admin_token') or not self.new_admin_token:
+            return self.log_test("New Admin Privileges", False, "No new admin token available")
+
+        # Test 1: Can access admin-only endpoints
+        stats_success, stats_response = self.make_request('GET', 'dashboard/stats', token=self.new_admin_token)
+        
+        # Test 2: Can create employees
+        test_employee_data = {
+            "email": f"test.employee.{datetime.now().strftime('%H%M%S')}@company.com",
+            "password": "password123",
+            "full_name": "Test Employee by New Admin",
+            "role": "employee"
+        }
+        
+        create_success, create_response = self.make_request(
+            'POST', 'employees', test_employee_data, self.new_admin_token, expected_status=200
+        )
+        
+        # Test 3: Can access employees list
+        list_success, list_response = self.make_request('GET', 'employees', token=self.new_admin_token)
+        
+        all_tests_passed = stats_success and create_success and list_success
+        
+        if all_tests_passed:
+            message = f"New admin has full privileges: Dashboard access ✓, Employee creation ✓, Employee list access ✓"
+        else:
+            failed_tests = []
+            if not stats_success: failed_tests.append("Dashboard stats")
+            if not create_success: failed_tests.append("Employee creation")  
+            if not list_success: failed_tests.append("Employee list")
+            message = f"New admin privileges incomplete. Failed: {', '.join(failed_tests)}"
+        
+        return self.log_test("New Admin Privileges", all_tests_passed, message, {
+            "dashboard_stats": stats_success,
+            "employee_creation": create_success, 
+            "employee_list": list_success
+        })
+
     def test_attendance_scenario_multiple_checkins(self):
         """Test Scenario B: Multiple check-ins by same employee should count as 1 present"""
         if not self.employee_token:

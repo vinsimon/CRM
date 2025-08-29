@@ -476,6 +476,52 @@ class AttendanceGPSAPITester:
         
         return self.log_test("Delete Schedule", success, message, response)
 
+    def test_create_maria_santos_employee(self):
+        """Test creating Maria Santos employee as specified in requirements"""
+        if not self.admin_token:
+            return self.log_test("Create Maria Santos Employee", False, "No admin token available")
+
+        maria_data = {
+            "email": "maria.santos@isourceasia.com.ph",
+            "password": "password123",
+            "full_name": "Maria Santos",
+            "employee_id": "EMP2025001",
+            "role": "employee",
+            "branch": "Manila Head Office",
+            "position": "Senior Software Engineer",
+            "department": "Information Technology"
+        }
+        
+        success, response = self.make_request(
+            'POST', 'employees', maria_data, self.admin_token, expected_status=200
+        )
+        
+        if success:
+            # Verify all fields match exactly
+            fields_match = (
+                response.get('full_name') == maria_data['full_name'] and
+                response.get('email') == maria_data['email'] and
+                response.get('employee_id') == maria_data['employee_id'] and
+                response.get('branch') == maria_data['branch'] and
+                response.get('position') == maria_data['position'] and
+                response.get('department') == maria_data['department']
+            )
+            
+            if fields_match:
+                message = f"Maria Santos created successfully with all required fields: ID={response.get('employee_id')}, Branch={response.get('branch')}, Position={response.get('position')}, Department={response.get('department')}"
+            else:
+                message = f"Maria Santos created but fields don't match requirements"
+                success = False
+        else:
+            # Check if it's because user already exists
+            if 'already registered' in response.get('detail', ''):
+                message = f"Maria Santos already exists (expected): {response.get('detail')}"
+                success = True
+            else:
+                message = f"Maria Santos creation failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Create Maria Santos Employee", success, message, response)
+
     def run_all_tests(self):
         """Run all API tests in sequence"""
         print("🚀 Starting AttendanceGPS API Tests")

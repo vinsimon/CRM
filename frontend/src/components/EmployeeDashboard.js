@@ -249,21 +249,58 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
               <CardHeader>
                 <CardTitle className="text-lg font-semibold text-gray-900 flex items-center">
                   <Calendar className="h-5 w-5 text-indigo-600 mr-2" />
-                  Today's Schedule
+                  Today's Schedule ({new Date().toLocaleDateString('en-US', { weekday: 'long' })})
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center justify-between">
-                  <div className="text-sm text-gray-600">
-                    <p><strong>Work Hours:</strong> {schedule.start_time} - {schedule.end_time}</p>
-                    {schedule.days && <p><strong>Days:</strong> {schedule.days.join(', ')}</p>}
+                {getTodaySchedule() ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="text-sm text-gray-600">
+                        <p><strong>Work Hours:</strong> {getTodaySchedule().start_time} - {getTodaySchedule().end_time}</p>
+                      </div>
+                      <div className={`px-3 py-1 rounded-full text-xs font-medium ${
+                        isWorkingHours() ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                      }`}>
+                        {isWorkingHours() ? 'Work Hours' : 'Outside Work Hours'}
+                      </div>
+                    </div>
+                    
+                    {/* Weekly Schedule Overview */}
+                    <div className="mt-4 p-3 bg-white bg-opacity-50 rounded-lg">
+                      <p className="text-xs font-medium text-gray-700 mb-2">This Week's Schedule:</p>
+                      <div className="grid grid-cols-7 gap-1 text-xs">
+                        {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(day => {
+                          const daySchedule = schedule.schedule_data[day];
+                          const isToday = day === new Date().toLocaleDateString('en-US', { weekday: 'long' });
+                          
+                          return (
+                            <div key={day} className={`text-center p-2 rounded ${
+                              isToday ? 'bg-indigo-100 border border-indigo-300' : 'bg-gray-50'
+                            }`}>
+                              <div className="font-medium text-gray-700">{day.substr(0, 3)}</div>
+                              {daySchedule && daySchedule.enabled ? (
+                                <div className="text-xs text-gray-600">
+                                  <div>{daySchedule.start_time}</div>
+                                  <div>{daySchedule.end_time}</div>
+                                </div>
+                              ) : (
+                                <div className="text-xs text-gray-400">Off</div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
-                  <div className={`px-3 py-1 rounded-full text-xs font-medium ${
-                    isWorkingHours() ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
-                  }`}>
-                    {isWorkingHours() ? 'Work Hours' : 'Outside Work Hours'}
+                ) : (
+                  <div className="text-center py-4">
+                    <div className="text-sm text-gray-500">No work scheduled for today</div>
+                    <div className="px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 mt-2 inline-block">
+                      Day Off
+                    </div>
                   </div>
-                </div>
+                )}
               </CardContent>
             </Card>
           )}

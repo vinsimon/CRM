@@ -71,10 +71,12 @@ class AttendanceRecord(BaseModel):
     type: str  # "time_in" or "time_out"
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     location: Optional[dict] = None  # {"latitude": float, "longitude": float, "address": str}
+    comment: Optional[str] = None  # Field comment for employees
     
 class AttendanceCreate(BaseModel):
     type: str
     location: Optional[dict] = None
+    comment: Optional[str] = None
 
 class AttendanceResponse(BaseModel):
     id: str
@@ -83,6 +85,33 @@ class AttendanceResponse(BaseModel):
     type: str
     timestamp: datetime
     location: Optional[dict] = None
+    comment: Optional[str] = None
+
+class Schedule(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    user_name: str
+    start_time: str  # "09:00"
+    end_time: str    # "17:00"
+    days: List[str]  # ["Monday", "Tuesday", ...]
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    is_active: bool = True
+
+class ScheduleCreate(BaseModel):
+    user_id: str
+    start_time: str
+    end_time: str
+    days: List[str]
+
+class ScheduleResponse(BaseModel):
+    id: str
+    user_id: str
+    user_name: str
+    start_time: str
+    end_time: str
+    days: List[str]
+    created_at: datetime
+    is_active: bool
 
 class LoginRequest(BaseModel):
     email: str

@@ -1030,6 +1030,13 @@ class AttendanceGPSAPITester:
         test_methods = [
             self.test_init_admin,
             self.test_admin_login,
+            # New admin account creation tests
+            self.test_get_admins_endpoint,
+            self.test_create_admin_account,
+            self.test_admin_vs_employee_separation,
+            self.test_new_admin_login,
+            self.test_new_admin_privileges,
+            # Existing employee tests
             self.test_employee_login_invalid,
             self.test_create_employee,
             self.test_employee_login_valid,

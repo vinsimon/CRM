@@ -1172,6 +1172,151 @@ class AttendanceGPSAPITester:
         
         return self.log_test("Admin Self-Delete Prevention", success, message, me_response)
 
+    def test_attendance_edit_functionality(self):
+        """Test editing attendance records via PUT /api/attendance/{attendance_id}"""
+        if not self.admin_token:
+            return self.log_test("Attendance Edit Functionality", False, "No admin token available")
+
+        # First, get all attendance records to find one to edit
+        att_success, att_response = self.make_request('GET', 'attendance', token=self.admin_token)
+        if not att_success or not att_response:
+            return self.log_test("Attendance Edit Functionality", False, "No attendance records available to edit")
+
+        # Use the first attendance record
+        test_record = att_response[0]
+        original_type = test_record.get('type')
+        original_comment = test_record.get('comment', '')
+        
+        # Test editing attendance record - change type and add/modify comment
+        new_type = 'time_out' if original_type == 'time_in' else 'time_in'
+        new_comment = f"Edited attendance record - Original: {original_type}, New: {new_type}"
+        
+        edit_data = {
+            "type": new_type,
+            "location": test_record.get('location'),
+            "comment": new_comment
+        }
+        
+        success, response = self.make_request(
+            'PUT', f'attendance/{test_record["id"]}', edit_data, self.admin_token, expected_status=200
+        )
+        
+        if success:
+            # Verify changes were applied
+            type_updated = response.get('type') == new_type
+            comment_updated = response.get('comment') == new_comment
+            user_preserved = response.get('user_id') == test_record.get('user_id')
+            
+            if type_updated and comment_updated and user_preserved:
+                message = f"Attendance edit successful: Type changed from '{original_type}' to '{new_type}', Comment updated, User preserved: {response.get('user_name')}"
+            else:
+                message = f"Attendance edit failed: Type updated: {type_updated}, Comment updated: {comment_updated}, User preserved: {user_preserved}"
+                success = False
+        else:
+            message = f"Attendance edit request failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Attendance Edit Functionality", success, message, response)
+
+    def test_attendance_delete_functionality(self):
+        """Test deleting attendance records via DELETE /api/attendance/{attendance_id}"""
+        if not self.admin_token:
+            return self.log_test("Attendance Delete Functionality", False, "No admin token available")
+
+        # Create a test attendance record for deletion
+        if not self.employee_token:
+            return self.log_test("Attendance Delete Functionality", False, "No employee token available")
+
+        # Create test attendance record
+        test_attendance_data = {
+            "type": "time_in",
+            "location": {
+                "latitude": 37.7749,
+                "longitude": -122.4194,
+                "address": "Test Location for Deletion"
+            },
+            "comment": "Test attendance record for deletion"
+        }
+        
+        create_success, create_response = self.make_request(
+            'POST', 'attendance', test_attendance_data, self.employee_token, expected_status=200
+        )
+        
+        if not create_success:
+            return self.log_test("Attendance Delete Functionality", False, f"Failed to create test attendance: {create_response.get('detail', 'Unknown error')}")
+
+        test_attendance_id = create_response.get('id')
+        
+        # Test deleting the attendance record
+        success, response = self.make_request(
+            'DELETE', f'attendance/{test_attendance_id}', token=self.admin_token, expected_status=200
+        )
+        
+        if success:
+            # Verify attendance was deleted by trying to get all attendance records
+            att_success, att_response = self.make_request('GET', 'attendance', token=self.admin_token)
+            
+            if att_success:
+                # Check that deleted attendance is not in the list
+                deleted_attendance_found = any(att.get('id') == test_attendance_id for att in att_response)
+                
+                if not deleted_attendance_found:
+                    message = f"Attendance delete successful: Test attendance removed from records. Message: {response.get('message', 'Success')}"
+                else:
+                    message = f"Attendance delete failed: Deleted attendance still found in records"
+                    success = False
+            else:
+                message = f"Attendance delete verification failed: Could not get attendance records after deletion"
+                success = False
+        else:
+            message = f"Attendance delete request failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Attendance Delete Functionality", success, message, response)
+
+    def test_attendance_admin_only_access(self):
+        """Test that only admins can edit/delete attendance records"""
+        if not self.employee_token:
+            return self.log_test("Attendance Admin-Only Access", False, "No employee token available")
+
+        # Get attendance records as admin first
+        if not self.admin_token:
+            return self.log_test("Attendance Admin-Only Access", False, "No admin token available")
+
+        att_success, att_response = self.make_request('GET', 'attendance', token=self.admin_token)
+        if not att_success or not att_response:
+            return self.log_test("Attendance Admin-Only Access", False, "No attendance records available")
+
+        test_record = att_response[0]
+        
+        # Test 1: Employee trying to edit attendance (should fail with 403)
+        edit_data = {
+            "type": "time_out",
+            "location": test_record.get('location'),
+            "comment": "Employee trying to edit"
+        }
+        
+        edit_success, edit_response = self.make_request(
+            'PUT', f'attendance/{test_record["id"]}', edit_data, self.employee_token, expected_status=403
+        )
+        
+        # Test 2: Employee trying to delete attendance (should fail with 403)
+        delete_success, delete_response = self.make_request(
+            'DELETE', f'attendance/{test_record["id"]}', token=self.employee_token, expected_status=403
+        )
+        
+        if edit_success and delete_success:
+            message = f"Admin-only access correctly enforced: Edit blocked with '{edit_response.get('detail', 'Forbidden')}', Delete blocked with '{delete_response.get('detail', 'Forbidden')}'"
+        else:
+            failed_tests = []
+            if not edit_success: failed_tests.append("Edit access control")
+            if not delete_success: failed_tests.append("Delete access control")
+            message = f"Admin-only access failed: {', '.join(failed_tests)}"
+            edit_success = False
+        
+        return self.log_test("Attendance Admin-Only Access", edit_success and delete_success, message, {
+            "edit_response": edit_response,
+            "delete_response": delete_response
+        })
+
     def run_all_tests(self):
         """Run all API tests in sequence"""
         print("🚀 Starting AttendanceGPS API Tests")

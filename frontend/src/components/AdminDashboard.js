@@ -255,6 +255,39 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     }
   };
 
+  const handleUpdateAdmin = async (e) => {
+    e.preventDefault();
+    try {
+      await axiosInstance.put(`/employees/${selectedAdmin.id}`, selectedAdmin);
+      toast.success('Admin account updated successfully');
+      setIsEditAdminDialogOpen(false);
+      setSelectedAdmin(null);
+      fetchAdmins();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to update admin account');
+    }
+  };
+
+  const handleDeleteAdmin = async (adminId, adminEmail) => {
+    // Prevent admin from deleting themselves
+    if (adminEmail === user.email) {
+      toast.error('You cannot delete your own admin account');
+      return;
+    }
+
+    const confirmMessage = `Are you sure you want to delete this admin account?\n\nThis action cannot be undone and will remove all administrative access for this user.`;
+    
+    if (window.confirm(confirmMessage)) {
+      try {
+        await axiosInstance.delete(`/employees/${adminId}`);
+        toast.success('Admin account deleted successfully');
+        fetchAdmins();
+      } catch (error) {
+        toast.error(error.response?.data?.detail || 'Failed to delete admin account');
+      }
+    }
+  };
+
   const handleCreateSchedule = async (e) => {
     e.preventDefault();
     try {

@@ -234,6 +234,24 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     }
   };
 
+  const handleCreateAdmin = async (e) => {
+    e.preventDefault();
+    try {
+      const adminData = {
+        ...newAdmin,
+        role: 'admin'
+      };
+      await axiosInstance.post('/employees', adminData);
+      toast.success('Admin account created successfully');
+      setIsCreateAdminDialogOpen(false);
+      setNewAdmin({ email: '', password: '', full_name: '' });
+      fetchAdmins();
+      fetchEmployees(); // Refresh employees list too
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to create admin account');
+    }
+  };
+
   const handleCreateSchedule = async (e) => {
     e.preventDefault();
     try {

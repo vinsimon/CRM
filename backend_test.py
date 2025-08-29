@@ -9,6 +9,8 @@ class AttendanceGPSAPITester:
         self.api_url = f"{base_url}/api"
         self.admin_token = None
         self.employee_token = None
+        self.new_admin_token = None
+        self.new_admin_id = None
         self.employee_id = None
         self.employee_email = None
         self.schedule_id = None

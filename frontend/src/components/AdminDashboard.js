@@ -314,6 +314,39 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     }
   };
 
+  const handleUpdateAttendance = async (e) => {
+    e.preventDefault();
+    try {
+      const attendanceData = {
+        type: selectedAttendance.type,
+        location: selectedAttendance.location,
+        comment: selectedAttendance.comment
+      };
+      await axiosInstance.put(`/attendance/${selectedAttendance.id}`, attendanceData);
+      toast.success('Attendance record updated successfully');
+      setIsEditAttendanceDialogOpen(false);
+      setSelectedAttendance(null);
+      fetchAttendance();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to update attendance record');
+    }
+  };
+
+  const handleDeleteAttendance = async (attendanceId, employeeName) => {
+    const confirmMessage = `Are you sure you want to delete this attendance record for ${employeeName}?\n\nThis action cannot be undone.`;
+    
+    if (window.confirm(confirmMessage)) {
+      try {
+        await axiosInstance.delete(`/attendance/${attendanceId}`);
+        toast.success('Attendance record deleted successfully');
+        fetchAttendance();
+        fetchStats(); // Refresh dashboard stats
+      } catch (error) {
+        toast.error(error.response?.data?.detail || 'Failed to delete attendance record');
+      }
+    }
+  };
+
   const handleDeleteSchedule = async (scheduleId) => {
     if (window.confirm('Are you sure you want to delete this schedule?')) {
       try {

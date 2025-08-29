@@ -227,6 +227,11 @@ async def get_employees(admin_user: User = Depends(get_admin_user)):
     employees = await db.users.find({"role": "employee"}).to_list(1000)
     return [UserResponse(**emp) for emp in employees]
 
+@api_router.get("/admins", response_model=List[UserResponse])
+async def get_admins(admin_user: User = Depends(get_admin_user)):
+    admins = await db.users.find({"role": "admin"}).to_list(1000)
+    return [UserResponse(**admin) for admin in admins]
+
 @api_router.put("/employees/{employee_id}", response_model=UserResponse)
 async def update_employee(employee_id: str, user_data: UserCreate, admin_user: User = Depends(get_admin_user)):
     update_dict = user_data.dict()

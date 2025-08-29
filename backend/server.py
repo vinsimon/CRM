@@ -320,14 +320,20 @@ async def get_dashboard_stats(admin_user: User = Depends(get_admin_user)):
     }).to_list(1000)
     
     # Count unique employees who have clocked in today (regardless of multiple time-ins)
-    employees_present_today = set()
+    employees_with_time_in = set()
+    employees_with_time_out = set()
     
     for record in today_attendance:
         if record["type"] == "time_in":
-            employees_present_today.add(record["user_id"])
+            employees_with_time_in.add(record["user_id"])
+        elif record["type"] == "time_out":
+            employees_with_time_out.add(record["user_id"])
     
-    present_today = len(employees_present_today)
-    absent_today = total_employees - present_today
+    present_today = len(employees_with_time_in)
+    absent_today = max(0, total_employees - present_today)  # Ensure non-negative
+    
+    # Calculate employees still in office (those who clocked in but haven't clocked out yet)
+    employees_still_in = len(employees_with_time_in - employees_with_time_out)
     
     # Additional stats for better insights
     total_time_ins = len([r for r in today_attendance if r["type"] == "time_in"])
@@ -340,7 +346,7 @@ async def get_dashboard_stats(admin_user: User = Depends(get_admin_user)):
         "attendance_rate": round((present_today / total_employees) * 100, 1) if total_employees > 0 else 0,
         "total_time_ins_today": total_time_ins,
         "total_time_outs_today": total_time_outs,
-        "employees_still_in": present_today - len(set(r["user_id"] for r in today_attendance if r["type"] == "time_out"))
+        "employees_still_in": employees_still_in
     }
 
 # Schedule endpoints

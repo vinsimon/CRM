@@ -72,6 +72,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   useEffect(() => {
     fetchEmployees();
     fetchAttendance();
+    fetchSchedules();
     fetchStats();
   }, []);
 

@@ -26,7 +26,8 @@ import {
   Filter,
   CalendarIcon,
   FileDown,
-  Table
+  Table,
+  MessageSquare
 } from 'lucide-react';
 import { toast } from 'sonner';
 import jsPDF from 'jspdf';

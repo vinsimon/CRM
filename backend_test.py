@@ -323,6 +323,102 @@ class AttendanceGPSAPITester:
         message = f"Expected 403 for employee accessing admin endpoint: {response.get('detail', 'No detail')}"
         return self.log_test("Unauthorized Access Test", success, message, response)
 
+    def test_create_schedule(self):
+        """Test creating a schedule for an employee"""
+        if not self.admin_token or not self.employee_id:
+            return self.log_test("Create Schedule", False, "No admin token or employee ID available")
+
+        schedule_data = {
+            "user_id": self.employee_id,
+            "start_time": "09:00",
+            "end_time": "17:00",
+            "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+        }
+        
+        success, response = self.make_request(
+            'POST', 'schedule', schedule_data, self.admin_token, expected_status=200
+        )
+        
+        if success:
+            self.schedule_id = response.get('id')
+            message = f"Schedule created successfully. ID: {self.schedule_id}, Employee: {response.get('user_name')}"
+        else:
+            message = f"Schedule creation failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Create Schedule", success, message, response)
+
+    def test_get_schedules(self):
+        """Test getting all schedules (admin only)"""
+        if not self.admin_token:
+            return self.log_test("Get Schedules", False, "No admin token available")
+
+        success, response = self.make_request('GET', 'schedule', token=self.admin_token)
+        
+        if success:
+            schedules_count = len(response) if isinstance(response, list) else 0
+            message = f"Retrieved {schedules_count} schedules"
+        else:
+            message = f"Failed to get schedules: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Get Schedules", success, message, response)
+
+    def test_get_my_schedule(self):
+        """Test employee getting their own schedule"""
+        if not self.employee_token:
+            return self.log_test("Get My Schedule", False, "No employee token available")
+
+        success, response = self.make_request('GET', 'schedule/my-schedule', token=self.employee_token)
+        
+        if success:
+            message = f"Employee schedule retrieved: {response.get('start_time')} - {response.get('end_time')}, Days: {response.get('days')}"
+        else:
+            message = f"Failed to get employee schedule: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Get My Schedule", success, message, response)
+
+    def test_attendance_with_comment(self):
+        """Test creating attendance record with comment"""
+        if not self.employee_token:
+            return self.log_test("Attendance with Comment", False, "No employee token available")
+
+        attendance_data = {
+            "type": "time_in",
+            "location": {
+                "latitude": 37.7749,
+                "longitude": -122.4194,
+                "address": "San Francisco, CA",
+                "timestamp": datetime.now().isoformat()
+            },
+            "comment": "Working on client site - Project Alpha implementation"
+        }
+        
+        success, response = self.make_request(
+            'POST', 'attendance', attendance_data, self.employee_token, expected_status=200
+        )
+        
+        if success:
+            message = f"Attendance with comment recorded. Comment: {response.get('comment')}"
+        else:
+            message = f"Attendance with comment failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Attendance with Comment", success, message, response)
+
+    def test_delete_schedule(self):
+        """Test deleting a schedule"""
+        if not self.admin_token or not hasattr(self, 'schedule_id'):
+            return self.log_test("Delete Schedule", False, "No admin token or schedule ID available")
+
+        success, response = self.make_request(
+            'DELETE', f'schedule/{self.schedule_id}', token=self.admin_token, expected_status=200
+        )
+        
+        if success:
+            message = f"Schedule deleted successfully: {response.get('message', 'Success')}"
+        else:
+            message = f"Schedule deletion failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Delete Schedule", success, message, response)
+
     def run_all_tests(self):
         """Run all API tests in sequence"""
         print("🚀 Starting AttendanceGPS API Tests")

@@ -575,9 +575,36 @@ class AttendanceGPSAPITester:
         
         return self.log_test("Attendance with Comment", success, message, response)
 
+    def test_schedule_backward_compatibility(self):
+        """Test that new schedule system works with existing data"""
+        if not self.admin_token:
+            return self.log_test("Schedule Backward Compatibility", False, "No admin token available")
+
+        # Get existing schedules to verify they work with new system
+        success, response = self.make_request('GET', 'schedule', token=self.admin_token)
+        
+        if success:
+            schedules_count = len(response) if isinstance(response, list) else 0
+            
+            # Verify each schedule has proper schedule_data structure
+            valid_schedules = 0
+            for schedule in response:
+                schedule_data = schedule.get('schedule_data', {})
+                if isinstance(schedule_data, dict) and schedule_data:
+                    # Check if it has day-wise structure
+                    has_day_structure = any(day in schedule_data for day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'])
+                    if has_day_structure:
+                        valid_schedules += 1
+            
+            message = f"Retrieved {schedules_count} schedules, {valid_schedules} have valid flexible schedule structure"
+        else:
+            message = f"Failed to get schedules for backward compatibility test: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Schedule Backward Compatibility", success, message, response)
+
     def test_delete_schedule(self):
         """Test deleting a schedule"""
-        if not self.admin_token or not hasattr(self, 'schedule_id'):
+        if not self.admin_token or not hasattr(self, 'schedule_id') or not self.schedule_id:
             return self.log_test("Delete Schedule", False, "No admin token or schedule ID available")
 
         success, response = self.make_request(

@@ -667,6 +667,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                           <th className="px-6 py-3 text-left text-xs font-medium text-purple-700 uppercase tracking-wider">Email</th>
                           <th className="px-6 py-3 text-left text-xs font-medium text-purple-700 uppercase tracking-wider">Status</th>
                           <th className="px-6 py-3 text-left text-xs font-medium text-purple-700 uppercase tracking-wider">Created</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-purple-700 uppercase tracking-wider">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-200">
@@ -694,6 +695,29 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                                 month: 'short',
                                 day: 'numeric'
                               })}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                  setSelectedAdmin(admin);
+                                  setIsEditAdminDialogOpen(true);
+                                }}
+                                className="text-purple-600 hover:text-purple-800 hover:bg-purple-50"
+                              >
+                                <Edit className="h-3 w-3" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleDeleteAdmin(admin.id, admin.email)}
+                                className="text-red-600 hover:text-red-800 hover:bg-red-50"
+                                disabled={admin.email === user.email}
+                                title={admin.email === user.email ? "Cannot delete your own account" : "Delete admin account"}
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
                             </td>
                           </tr>
                         ))}

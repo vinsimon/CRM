@@ -440,7 +440,12 @@ class AttendanceGPSAPITester:
             self.test_get_all_attendance_admin,
             self.test_get_dashboard_stats,
             self.test_update_employee,
-            self.test_unauthorized_access
+            self.test_create_schedule,
+            self.test_get_schedules,
+            self.test_get_my_schedule,
+            self.test_attendance_with_comment,
+            self.test_unauthorized_access,
+            self.test_delete_schedule
         ]
         
         for test_method in test_methods:

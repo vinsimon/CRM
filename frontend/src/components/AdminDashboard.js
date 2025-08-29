@@ -657,6 +657,63 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                 </Dialog>
               </div>
 
+              {/* Edit Admin Dialog */}
+              <Dialog open={isEditAdminDialogOpen} onOpenChange={setIsEditAdminDialogOpen}>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Edit Admin Account</DialogTitle>
+                  </DialogHeader>
+                  {selectedAdmin && (
+                    <form onSubmit={handleUpdateAdmin} className="space-y-4">
+                      <div>
+                        <Label htmlFor="edit_admin_full_name">Full Name</Label>
+                        <Input
+                          id="edit_admin_full_name"
+                          value={selectedAdmin.full_name}
+                          onChange={(e) => setSelectedAdmin({...selectedAdmin, full_name: e.target.value})}
+                          required
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="edit_admin_email">Email</Label>
+                        <Input
+                          id="edit_admin_email"
+                          type="email"
+                          value={selectedAdmin.email}
+                          onChange={(e) => setSelectedAdmin({...selectedAdmin, email: e.target.value})}
+                          required
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="edit_admin_password">New Password (leave blank to keep current)</Label>
+                        <Input
+                          id="edit_admin_password"
+                          type="password"
+                          placeholder="Enter new password or leave blank"
+                          onChange={(e) => setSelectedAdmin({...selectedAdmin, password: e.target.value})}
+                        />
+                      </div>
+                      
+                      <div className="bg-purple-50 p-3 rounded-lg">
+                        <div className="text-sm text-purple-800">
+                          <p className="font-medium">⚠️ Important Notes:</p>
+                          <ul className="mt-1 text-xs space-y-1">
+                            <li>• Changing email will require the admin to login with the new email</li>
+                            <li>• Password changes take effect immediately</li>
+                            <li>• Admin will maintain full administrative privileges</li>
+                          </ul>
+                        </div>
+                      </div>
+
+                      <Button type="submit" className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700">
+                        Update Admin Account
+                      </Button>
+                    </form>
+                  )}
+                </DialogContent>
+              </Dialog>
+            </div>
+
               <Card className="glass shadow-lg border-0">
                 <CardContent className="p-0">
                   <div className="overflow-x-auto">

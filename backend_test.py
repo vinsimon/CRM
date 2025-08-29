@@ -110,11 +110,13 @@ class AttendanceGPSAPITester:
         if not self.admin_token:
             return self.log_test("Create Employee", False, "No admin token available")
 
+        # Use timestamp to ensure unique email
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         employee_data = {
-            "email": "john.smith@company.com",
+            "email": f"john.smith.{timestamp}@company.com",
             "password": "password123",
-            "full_name": "John Smith",
-            "employee_id": "EMP001",
+            "full_name": "John Smith Test",
+            "employee_id": f"EMP{timestamp}",
             "role": "employee"
         }
         

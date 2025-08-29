@@ -1591,6 +1591,89 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                   </form>
                 </DialogContent>
               </Dialog>
+
+              {/* Edit Attendance Dialog */}
+              <Dialog open={isEditAttendanceDialogOpen} onOpenChange={setIsEditAttendanceDialogOpen}>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Edit Attendance Record</DialogTitle>
+                  </DialogHeader>
+                  {selectedAttendance && (
+                    <form onSubmit={handleUpdateAttendance} className="space-y-4">
+                      <div>
+                        <Label className="text-sm font-medium text-gray-700">Employee</Label>
+                        <div className="p-2 bg-gray-50 rounded-md">
+                          <span className="font-medium text-gray-900">{selectedAttendance.user_name}</span>
+                        </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="edit_attendance_type">Type</Label>
+                          <Select
+                            value={selectedAttendance.type}
+                            onValueChange={(value) => setSelectedAttendance({...selectedAttendance, type: value})}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select type" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="time_in">Time In</SelectItem>
+                              <SelectItem value="time_out">Time Out</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
+                          <Label htmlFor="edit_attendance_date">Date & Time</Label>
+                          <div className="p-2 bg-gray-50 rounded-md text-sm text-gray-600">
+                            {format(parseISO(selectedAttendance.timestamp), 'MMM dd, yyyy HH:mm:ss')}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <Label htmlFor="edit_attendance_comment">Comment</Label>
+                        <Input
+                          id="edit_attendance_comment"
+                          placeholder="Add or edit comment"
+                          value={selectedAttendance.comment || ''}
+                          onChange={(e) => setSelectedAttendance({...selectedAttendance, comment: e.target.value})}
+                        />
+                      </div>
+
+                      {selectedAttendance.location && (
+                        <div>
+                          <Label className="text-sm font-medium text-gray-700">Location</Label>
+                          <div className="p-2 bg-gray-50 rounded-md text-sm">
+                            <div className="flex items-center space-x-2">
+                              <MapPin className="h-4 w-4 text-gray-400" />
+                              <span>
+                                Lat: {selectedAttendance.location.latitude?.toFixed(6)}, 
+                                Lng: {selectedAttendance.location.longitude?.toFixed(6)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      
+                      <div className="bg-blue-50 p-3 rounded-lg">
+                        <div className="text-sm text-blue-800">
+                          <p className="font-medium">📝 Editing Notes:</p>
+                          <ul className="mt-1 text-xs space-y-1">
+                            <li>• Only attendance type and comment can be modified</li>
+                            <li>• Date, time, and location are preserved from original entry</li>
+                            <li>• Changes will be reflected in all reports immediately</li>
+                          </ul>
+                        </div>
+                      </div>
+
+                      <Button type="submit" className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700">
+                        Update Attendance Record
+                      </Button>
+                    </form>
+                  )}
+                </DialogContent>
+              </Dialog>
             </div>
             
             <Card className="glass shadow-lg border-0">

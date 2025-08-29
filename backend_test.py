@@ -136,10 +136,11 @@ class AttendanceGPSAPITester:
 
     def test_employee_login_valid(self):
         """Test employee login with valid credentials"""
-        # Use the same email from create employee test
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        if not self.employee_email:
+            return self.log_test("Employee Login (Valid)", False, "No employee email available")
+            
         login_data = {
-            "email": f"john.smith.{timestamp}@company.com",
+            "email": self.employee_email,
             "password": "password123"
         }
         

@@ -36,11 +36,13 @@ import { format, parseISO, startOfWeek, endOfWeek, startOfMonth, endOfMonth } fr
 
 const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const [employees, setEmployees] = useState([]);
+  const [admins, setAdmins] = useState([]);
   const [attendance, setAttendance] = useState([]);
   const [filteredAttendance, setFilteredAttendance] = useState([]);
   const [schedules, setSchedules] = useState([]);
   const [stats, setStats] = useState({});
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isCreateAdminDialogOpen, setIsCreateAdminDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
@@ -53,6 +55,12 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     branch: '',
     position: '',
     department: ''
+  });
+
+  const [newAdmin, setNewAdmin] = useState({
+    email: '',
+    password: '',
+    full_name: ''
   });
 
   const [newSchedule, setNewSchedule] = useState({

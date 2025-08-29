@@ -371,9 +371,11 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         <div className="max-w-7xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <div className="h-10 w-10 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-lg flex items-center justify-center">
-                <LayoutDashboard className="h-6 w-6 text-white" />
-              </div>
+              <img 
+                src="https://customer-assets.emergentagent.com/job_attendance-gps/artifacts/4z15s1ak_ISOURCE%20FINAL_LOGO.jpg"
+                alt="iSOURCE Logo"
+                className="h-8 w-auto object-contain"
+              />
               <div>
                 <h1 className="text-xl font-semibold text-gray-900">Admin Dashboard</h1>
                 <p className="text-sm text-gray-500">Welcome back, {user.full_name}</p>

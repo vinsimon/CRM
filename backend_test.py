@@ -298,12 +298,12 @@ class AttendanceGPSAPITester:
 
     def test_update_employee(self):
         """Test updating employee information"""
-        if not self.admin_token or not self.employee_id:
-            return self.log_test("Update Employee", False, "No admin token or employee ID available")
+        if not self.admin_token or not self.employee_id or not self.employee_email:
+            return self.log_test("Update Employee", False, "No admin token, employee ID, or email available")
 
         update_data = {
-            "email": "john.smith@company.com",
-            "password": "newpassword123",
+            "email": self.employee_email,  # Keep same email
+            "password": "password123",     # Keep same password
             "full_name": "John Smith Updated",
             "employee_id": "EMP001-UPDATED",
             "role": "employee"

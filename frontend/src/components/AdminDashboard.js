@@ -257,7 +257,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const exportToCSV = () => {
     setIsExporting(true);
     try {
-      const headers = ['Employee Name', 'Employee ID', 'Type', 'Date', 'Time', 'Location'];
+      const headers = ['Employee Name', 'Employee ID', 'Type', 'Date', 'Time', 'Location', 'Comments'];
       const csvContent = [
         headers.join(','),
         ...filteredAttendance.map(record => [
@@ -266,7 +266,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
           record.type.replace('_', ' ').toUpperCase(),
           format(parseISO(record.timestamp), 'yyyy-MM-dd'),
           format(parseISO(record.timestamp), 'HH:mm:ss'),
-          record.location ? `"${record.location.latitude}, ${record.location.longitude}"` : 'N/A'
+          record.location ? `"${record.location.latitude}, ${record.location.longitude}"` : 'N/A',
+          record.comment ? `"${record.comment.replace(/"/g, '""')}"` : 'No comment'
         ].join(','))
       ].join('\n');
 

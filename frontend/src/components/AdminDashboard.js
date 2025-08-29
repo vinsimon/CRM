@@ -37,15 +37,25 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const [employees, setEmployees] = useState([]);
   const [attendance, setAttendance] = useState([]);
   const [filteredAttendance, setFilteredAttendance] = useState([]);
+  const [schedules, setSchedules] = useState([]);
   const [stats, setStats] = useState({});
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [selectedSchedule, setSelectedSchedule] = useState(null);
   const [newEmployee, setNewEmployee] = useState({
     email: '',
     password: '',
     full_name: '',
     employee_id: ''
+  });
+
+  const [newSchedule, setNewSchedule] = useState({
+    user_id: '',
+    start_time: '09:00',
+    end_time: '17:00',
+    days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
   });
 
   // Report filters

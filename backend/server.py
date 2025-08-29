@@ -314,20 +314,29 @@ async def get_dashboard_stats(admin_user: User = Depends(get_admin_user)):
     today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     tomorrow = today + timedelta(days=1)
     
+    # Get all active employee IDs to filter attendance records
+    active_employees = await db.users.find(
+        {"role": "employee", "is_active": True}, 
+        {"id": 1}
+    ).to_list(1000)
+    active_employee_ids = set(emp["id"] for emp in active_employees)
+    
     # Get all attendance records for today
     today_attendance = await db.attendance.find({
         "timestamp": {"$gte": today, "$lt": tomorrow}
     }).to_list(1000)
     
-    # Count unique employees who have clocked in today (regardless of multiple time-ins)
+    # Count unique employees who have clocked in today (only active employees)
     employees_with_time_in = set()
     employees_with_time_out = set()
     
     for record in today_attendance:
-        if record["type"] == "time_in":
-            employees_with_time_in.add(record["user_id"])
-        elif record["type"] == "time_out":
-            employees_with_time_out.add(record["user_id"])
+        # Only count attendance for active employees
+        if record["user_id"] in active_employee_ids:
+            if record["type"] == "time_in":
+                employees_with_time_in.add(record["user_id"])
+            elif record["type"] == "time_out":
+                employees_with_time_out.add(record["user_id"])
     
     present_today = len(employees_with_time_in)
     absent_today = max(0, total_employees - present_today)  # Ensure non-negative
@@ -335,9 +344,9 @@ async def get_dashboard_stats(admin_user: User = Depends(get_admin_user)):
     # Calculate employees still in office (those who clocked in but haven't clocked out yet)
     employees_still_in = len(employees_with_time_in - employees_with_time_out)
     
-    # Additional stats for better insights
-    total_time_ins = len([r for r in today_attendance if r["type"] == "time_in"])
-    total_time_outs = len([r for r in today_attendance if r["type"] == "time_out"])
+    # Additional stats for better insights (only count records from active employees)
+    total_time_ins = len([r for r in today_attendance if r["type"] == "time_in" and r["user_id"] in active_employee_ids])
+    total_time_outs = len([r for r in today_attendance if r["type"] == "time_out" and r["user_id"] in active_employee_ids])
     
     return {
         "total_employees": total_employees,

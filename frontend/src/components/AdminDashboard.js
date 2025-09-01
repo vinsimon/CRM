@@ -818,6 +818,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                               {new Date(admin.created_at).toLocaleDateString('en-US', {
+                                timeZone: 'Asia/Taipei',
                                 year: 'numeric',
                                 month: 'short',
                                 day: 'numeric'

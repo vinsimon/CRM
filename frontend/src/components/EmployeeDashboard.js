@@ -26,7 +26,7 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
   useEffect(() => {
     fetchTodayAttendance();
     fetchMySchedule();
-  }, []);
+  }, [user]); // Re-fetch data when user changes (login/logout)
 
   const fetchTodayAttendance = async () => {
     try {

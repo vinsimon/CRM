@@ -1880,9 +1880,17 @@ class AttendanceGPSAPITester:
 
 def main():
     """Main test execution"""
-    tester = AttendanceGPSAPITester()
-    success = tester.run_all_tests()
-    return 0 if success else 1
+    import sys
+    
+    # Check if we should run only timezone tests
+    if len(sys.argv) > 1 and sys.argv[1] == "timezone":
+        tester = AttendanceGPSAPITester()
+        success = tester.run_timezone_tests_only()
+        return 0 if success else 1
+    else:
+        tester = AttendanceGPSAPITester()
+        success = tester.run_all_tests()
+        return 0 if success else 1
 
 if __name__ == "__main__":
     sys.exit(main())

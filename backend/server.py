@@ -336,7 +336,9 @@ async def get_user_attendance(user_id: str, admin_user: User = Depends(get_admin
 
 @api_router.get("/attendance/today")
 async def get_today_attendance(current_user: User = Depends(get_current_user)):
-    today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    # Use Taipei timezone for "today" calculations
+    now_taipei = datetime.now(TAIPEI_TZ)
+    today = now_taipei.replace(hour=0, minute=0, second=0, microsecond=0)
     tomorrow = today + timedelta(days=1)
     
     if current_user.role == "admin":

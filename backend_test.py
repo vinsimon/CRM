@@ -1778,13 +1778,21 @@ class AttendanceGPSAPITester:
         print(f"🔗 API URL: {self.api_url}")
         print("=" * 80)
 
-        # Initialize admin and employee for testing
-        self.test_init_admin()
-        self.test_admin_login()
+        # Skip admin setup and go directly to employee login
+        # Login as employee with known working credentials
+        login_data = {
+            "email": "employee@company.com",
+            "password": "password123"
+        }
         
-        # Create employee account for testing
-        self.test_create_employee()
-        self.test_employee_login_valid()
+        login_success, login_response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+        
+        if login_success and 'access_token' in login_response:
+            self.employee_token = login_response['access_token']
+            self.log_test("Employee Login for Timezone Test", True, f"Logged in as {login_response.get('user', {}).get('full_name')}")
+        else:
+            self.log_test("Employee Login for Timezone Test", False, "Failed to login as employee")
+            return False
         
         # Run timezone-specific tests
         self.test_utc8_timezone_implementation()

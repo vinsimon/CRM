@@ -43,9 +43,12 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
   const fetchTodayAttendance = async () => {
     try {
       const response = await axiosInstance.get('/attendance/today');
-      setTodayAttendance(response.data.records);
+      const records = response.data.records || [];
+      setTodayAttendance(records);
+      console.log('Fetched today attendance:', records.length, 'records');
     } catch (error) {
       console.error('Error fetching attendance:', error);
+      setTodayAttendance([]); // Reset to empty array on error
     }
   };
 

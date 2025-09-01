@@ -139,30 +139,44 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
   };
 
   const getLastTimeIn = () => {
-    return todayAttendance.find(record => record.type === 'time_in');
+    // Get the most recent time_in record (sort by timestamp descending)
+    const timeInRecords = todayAttendance
+      .filter(record => record.type === 'time_in')
+      .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+    return timeInRecords[0] || null;
   };
 
   const getLastTimeOut = () => {
-    return todayAttendance.find(record => record.type === 'time_out');
+    // Get the most recent time_out record (sort by timestamp descending)
+    const timeOutRecords = todayAttendance
+      .filter(record => record.type === 'time_out')
+      .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+    return timeOutRecords[0] || null;
   };
 
   const canTimeIn = () => {
     const lastTimeIn = getLastTimeIn();
     const lastTimeOut = getLastTimeOut();
     
+    // Can time in if:
+    // 1. No time in records today, OR
+    // 2. Last time out is more recent than last time in
     if (!lastTimeIn) return true; // No time in today
-    if (lastTimeOut && new Date(lastTimeOut.timestamp) > new Date(lastTimeIn.timestamp)) {
-      return true; // Last action was time out
-    }
-    return false; // Already timed in
+    if (!lastTimeOut) return false; // Timed in but never timed out
+    
+    return new Date(lastTimeOut.timestamp) > new Date(lastTimeIn.timestamp); // Last action was time out
   };
 
   const canTimeOut = () => {
     const lastTimeIn = getLastTimeIn();
     const lastTimeOut = getLastTimeOut();
     
+    // Can time out if:
+    // 1. There's a time in record today, AND
+    // 2. Either no time out exists OR last time in is more recent than last time out
     if (!lastTimeIn) return false; // Haven't timed in yet
-    if (!lastTimeOut) return true; // Timed in but not out
+    if (!lastTimeOut) return true; // Timed in but never timed out
+    
     return new Date(lastTimeIn.timestamp) > new Date(lastTimeOut.timestamp); // Last action was time in
   };
 

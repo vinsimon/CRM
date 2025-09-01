@@ -104,7 +104,7 @@ class Schedule(BaseModel):
     user_id: str
     user_name: str
     schedule_data: dict  # {"Monday": {"start_time": "09:00", "end_time": "17:00", "enabled": True}, ...}
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(TAIPEI_TZ))
     is_active: bool = True
 
 class ScheduleCreate(BaseModel):

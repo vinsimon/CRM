@@ -1317,6 +1317,308 @@ class AttendanceGPSAPITester:
             "delete_response": delete_response
         })
 
+    def test_timeout_button_multiple_logins(self):
+        """Test Time Out button functionality after multiple logins - Critical Bug Investigation"""
+        print("\n🔍 CRITICAL BUG TEST: Time Out Button After Multiple Logins")
+        print("=" * 70)
+        
+        if not self.employee_email:
+            return self.log_test("Time Out Button Multiple Logins", False, "No employee email available")
+        
+        login_sessions = []
+        attendance_states = []
+        
+        # Perform 5 login sessions to simulate the bug scenario
+        for session in range(1, 6):
+            print(f"\n--- Login Session {session} ---")
+            
+            # Login
+            login_data = {
+                "email": self.employee_email,
+                "password": "password123"
+            }
+            
+            login_success, login_response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+            
+            if not login_success:
+                return self.log_test("Time Out Button Multiple Logins", False, f"Login session {session} failed: {login_response.get('detail', 'Unknown error')}")
+            
+            session_token = login_response['access_token']
+            login_sessions.append({
+                'session': session,
+                'token': session_token,
+                'user_data': login_response.get('user', {})
+            })
+            
+            # Check today's attendance before any action
+            today_before_success, today_before_response = self.make_request('GET', 'attendance/today', token=session_token)
+            
+            if today_before_success:
+                records_before = today_before_response.get('records', [])
+                print(f"  Session {session} - Records before action: {len(records_before)}")
+                
+                # Analyze current state
+                time_ins = [r for r in records_before if r['type'] == 'time_in']
+                time_outs = [r for r in records_before if r['type'] == 'time_out']
+                
+                can_time_out = len(time_ins) > len(time_outs)  # Simple logic: can time out if more time-ins than time-outs
+                
+                print(f"  Session {session} - Time-ins: {len(time_ins)}, Time-outs: {len(time_outs)}, Can time out: {can_time_out}")
+                
+                # Perform time-in
+                time_in_data = {
+                    "type": "time_in",
+                    "location": {
+                        "latitude": 14.5995,
+                        "longitude": 120.9842,
+                        "address": f"Manila Office - Session {session}"
+                    },
+                    "comment": f"Time in for session {session}"
+                }
+                
+                time_in_success, time_in_response = self.make_request(
+                    'POST', 'attendance', time_in_data, session_token, expected_status=200
+                )
+                
+                if time_in_success:
+                    print(f"  Session {session} - Time-in successful: {time_in_response.get('id')}")
+                    
+                    # Check today's attendance after time-in
+                    today_after_in_success, today_after_in_response = self.make_request('GET', 'attendance/today', token=session_token)
+                    
+                    if today_after_in_success:
+                        records_after_in = today_after_in_response.get('records', [])
+                        time_ins_after = [r for r in records_after_in if r['type'] == 'time_in']
+                        time_outs_after = [r for r in records_after_in if r['type'] == 'time_out']
+                        
+                        print(f"  Session {session} - After time-in: Time-ins: {len(time_ins_after)}, Time-outs: {len(time_outs_after)}")
+                        
+                        # Now try to time-out
+                        time_out_data = {
+                            "type": "time_out",
+                            "location": {
+                                "latitude": 14.5995,
+                                "longitude": 120.9842,
+                                "address": f"Manila Office - Session {session} Exit"
+                            },
+                            "comment": f"Time out for session {session}"
+                        }
+                        
+                        time_out_success, time_out_response = self.make_request(
+                            'POST', 'attendance', time_out_data, session_token, expected_status=200
+                        )
+                        
+                        if time_out_success:
+                            print(f"  Session {session} - Time-out successful: {time_out_response.get('id')}")
+                            
+                            # Final check of today's attendance
+                            today_final_success, today_final_response = self.make_request('GET', 'attendance/today', token=session_token)
+                            
+                            if today_final_success:
+                                records_final = today_final_response.get('records', [])
+                                time_ins_final = [r for r in records_final if r['type'] == 'time_in']
+                                time_outs_final = [r for r in records_final if r['type'] == 'time_out']
+                                
+                                session_state = {
+                                    'session': session,
+                                    'time_in_success': time_in_success,
+                                    'time_out_success': time_out_success,
+                                    'records_before': len(records_before),
+                                    'records_after_in': len(records_after_in),
+                                    'records_final': len(records_final),
+                                    'time_ins_final': len(time_ins_final),
+                                    'time_outs_final': len(time_outs_final),
+                                    'can_time_out_logic': len(time_ins_final) > len(time_outs_final)
+                                }
+                                
+                                attendance_states.append(session_state)
+                                print(f"  Session {session} - Final state: Time-ins: {len(time_ins_final)}, Time-outs: {len(time_outs_final)}")
+                            else:
+                                print(f"  Session {session} - Failed to get final attendance state")
+                        else:
+                            print(f"  Session {session} - Time-out FAILED: {time_out_response.get('detail', 'Unknown error')}")
+                            
+                            session_state = {
+                                'session': session,
+                                'time_in_success': time_in_success,
+                                'time_out_success': False,
+                                'time_out_error': time_out_response.get('detail', 'Unknown error'),
+                                'records_before': len(records_before),
+                                'records_after_in': len(records_after_in),
+                                'time_ins_after_in': len(time_ins_after),
+                                'time_outs_after_in': len(time_outs_after)
+                            }
+                            attendance_states.append(session_state)
+                    else:
+                        print(f"  Session {session} - Failed to get attendance after time-in")
+                else:
+                    print(f"  Session {session} - Time-in FAILED: {time_in_response.get('detail', 'Unknown error')}")
+            else:
+                print(f"  Session {session} - Failed to get initial attendance state")
+        
+        # Analyze results
+        print(f"\n📊 ANALYSIS OF {len(attendance_states)} SESSIONS:")
+        print("=" * 50)
+        
+        successful_time_outs = sum(1 for state in attendance_states if state.get('time_out_success', False))
+        failed_time_outs = len(attendance_states) - successful_time_outs
+        
+        print(f"Successful time-outs: {successful_time_outs}/{len(attendance_states)}")
+        print(f"Failed time-outs: {failed_time_outs}/{len(attendance_states)}")
+        
+        # Check for the specific bug pattern
+        bug_detected = False
+        if failed_time_outs > 0:
+            print(f"\n🚨 BUG DETECTED: {failed_time_outs} time-out attempts failed!")
+            
+            # Check if failures start after session 4 (as mentioned in the bug report)
+            session_4_plus_failures = sum(1 for state in attendance_states if state.get('session', 0) >= 4 and not state.get('time_out_success', False))
+            
+            if session_4_plus_failures > 0:
+                print(f"🎯 CRITICAL: {session_4_plus_failures} failures occurred in session 4 or later (matches bug report)")
+                bug_detected = True
+            
+            print("\nFailed sessions details:")
+            for state in attendance_states:
+                if not state.get('time_out_success', False):
+                    print(f"  Session {state.get('session')}: {state.get('time_out_error', 'Unknown error')}")
+        
+        # Data consistency check
+        print(f"\n📋 DATA CONSISTENCY CHECK:")
+        for i, state in enumerate(attendance_states):
+            if 'records_final' in state:
+                print(f"Session {state.get('session')}: Final records: {state.get('records_final')}, Time-ins: {state.get('time_ins_final')}, Time-outs: {state.get('time_outs_final')}")
+        
+        # Determine test result
+        if bug_detected:
+            message = f"CRITICAL BUG CONFIRMED: Time-out button becomes unresponsive after multiple logins. {failed_time_outs}/{len(attendance_states)} sessions failed to time-out. Pattern matches reported issue."
+            success = False
+        elif failed_time_outs > 0:
+            message = f"ISSUE DETECTED: {failed_time_outs}/{len(attendance_states)} time-out attempts failed, but not matching the specific bug pattern."
+            success = False
+        else:
+            message = f"NO BUG DETECTED: All {len(attendance_states)} sessions successfully completed time-in and time-out operations."
+            success = True
+        
+        return self.log_test("Time Out Button Multiple Logins", success, message, {
+            'total_sessions': len(attendance_states),
+            'successful_time_outs': successful_time_outs,
+            'failed_time_outs': failed_time_outs,
+            'bug_detected': bug_detected,
+            'session_details': attendance_states
+        })
+
+    def test_timeout_button_with_maria_santos(self):
+        """Test Time Out button functionality with Maria Santos employee account"""
+        print("\n🔍 TESTING WITH MARIA SANTOS ACCOUNT")
+        print("=" * 50)
+        
+        # Try to login as Maria Santos
+        maria_login_data = {
+            "email": "maria.santos@isourceasia.com.ph",
+            "password": "password123"
+        }
+        
+        maria_login_success, maria_login_response = self.make_request('POST', 'auth/login', maria_login_data, expected_status=200)
+        
+        if not maria_login_success:
+            return self.log_test("Time Out Button - Maria Santos", False, f"Maria Santos login failed: {maria_login_response.get('detail', 'Unknown error')}")
+        
+        maria_token = maria_login_response['access_token']
+        maria_user = maria_login_response.get('user', {})
+        
+        print(f"Maria Santos login successful: {maria_user.get('full_name')} ({maria_user.get('employee_id')})")
+        
+        # Perform multiple login sessions with Maria Santos
+        maria_sessions = []
+        
+        for session in range(1, 5):  # 4 sessions to test the bug
+            print(f"\n--- Maria Santos Session {session} ---")
+            
+            # Re-login for each session
+            session_login_success, session_login_response = self.make_request('POST', 'auth/login', maria_login_data, expected_status=200)
+            
+            if session_login_success:
+                session_token = session_login_response['access_token']
+                
+                # Check current attendance state
+                today_success, today_response = self.make_request('GET', 'attendance/today', token=session_token)
+                
+                if today_success:
+                    records = today_response.get('records', [])
+                    time_ins = [r for r in records if r['type'] == 'time_in' and r['user_id'] == maria_user.get('id')]
+                    time_outs = [r for r in records if r['type'] == 'time_out' and r['user_id'] == maria_user.get('id')]
+                    
+                    print(f"  Maria Session {session} - Current state: {len(time_ins)} time-ins, {len(time_outs)} time-outs")
+                    
+                    # Time in
+                    time_in_data = {
+                        "type": "time_in",
+                        "location": {
+                            "latitude": 14.5995,
+                            "longitude": 120.9842,
+                            "address": f"Manila Head Office - Maria Session {session}"
+                        },
+                        "comment": f"Maria Santos time-in session {session}"
+                    }
+                    
+                    time_in_success, time_in_response = self.make_request(
+                        'POST', 'attendance', time_in_data, session_token, expected_status=200
+                    )
+                    
+                    if time_in_success:
+                        print(f"  Maria Session {session} - Time-in successful")
+                        
+                        # Attempt time out
+                        time_out_data = {
+                            "type": "time_out",
+                            "location": {
+                                "latitude": 14.5995,
+                                "longitude": 120.9842,
+                                "address": f"Manila Head Office - Maria Session {session} Exit"
+                            },
+                            "comment": f"Maria Santos time-out session {session}"
+                        }
+                        
+                        time_out_success, time_out_response = self.make_request(
+                            'POST', 'attendance', time_out_data, session_token, expected_status=200
+                        )
+                        
+                        maria_sessions.append({
+                            'session': session,
+                            'time_in_success': time_in_success,
+                            'time_out_success': time_out_success,
+                            'time_out_error': time_out_response.get('detail') if not time_out_success else None
+                        })
+                        
+                        if time_out_success:
+                            print(f"  Maria Session {session} - Time-out successful")
+                        else:
+                            print(f"  Maria Session {session} - Time-out FAILED: {time_out_response.get('detail', 'Unknown error')}")
+                    else:
+                        print(f"  Maria Session {session} - Time-in failed: {time_in_response.get('detail', 'Unknown error')}")
+                else:
+                    print(f"  Maria Session {session} - Failed to get attendance state")
+            else:
+                print(f"  Maria Session {session} - Re-login failed")
+        
+        # Analyze Maria Santos results
+        maria_successful_timeouts = sum(1 for s in maria_sessions if s.get('time_out_success', False))
+        maria_failed_timeouts = len(maria_sessions) - maria_successful_timeouts
+        
+        if maria_failed_timeouts > 0:
+            message = f"Maria Santos BUG DETECTED: {maria_failed_timeouts}/{len(maria_sessions)} time-out attempts failed"
+            success = False
+        else:
+            message = f"Maria Santos: All {len(maria_sessions)} sessions completed successfully"
+            success = True
+        
+        return self.log_test("Time Out Button - Maria Santos", success, message, {
+            'maria_sessions': maria_sessions,
+            'successful_timeouts': maria_successful_timeouts,
+            'failed_timeouts': maria_failed_timeouts
+        })
+
     def run_all_tests(self):
         """Run all API tests in sequence"""
         print("🚀 Starting AttendanceGPS API Tests")

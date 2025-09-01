@@ -504,7 +504,12 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
                             {record.type.replace('_', ' ')}
                           </p>
                           <p className="text-sm text-gray-500">
-                            {new Date(record.timestamp).toLocaleTimeString()}
+                            {new Date(record.timestamp).toLocaleTimeString('en-US', {
+                              timeZone: 'Asia/Taipei',
+                              hour12: true,
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            })}
                           </p>
                           {record.comment && (
                             <div className="mt-2 p-2 bg-blue-50 rounded-md">

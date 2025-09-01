@@ -1716,7 +1716,7 @@ class AttendanceGPSAPITester:
             today_records_count = len(records)
             
             # Verify that today's records include our newly created records
-            our_records = [r for r in records if r.get('comment', '').startswith('Testing UTC+8 timezone')]
+            our_records = [r for r in records if r.get('comment') and r.get('comment').startswith('Testing UTC+8 timezone')]
             
             if len(our_records) >= 2:  # Should have both time_in and time_out
                 self.log_test("Attendance Today Endpoint (UTC+8)", True, f"Today endpoint returned {today_records_count} records, including {len(our_records)} test records")

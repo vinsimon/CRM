@@ -186,13 +186,27 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
     const lastTimeIn = getLastTimeIn();
     const lastTimeOut = getLastTimeOut();
     
+    console.log('canTimeOut check:', {
+      totalRecords: todayAttendance.length,
+      lastTimeIn: lastTimeIn ? new Date(lastTimeIn.timestamp).toLocaleTimeString() : 'none',
+      lastTimeOut: lastTimeOut ? new Date(lastTimeOut.timestamp).toLocaleTimeString() : 'none'
+    });
+    
     // Can time out if:
     // 1. There's a time in record today, AND
     // 2. Either no time out exists OR last time in is more recent than last time out
-    if (!lastTimeIn) return false; // Haven't timed in yet
-    if (!lastTimeOut) return true; // Timed in but never timed out
+    if (!lastTimeIn) {
+      console.log('canTimeOut: false - no time in record');
+      return false; // Haven't timed in yet
+    }
+    if (!lastTimeOut) {
+      console.log('canTimeOut: true - timed in but never timed out');
+      return true; // Timed in but never timed out
+    }
     
-    return new Date(lastTimeIn.timestamp) > new Date(lastTimeOut.timestamp); // Last action was time in
+    const canTimeout = new Date(lastTimeIn.timestamp) > new Date(lastTimeOut.timestamp);
+    console.log('canTimeOut:', canTimeout, '- last action was', canTimeout ? 'time in' : 'time out');
+    return canTimeout; // Last action was time in
   };
 
   const isWorkingHours = () => {

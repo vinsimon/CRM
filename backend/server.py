@@ -52,7 +52,7 @@ class User(BaseModel):
     position: Optional[str] = None  
     department: Optional[str] = None
     is_active: bool = True
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(TAIPEI_TZ))
 
 class UserCreate(BaseModel):
     email: str

@@ -1669,7 +1669,10 @@ class AttendanceGPSAPITester:
             self.test_schedule_backward_compatibility,
             self.test_attendance_with_comment,
             self.test_unauthorized_access,
-            self.test_delete_schedule
+            self.test_delete_schedule,
+            # CRITICAL BUG TESTS - Time Out Button Issue
+            self.test_timeout_button_multiple_logins,
+            self.test_timeout_button_with_maria_santos
         ]
         
         for test_method in test_methods:

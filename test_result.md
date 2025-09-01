@@ -171,8 +171,8 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Fix Time Out button state management"
     - "Implement UTC+8 timezone for database operations"
+    - "Display times in UTC+8 timezone"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"

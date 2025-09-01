@@ -81,7 +81,7 @@ class AttendanceRecord(BaseModel):
     user_id: str
     user_name: str
     type: str  # "time_in" or "time_out"
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(TAIPEI_TZ))
     location: Optional[dict] = None  # {"latitude": float, "longitude": float, "address": str}
     comment: Optional[str] = None  # Field comment for employees
     

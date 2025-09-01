@@ -360,7 +360,9 @@ async def get_today_attendance(current_user: User = Depends(get_current_user)):
 async def get_dashboard_stats(admin_user: User = Depends(get_admin_user)):
     total_employees = await db.users.count_documents({"role": "employee", "is_active": True})
     
-    today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    # Use Taipei timezone for "today" calculations
+    now_taipei = datetime.now(TAIPEI_TZ)
+    today = now_taipei.replace(hour=0, minute=0, second=0, microsecond=0)
     tomorrow = today + timedelta(days=1)
     
     # Get all active employee IDs to filter attendance records

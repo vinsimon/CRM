@@ -28,6 +28,18 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
     fetchMySchedule();
   }, [user]); // Re-fetch data when user changes (login/logout)
 
+  // Reset component state when user changes (fresh login)
+  useEffect(() => {
+    if (user) {
+      setTodayAttendance([]);
+      setSchedule(null);
+      setComment('');
+      setLocation(null);
+      setIsSubmitting(false);
+      setIsLoadingLocation(false);
+    }
+  }, [user?.id]); // Reset state when user ID changes
+
   const fetchTodayAttendance = async () => {
     try {
       const response = await axiosInstance.get('/attendance/today');

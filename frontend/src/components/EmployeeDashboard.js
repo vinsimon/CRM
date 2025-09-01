@@ -446,7 +446,12 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
                 </Button>
                 {getLastTimeOut() && (
                   <p className="text-sm text-gray-500 mt-3">
-                    Last Time Out: {new Date(getLastTimeOut().timestamp).toLocaleTimeString()}
+                    Last Time Out: {new Date(getLastTimeOut().timestamp).toLocaleTimeString('en-US', {
+                      timeZone: 'Asia/Taipei',
+                      hour12: true,
+                      hour: '2-digit',
+                      minute: '2-digit'
+                    })}
                   </p>
                 )}
               </CardContent>

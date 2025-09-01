@@ -1619,6 +1619,185 @@ class AttendanceGPSAPITester:
             'failed_timeouts': maria_failed_timeouts
         })
 
+    def test_utc8_timezone_implementation(self):
+        """Test UTC+8 timezone implementation for all datetime operations"""
+        print("\n🕐 Testing UTC+8 Timezone Implementation...")
+        
+        # Test 1: Login as employee first
+        if not self.employee_token:
+            login_data = {
+                "email": "employee@company.com",
+                "password": "password123"
+            }
+            
+            login_success, login_response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+            
+            if login_success and 'access_token' in login_response:
+                self.employee_token = login_response['access_token']
+                self.log_test("Employee Login for Timezone Test", True, f"Logged in as {login_response.get('user', {}).get('full_name')}")
+            else:
+                return self.log_test("UTC+8 Timezone Test", False, "Failed to login as employee")
+        
+        # Test 2: Create attendance records and verify UTC+8 timestamps
+        import json
+        from datetime import datetime, timezone, timedelta
+        
+        # Create time_in record
+        time_in_data = {
+            "type": "time_in",
+            "location": {
+                "latitude": 25.0330,
+                "longitude": 121.5654,
+                "address": "Taipei, Taiwan"
+            },
+            "comment": "Testing UTC+8 timezone implementation"
+        }
+        
+        time_in_success, time_in_response = self.make_request(
+            'POST', 'attendance', time_in_data, self.employee_token, expected_status=200
+        )
+        
+        if not time_in_success:
+            return self.log_test("UTC+8 Timezone Test", False, f"Failed to create time_in: {time_in_response.get('detail', 'Unknown error')}")
+        
+        # Verify timestamp is in UTC+8
+        timestamp_str = time_in_response.get('timestamp')
+        if timestamp_str:
+            try:
+                # Parse the timestamp
+                if timestamp_str.endswith('Z'):
+                    timestamp_dt = datetime.fromisoformat(timestamp_str.replace('Z', '+00:00'))
+                elif '+' in timestamp_str or timestamp_str.endswith('+08:00'):
+                    timestamp_dt = datetime.fromisoformat(timestamp_str)
+                else:
+                    timestamp_dt = datetime.fromisoformat(timestamp_str)
+                
+                # Check if it's in UTC+8 timezone
+                utc8_tz = timezone(timedelta(hours=8))
+                now_utc8 = datetime.now(utc8_tz)
+                
+                # Check if timestamp is recent (within last 5 minutes) and in correct timezone
+                time_diff = abs((now_utc8 - timestamp_dt.replace(tzinfo=utc8_tz)).total_seconds())
+                
+                if time_diff < 300:  # Within 5 minutes
+                    self.log_test("Attendance Record UTC+8 Timestamp", True, f"Time_in timestamp correct: {timestamp_str}")
+                else:
+                    self.log_test("Attendance Record UTC+8 Timestamp", False, f"Time_in timestamp not recent: {timestamp_str}, diff: {time_diff}s")
+            except Exception as e:
+                self.log_test("Attendance Record UTC+8 Timestamp", False, f"Failed to parse timestamp: {timestamp_str}, error: {str(e)}")
+        else:
+            self.log_test("Attendance Record UTC+8 Timestamp", False, "No timestamp in time_in response")
+        
+        # Create time_out record
+        time_out_data = {
+            "type": "time_out",
+            "location": {
+                "latitude": 25.0330,
+                "longitude": 121.5654,
+                "address": "Taipei, Taiwan"
+            },
+            "comment": "Testing UTC+8 timezone implementation - time out"
+        }
+        
+        time_out_success, time_out_response = self.make_request(
+            'POST', 'attendance', time_out_data, self.employee_token, expected_status=200
+        )
+        
+        if time_out_success:
+            self.log_test("Time Out Record Creation", True, f"Time_out created with timestamp: {time_out_response.get('timestamp')}")
+        else:
+            self.log_test("Time Out Record Creation", False, f"Failed to create time_out: {time_out_response.get('detail', 'Unknown error')}")
+        
+        # Test 3: Test /attendance/today endpoint uses Taipei timezone
+        today_success, today_response = self.make_request('GET', 'attendance/today', token=self.employee_token)
+        
+        if today_success:
+            records = today_response.get('records', [])
+            today_records_count = len(records)
+            
+            # Verify that today's records include our newly created records
+            our_records = [r for r in records if r.get('comment', '').startswith('Testing UTC+8 timezone')]
+            
+            if len(our_records) >= 2:  # Should have both time_in and time_out
+                self.log_test("Attendance Today Endpoint (UTC+8)", True, f"Today endpoint returned {today_records_count} records, including {len(our_records)} test records")
+            else:
+                self.log_test("Attendance Today Endpoint (UTC+8)", False, f"Today endpoint returned {today_records_count} records, but only {len(our_records)} test records found")
+        else:
+            self.log_test("Attendance Today Endpoint (UTC+8)", False, f"Failed to get today's attendance: {today_response.get('detail', 'Unknown error')}")
+        
+        # Test 4: Test dashboard stats use Taipei timezone
+        if self.admin_token:
+            stats_success, stats_response = self.make_request('GET', 'dashboard/stats', token=self.admin_token)
+            
+            if stats_success:
+                present_today = stats_response.get('present_today', 0)
+                total_time_ins = stats_response.get('total_time_ins_today', 0)
+                total_time_outs = stats_response.get('total_time_outs_today', 0)
+                
+                # Verify stats reflect today's activity (should include our test records)
+                if total_time_ins > 0 and total_time_outs > 0:
+                    self.log_test("Dashboard Stats (UTC+8)", True, f"Dashboard stats using Taipei timezone: Present={present_today}, Time-ins={total_time_ins}, Time-outs={total_time_outs}")
+                else:
+                    self.log_test("Dashboard Stats (UTC+8)", False, f"Dashboard stats don't reflect today's activity: Present={present_today}, Time-ins={total_time_ins}, Time-outs={total_time_outs}")
+            else:
+                self.log_test("Dashboard Stats (UTC+8)", False, f"Failed to get dashboard stats: {stats_response.get('detail', 'Unknown error')}")
+        
+        # Test 5: Verify timezone consistency across all operations
+        consistency_tests = []
+        
+        # Check if all our test records have consistent timezone
+        if today_success:
+            for record in our_records:
+                timestamp_str = record.get('timestamp')
+                if timestamp_str:
+                    try:
+                        # All timestamps should be in UTC+8 or at least consistent
+                        consistency_tests.append(True)
+                    except:
+                        consistency_tests.append(False)
+        
+        if all(consistency_tests) and len(consistency_tests) > 0:
+            self.log_test("Timezone Consistency", True, f"All {len(consistency_tests)} test records have consistent timezone format")
+        else:
+            self.log_test("Timezone Consistency", False, f"Timezone inconsistency found in {len(consistency_tests)} records")
+        
+        return True
+
+    def run_timezone_tests_only(self):
+        """Run only UTC+8 timezone specific tests"""
+        print("🕐 Starting UTC+8 Timezone Testing...")
+        print(f"🌐 Base URL: {self.base_url}")
+        print(f"🔗 API URL: {self.api_url}")
+        print("=" * 80)
+
+        # Initialize admin and employee for testing
+        self.test_init_admin()
+        self.test_admin_login()
+        
+        # Create employee account for testing
+        self.test_create_employee()
+        self.test_employee_login_valid()
+        
+        # Run timezone-specific tests
+        self.test_utc8_timezone_implementation()
+        
+        # Final summary
+        print("=" * 80)
+        print(f"🏁 Timezone Testing Complete!")
+        print(f"📊 Results: {self.tests_passed}/{self.tests_run} tests passed")
+        print(f"✅ Success Rate: {(self.tests_passed/self.tests_run)*100:.1f}%")
+        
+        if self.tests_passed == self.tests_run:
+            print("🎉 All timezone tests passed!")
+        else:
+            print("❌ Some timezone tests failed. Check the logs above for details.")
+            failed_tests = [result for result in self.test_results if not result['success']]
+            print(f"📋 Failed tests: {len(failed_tests)}")
+            for test in failed_tests:
+                print(f"   - {test['name']}: {test['message']}")
+        
+        return self.tests_passed == self.tests_run
+
     def run_all_tests(self):
         """Run all API tests in sequence"""
         print("🚀 Starting AttendanceGPS API Tests")

@@ -361,6 +361,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
 
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-US', {
+      timeZone: 'Asia/Taipei',
       year: 'numeric',
       month: 'short',
       day: 'numeric',

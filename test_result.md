@@ -134,8 +134,8 @@ backend:
 
 frontend:
   - task: "Fix Time Out button state management"
-    implemented: false
-    working: false
+    implemented: true
+    working: "NA"
     file: "EmployeeDashboard.js"
     stuck_count: 0
     priority: "high"
@@ -144,6 +144,9 @@ frontend:
       - working: false
         agent: "main"
         comment: "Initial investigation - Button state logic might have issues with data persistence across login sessions."
+      - working: "NA"
+        agent: "main"
+        comment: "Fixed useEffect dependencies to refresh attendance data on user change. Added state reset on login. Added debug logging to canTimeOut function. Root cause identified: component state wasn't refreshing on re-login."
 
   - task: "Display times in UTC+8 timezone"
     implemented: false

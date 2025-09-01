@@ -1632,6 +1632,14 @@ class AttendanceGPSAPITester:
             
             login_success, login_response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
             
+            if not login_success:
+                # Try with the credentials from review request
+                login_data = {
+                    "email": "employee@company.com", 
+                    "password": "password123"
+                }
+                login_success, login_response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+            
             if login_success and 'access_token' in login_response:
                 self.employee_token = login_response['access_token']
                 self.log_test("Employee Login for Timezone Test", True, f"Logged in as {login_response.get('user', {}).get('full_name')}")

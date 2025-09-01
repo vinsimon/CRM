@@ -177,5 +177,7 @@ test_plan:
 agent_communication:
   - agent: "main"
     message: "Starting investigation of Time Out button bug. Will examine frontend state management and backend attendance logic to identify why button becomes unresponsive after multiple logins."
+  - agent: "main"
+    message: "Fixed Time Out button issue. Root cause: EmployeeDashboard component wasn't refreshing attendance data on re-login due to useEffect with empty dependency array. Fixed by adding user dependency and state reset logic. Ready for frontend testing."
   - agent: "testing"
     message: "CRITICAL FINDING: Backend APIs are working perfectly. Tested Time Out button functionality with 5 consecutive login sessions - all successful. The bug is NOT in the backend. Backend properly handles: 1) Multiple logins with same employee, 2) Time-in operations across sessions, 3) Time-out operations across sessions, 4) Data consistency in /attendance/today endpoint. The issue is in the FRONTEND state management or button logic. Main agent should focus on frontend EmployeeDashboard.js component and investigate how the Time Out button state is determined after multiple logins."

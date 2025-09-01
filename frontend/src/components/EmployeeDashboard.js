@@ -282,7 +282,7 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
                   </div>
                 </div>
                 <div className="text-sm text-gray-500">
-                  {Intl.DateTimeFormat().resolvedOptions().timeZone}
+                  Asia/Taipei (UTC+8)
                 </div>
               </div>
             </CardContent>

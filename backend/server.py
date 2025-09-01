@@ -14,6 +14,9 @@ import jwt
 from passlib.context import CryptContext
 # Location handling will be done on frontend
 
+# Timezone Configuration for UTC+8 (Taipei)
+TAIPEI_TZ = timezone(timedelta(hours=8))
+
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 

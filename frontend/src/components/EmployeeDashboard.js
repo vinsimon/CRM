@@ -142,9 +142,18 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
 
   // Helper function to format timestamp from backend (already in Taipei time)
   const formatTimestampFromBackend = (timestamp) => {
-    // The backend sends timestamps in format: "2025-09-02T08:59:29.959032+08:00"
-    // We need to extract just the time part and format it
-    const timeStr = timestamp.split('T')[1].split('+')[0]; // Gets "08:59:29.959032"
+    let timeStr;
+    
+    if (timestamp.includes('+08:00')) {
+      // New format: "2025-09-02T09:03:39.503555+08:00" (already Taipei time)
+      timeStr = timestamp.split('T')[1].split('+')[0]; // Gets "09:03:39.503555"
+    } else {
+      // Old format: "2025-09-02T00:46:12.616000" (UTC time, need to add 8 hours)
+      const utcTime = new Date(timestamp + 'Z'); // Add Z to indicate UTC
+      const taipeiTime = new Date(utcTime.getTime() + (8 * 60 * 60 * 1000)); // Add 8 hours
+      timeStr = taipeiTime.toISOString().split('T')[1].split('.')[0]; // Gets "HH:MM:SS"
+    }
+    
     const [hours, minutes] = timeStr.split(':');
     const hour24 = parseInt(hours);
     const hour12 = hour24 === 0 ? 12 : hour24 > 12 ? hour24 - 12 : hour24;

@@ -89,8 +89,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     startDate: '',
     endDate: '',
     employeeId: 'all',
-    attendanceType: 'all',
-    dateRange: 'all'
+    attendanceType: 'all'
   });
 
   const [isExporting, setIsExporting] = useState(false);

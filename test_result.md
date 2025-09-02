@@ -156,11 +156,11 @@ frontend:
 
   - task: "Display times in UTC+8 timezone"
     implemented: true
-    working: "NA"
+    working: true
     file: "EmployeeDashboard.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"

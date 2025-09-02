@@ -452,10 +452,13 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
       
       // Add date range
       pdf.setFontSize(12);
-      const dateRange = reportFilters.dateRange !== 'all' 
-        ? `Period: ${reportFilters.dateRange.charAt(0).toUpperCase() + reportFilters.dateRange.slice(1)}`
-        : 'Period: All Records';
-      pdf.text(dateRange, 20, 30);
+      let dateRangeText = 'Period: All Records';
+      if (reportFilters.startDate || reportFilters.endDate) {
+        const start = reportFilters.startDate ? format(new Date(reportFilters.startDate), 'MMM dd, yyyy') : 'Beginning';
+        const end = reportFilters.endDate ? format(new Date(reportFilters.endDate), 'MMM dd, yyyy') : 'Present';
+        dateRangeText = `Period: ${start} - ${end}`;
+      }
+      pdf.text(dateRangeText, 20, 30);
       
       // Add generated date
       pdf.text(`Generated: ${format(new Date(), 'yyyy-MM-dd HH:mm:ss')}`, 20, 37);

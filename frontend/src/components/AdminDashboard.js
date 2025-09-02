@@ -661,7 +661,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                           <div className="flex items-center space-x-2 text-sm text-gray-500">
                             <span className="capitalize">{record.type.replace('_', ' ')}</span>
                             <span>•</span>
-                            <span>{formatDate(record.timestamp)}</span>
+                            <span>{formatTimestampFromBackend(record.timestamp)}</span>
                             {record.location && (
                               <>
                                 <span>•</span>

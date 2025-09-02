@@ -16,13 +16,17 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
   const [schedule, setSchedule] = useState(null);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      // Create current time in Taipei timezone (UTC+8)
+    const updateTaipeiTime = () => {
+      // Get current time in Taipei timezone
       const now = new Date();
-      const taipeiTime = new Date(now.getTime() + (8 * 60 * 60 * 1000) - (now.getTimezoneOffset() * 60 * 1000));
+      const taipeiTime = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Taipei' }));
       setCurrentTime(taipeiTime);
-    }, 1000);
+    };
 
+    // Set initial time
+    updateTaipeiTime();
+    
+    const timer = setInterval(updateTaipeiTime, 1000);
     return () => clearInterval(timer);
   }, []);
 

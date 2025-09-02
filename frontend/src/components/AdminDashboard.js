@@ -156,39 +156,14 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     let filtered = [...attendance];
 
     // Apply date filters
-    if (reportFilters.dateRange !== 'all') {
-      const now = new Date();
-      let startDate, endDate;
-
-      switch (reportFilters.dateRange) {
-        case 'today':
-          startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-          endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
-          break;
-        case 'week':
-          startDate = startOfWeek(now);
-          endDate = endOfWeek(now);
-          break;
-        case 'month':
-          startDate = startOfMonth(now);
-          endDate = endOfMonth(now);
-          break;
-        case 'custom':
-          if (reportFilters.startDate && reportFilters.endDate) {
-            startDate = new Date(reportFilters.startDate);
-            endDate = new Date(reportFilters.endDate);
-          }
-          break;
-        default:
-          break;
-      }
-
-      if (startDate && endDate) {
-        filtered = filtered.filter(record => {
-          const recordDate = new Date(record.timestamp);
-          return recordDate >= startDate && recordDate <= endDate;
-        });
-      }
+    if (reportFilters.startDate || reportFilters.endDate) {
+      filtered = filtered.filter(record => {
+        const recordDate = new Date(record.timestamp);
+        const startDate = reportFilters.startDate ? new Date(reportFilters.startDate) : new Date('1900-01-01');
+        const endDate = reportFilters.endDate ? new Date(reportFilters.endDate + 'T23:59:59') : new Date();
+        
+        return recordDate >= startDate && recordDate <= endDate;
+      });
     }
 
     // Apply employee filter

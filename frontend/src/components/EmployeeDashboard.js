@@ -425,11 +425,7 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
                 </Button>
                 {getLastTimeIn() && (
                   <p className="text-sm text-gray-500 mt-3">
-                    Last Time In: {new Date(getLastTimeIn().timestamp).toLocaleTimeString('en-US', {
-                      hour12: true,
-                      hour: '2-digit',
-                      minute: '2-digit'
-                    })}
+                    Last Time In: {formatTimestampFromBackend(getLastTimeIn().timestamp)}
                   </p>
                 )}
               </CardContent>

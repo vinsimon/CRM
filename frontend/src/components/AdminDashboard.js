@@ -1279,6 +1279,26 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                   </div>
 
                   <div>
+                    <Label>Branch</Label>
+                    <Select
+                      value={reportFilters.branch}
+                      onValueChange={(value) => setReportFilters({...reportFilters, branch: value})}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select branch" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Branches</SelectItem>
+                        {getUniqueBranches().map(branch => (
+                          <SelectItem key={branch} value={branch}>
+                            {branch}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
                     <Label>Employee</Label>
                     <Select
                       value={reportFilters.employeeId}

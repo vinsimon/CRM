@@ -1666,7 +1666,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                         <div>
                           <Label htmlFor="edit_attendance_date">Date & Time</Label>
                           <div className="p-2 bg-gray-50 rounded-md text-sm text-gray-600">
-                            {format(parseISO(selectedAttendance.timestamp), 'MMM dd, yyyy HH:mm:ss')}
+                            {format(parseISO(selectedAttendance.timestamp), 'MMM dd, yyyy')} {formatTimestampFromBackend(selectedAttendance.timestamp)}
                           </div>
                         </div>
                       </div>

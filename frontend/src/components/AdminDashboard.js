@@ -176,6 +176,15 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
       filtered = filtered.filter(record => record.type === reportFilters.attendanceType);
     }
 
+    // Apply branch filter
+    if (reportFilters.branch !== 'all') {
+      // Filter by employee's branch - need to match user_id with employee data
+      filtered = filtered.filter(record => {
+        const employee = employees.find(emp => emp.id === record.user_id);
+        return employee && employee.branch === reportFilters.branch;
+      });
+    }
+
     setFilteredAttendance(filtered);
   };
 

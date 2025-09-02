@@ -142,7 +142,6 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
 
   const formatTime = (date) => {
     return date.toLocaleTimeString('en-US', {
-      timeZone: 'Asia/Taipei',
       hour12: true,
       hour: '2-digit',
       minute: '2-digit',
@@ -152,7 +151,6 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
 
   const formatDate = (date) => {
     return date.toLocaleDateString('en-US', {
-      timeZone: 'Asia/Taipei',
       weekday: 'long',
       year: 'numeric',
       month: 'long',

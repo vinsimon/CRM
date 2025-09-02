@@ -1352,7 +1352,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                             {format(parseISO(record.timestamp), 'MMM dd, yyyy')}
                           </td>
                           <td className="border border-gray-200 px-4 py-4 whitespace-nowrap text-sm text-gray-600">
-                            {format(parseISO(record.timestamp), 'HH:mm:ss')}
+                            {formatTimestampFromBackend(record.timestamp)}
                           </td>
                           <td className="border border-gray-200 px-4 py-4 whitespace-nowrap text-sm text-gray-600">
                             {record.location ? (

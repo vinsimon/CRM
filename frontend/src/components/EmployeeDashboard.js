@@ -109,8 +109,7 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
       const locationData = {
         latitude: coords.latitude,
         longitude: coords.longitude,
-        address: `Lat: ${coords.latitude.toFixed(6)}, Lng: ${coords.longitude.toFixed(6)}`,
-        timestamp: new Date().toISOString()
+        address: `Lat: ${coords.latitude.toFixed(6)}, Lng: ${coords.longitude.toFixed(6)}`
       };
 
       // Submit attendance with comment

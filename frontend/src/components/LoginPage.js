@@ -149,14 +149,6 @@ const LoginPage = ({ onLogin, axiosInstance }) => {
                   'Sign In'
                 )}
               </Button>
-              
-              <div className="text-center text-sm text-gray-600">
-                <p className="mb-2">Demo Credentials:</p>
-                <div className="space-y-1 text-xs">
-                  <p><strong>Admin:</strong> admin@company.com / admin123</p>
-                  <p><strong>Employee:</strong> Create via admin panel</p>
-                </div>
-              </div>
             </CardFooter>
           </form>
         </Card>

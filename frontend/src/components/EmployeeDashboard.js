@@ -151,6 +151,8 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
     const ampm = hour24 >= 12 ? 'PM' : 'AM';
     return `${hour12.toString().padStart(2, '0')}:${minutes} ${ampm}`;
   };
+
+  const formatTime = (date) => {
     return date.toLocaleTimeString('en-US', {
       hour12: true,
       hour: '2-digit',

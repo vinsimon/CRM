@@ -402,6 +402,16 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     );
   };
 
+  // Get unique branches from employees data
+  const getUniqueBranches = () => {
+    const branches = employees
+      .map(emp => emp.branch)
+      .filter(branch => branch && branch.trim() !== '') // Remove empty branches
+      .filter((branch, index, array) => array.indexOf(branch) === index) // Remove duplicates
+      .sort(); // Sort alphabetically
+    return branches;
+  };
+
   // Export Functions
   const exportToCSV = () => {
     setIsExporting(true);

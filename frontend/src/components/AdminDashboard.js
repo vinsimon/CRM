@@ -370,6 +370,44 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     });
   };
 
+  // Helper function to format timestamp from backend (already in Taipei time)
+  const formatTimestampFromBackend = (timestamp) => {
+    let timeStr;
+    
+    if (timestamp.includes('+08:00')) {
+      // New format: "2025-09-02T09:15:39.503555+08:00" (already Taipei time)
+      timeStr = timestamp.split('T')[1].split('+')[0]; // Gets "09:15:39.503555"
+    } else {
+      // Old format: "2025-09-02T01:15:12.616000" (UTC time, need to add 8 hours)
+      const utcTime = new Date(timestamp + 'Z'); // Add Z to indicate UTC
+      const taipeiTime = new Date(utcTime.getTime() + (8 * 60 * 60 * 1000)); // Add 8 hours
+      timeStr = taipeiTime.toISOString().split('T')[1].split('.')[0]; // Gets "HH:MM:SS"
+    }
+    
+    const [hours, minutes, seconds] = timeStr.split(':');
+    const hour24 = parseInt(hours);
+    const hour12 = hour24 === 0 ? 12 : hour24 > 12 ? hour24 - 12 : hour24;
+    const ampm = hour24 >= 12 ? 'PM' : 'AM';
+    return `${hour12.toString().padStart(2, '0')}:${minutes}:${seconds} ${ampm}`;
+  };
+
+  // Helper function to format timestamp for CSV (24-hour format)
+  const formatTimestampForCSV = (timestamp) => {
+    let timeStr;
+    
+    if (timestamp.includes('+08:00')) {
+      // New format: "2025-09-02T09:15:39.503555+08:00" (already Taipei time)
+      timeStr = timestamp.split('T')[1].split('+')[0].split('.')[0]; // Gets "09:15:39"
+    } else {
+      // Old format: "2025-09-02T01:15:12.616000" (UTC time, need to add 8 hours)
+      const utcTime = new Date(timestamp + 'Z'); // Add Z to indicate UTC
+      const taipeiTime = new Date(utcTime.getTime() + (8 * 60 * 60 * 1000)); // Add 8 hours
+      timeStr = taipeiTime.toISOString().split('T')[1].split('.')[0]; // Gets "HH:MM:SS"
+    }
+    
+    return timeStr; // Return 24-hour format for CSV
+  };
+
   const getTodayAttendance = () => {
     const today = new Date().toDateString();
     return attendance.filter(record => 

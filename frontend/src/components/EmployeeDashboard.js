@@ -17,7 +17,10 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setCurrentTime(new Date());
+      // Create current time in Taipei timezone (UTC+8)
+      const now = new Date();
+      const taipeiTime = new Date(now.getTime() + (8 * 60 * 60 * 1000) - (now.getTimezoneOffset() * 60 * 1000));
+      setCurrentTime(taipeiTime);
     }, 1000);
 
     return () => clearInterval(timer);

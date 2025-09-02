@@ -140,7 +140,17 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
     }
   };
 
-  const formatTime = (date) => {
+  // Helper function to format timestamp from backend (already in Taipei time)
+  const formatTimestampFromBackend = (timestamp) => {
+    // The backend sends timestamps in format: "2025-09-02T08:59:29.959032+08:00"
+    // We need to extract just the time part and format it
+    const timeStr = timestamp.split('T')[1].split('+')[0]; // Gets "08:59:29.959032"
+    const [hours, minutes] = timeStr.split(':');
+    const hour24 = parseInt(hours);
+    const hour12 = hour24 === 0 ? 12 : hour24 > 12 ? hour24 - 12 : hour24;
+    const ampm = hour24 >= 12 ? 'PM' : 'AM';
+    return `${hour12.toString().padStart(2, '0')}:${minutes} ${ampm}`;
+  };
     return date.toLocaleTimeString('en-US', {
       hour12: true,
       hour: '2-digit',

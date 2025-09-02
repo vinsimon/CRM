@@ -56,7 +56,7 @@ const LoginPage = ({ onLogin, axiosInstance }) => {
             <img 
               src="https://customer-assets.emergentagent.com/job_attendance-gps/artifacts/4z15s1ak_ISOURCE%20FINAL_LOGO.jpg"
               alt="iSOURCE Logo"
-              className="h-20 w-auto mb-4 object-contain"
+              className="h-32 w-auto mb-4 object-contain"
             />
             <div className="text-center">
               <h1 className="text-3xl font-bold text-gray-900 mb-2">Attendance System</h1>

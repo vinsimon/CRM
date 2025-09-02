@@ -156,6 +156,7 @@ const LoginPage = ({ onLogin, axiosInstance }) => {
         {/* Footer */}
         <div className="text-center text-sm text-gray-500 fade-in" style={{ animationDelay: '0.6s' }}>
           <p>Powered by iSOURCE • Asia Business Solutions Corporation</p>
+          <p className="text-red-600 font-medium mt-1">Created BY ALVIN SIMON</p>
         </div>
       </div>
     </div>

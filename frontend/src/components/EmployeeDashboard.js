@@ -510,7 +510,6 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
                           </p>
                           <p className="text-sm text-gray-500">
                             {new Date(record.timestamp).toLocaleTimeString('en-US', {
-                              timeZone: 'Asia/Taipei',
                               hour12: true,
                               hour: '2-digit',
                               minute: '2-digit'

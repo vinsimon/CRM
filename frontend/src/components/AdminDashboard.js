@@ -1211,44 +1211,74 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div>
-                    <Label>Date Range</Label>
-                    <Select
-                      value={reportFilters.dateRange}
-                      onValueChange={(value) => setReportFilters({...reportFilters, dateRange: value})}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select range" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Time</SelectItem>
-                        <SelectItem value="today">Today</SelectItem>
-                        <SelectItem value="week">This Week</SelectItem>
-                        <SelectItem value="month">This Month</SelectItem>
-                        <SelectItem value="custom">Custom Range</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <Label>From Date</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !reportFilters.startDate && "text-muted-foreground"
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {reportFilters.startDate ? 
+                            format(new Date(reportFilters.startDate), "MMM dd, yyyy") : 
+                            "Pick start date"
+                          }
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <CalendarComponent
+                          mode="single"
+                          selected={reportFilters.startDate ? new Date(reportFilters.startDate) : undefined}
+                          onSelect={(date) => {
+                            const dateStr = date ? format(date, 'yyyy-MM-dd') : '';
+                            setReportFilters({...reportFilters, startDate: dateStr});
+                          }}
+                          disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
                   </div>
 
-                  {reportFilters.dateRange === 'custom' && (
-                    <>
-                      <div>
-                        <Label>Start Date</Label>
-                        <Input
-                          type="date"
-                          value={reportFilters.startDate}
-                          onChange={(e) => setReportFilters({...reportFilters, startDate: e.target.value})}
+                  <div>
+                    <Label>To Date</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !reportFilters.endDate && "text-muted-foreground"
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {reportFilters.endDate ? 
+                            format(new Date(reportFilters.endDate), "MMM dd, yyyy") : 
+                            "Pick end date"
+                          }
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <CalendarComponent
+                          mode="single"
+                          selected={reportFilters.endDate ? new Date(reportFilters.endDate) : undefined}
+                          onSelect={(date) => {
+                            const dateStr = date ? format(date, 'yyyy-MM-dd') : '';
+                            setReportFilters({...reportFilters, endDate: dateStr});
+                          }}
+                          disabled={(date) => 
+                            date > new Date() || 
+                            date < new Date("1900-01-01") ||
+                            (reportFilters.startDate && date < new Date(reportFilters.startDate))
+                          }
+                          initialFocus
                         />
-                      </div>
-                      <div>
-                        <Label>End Date</Label>
-                        <Input
-                          type="date"
-                          value={reportFilters.endDate}
-                          onChange={(e) => setReportFilters({...reportFilters, endDate: e.target.value})}
-                        />
-                      </div>
-                    </>
-                  )}
+                      </PopoverContent>
+                    </Popover>
+                  </div>
 
                   <div>
                     <Label>Employee</Label>

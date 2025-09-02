@@ -36,6 +36,7 @@ import { toast } from 'sonner';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { format, parseISO, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from 'date-fns';
+import { cn } from '../lib/utils';
 
 const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const [employees, setEmployees] = useState([]);

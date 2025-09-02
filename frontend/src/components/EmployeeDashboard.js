@@ -458,11 +458,7 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
                 </Button>
                 {getLastTimeOut() && (
                   <p className="text-sm text-gray-500 mt-3">
-                    Last Time Out: {new Date(getLastTimeOut().timestamp).toLocaleTimeString('en-US', {
-                      hour12: true,
-                      hour: '2-digit',
-                      minute: '2-digit'
-                    })}
+                    Last Time Out: {formatTimestampFromBackend(getLastTimeOut().timestamp)}
                   </p>
                 )}
               </CardContent>

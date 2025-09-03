@@ -13,6 +13,22 @@ const LoginPage = ({ onLogin, axiosInstance }) => {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
+
+  // Load saved credentials on component mount
+  useEffect(() => {
+    const savedCredentials = localStorage.getItem('rememberedCredentials');
+    if (savedCredentials) {
+      try {
+        const { email, password, remember } = JSON.parse(savedCredentials);
+        setFormData({ email, password });
+        setRememberMe(remember);
+      } catch (error) {
+        console.error('Error loading saved credentials:', error);
+        localStorage.removeItem('rememberedCredentials');
+      }
+    }
+  }, []);
 
   const handleInputChange = (e) => {
     setFormData({

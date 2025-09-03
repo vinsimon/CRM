@@ -160,6 +160,20 @@ const LoginPage = ({ onLogin, axiosInstance }) => {
                   </button>
                 </div>
               </div>
+
+              {/* Remember Me Checkbox */}
+              <div className="flex items-center space-x-2">
+                <input
+                  id="remember-me"
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
+                />
+                <Label htmlFor="remember-me" className="text-sm text-gray-700 cursor-pointer">
+                  Remember my login details
+                </Label>
+              </div>
             </CardContent>
             
             <CardFooter className="flex flex-col space-y-4">

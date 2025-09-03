@@ -45,6 +45,18 @@ const LoginPage = ({ onLogin, axiosInstance }) => {
       const response = await axiosInstance.post('/auth/login', formData);
       const { access_token, user } = response.data;
       
+      // Save credentials if "Remember me" is checked
+      if (rememberMe) {
+        localStorage.setItem('rememberedCredentials', JSON.stringify({
+          email: formData.email,
+          password: formData.password,
+          remember: true
+        }));
+      } else {
+        // Remove saved credentials if "Remember me" is unchecked
+        localStorage.removeItem('rememberedCredentials');
+      }
+      
       onLogin(user, access_token);
       toast.success(`Welcome back, ${user.full_name}!`);
       

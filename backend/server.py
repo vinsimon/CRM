@@ -64,6 +64,16 @@ class UserCreate(BaseModel):
     position: Optional[str] = None
     department: Optional[str] = None
 
+class UserUpdate(BaseModel):
+    email: Optional[str] = None
+    password: Optional[str] = None  # Optional for updates
+    full_name: Optional[str] = None
+    role: Optional[str] = None
+    employee_id: Optional[str] = None
+    branch: Optional[str] = None
+    position: Optional[str] = None
+    department: Optional[str] = None
+
 class UserResponse(BaseModel):
     id: str
     email: str

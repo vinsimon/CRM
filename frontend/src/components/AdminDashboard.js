@@ -1069,7 +1069,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
-                      {employees.map((employee, index) => (
+                      {getFilteredEmployees().map((employee, index) => (
                         <tr key={employee.id} className={`${index % 2 === 0 ? 'bg-white bg-opacity-30' : 'bg-gray-50 bg-opacity-30'} hover:bg-indigo-50 hover:bg-opacity-50 transition-colors`}>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="font-medium text-gray-900">{employee.full_name}</div>

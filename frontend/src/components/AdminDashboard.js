@@ -1019,6 +1019,39 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
 
             </div>
 
+            {/* Employee Search Box */}
+            <div className="mb-4">
+              <div className="relative max-w-md">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <svg className="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                </div>
+                <Input
+                  type="text"
+                  placeholder="Search employees by name, email, ID, branch, position, or department..."
+                  value={employeeSearchTerm}
+                  onChange={(e) => setEmployeeSearchTerm(e.target.value)}
+                  className="pl-10 pr-4 py-2 w-full border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                />
+                {employeeSearchTerm && (
+                  <button
+                    onClick={() => setEmployeeSearchTerm('')}
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                  >
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                )}
+              </div>
+              {employeeSearchTerm && (
+                <p className="text-sm text-gray-600 mt-2">
+                  Showing {getFilteredEmployees().length} of {employees.length} employees
+                </p>
+              )}
+            </div>
+
             <Card className="glass shadow-lg border-0">
               <CardContent className="p-0">
                 <div className="overflow-x-auto">

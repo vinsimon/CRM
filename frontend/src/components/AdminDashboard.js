@@ -415,6 +415,23 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     return branches;
   };
 
+  // Filter employees based on search term
+  const getFilteredEmployees = () => {
+    if (!employeeSearchTerm) {
+      return employees;
+    }
+    
+    const searchLower = employeeSearchTerm.toLowerCase();
+    return employees.filter(employee => 
+      employee.full_name?.toLowerCase().includes(searchLower) ||
+      employee.email?.toLowerCase().includes(searchLower) ||
+      employee.employee_id?.toLowerCase().includes(searchLower) ||
+      employee.branch?.toLowerCase().includes(searchLower) ||
+      employee.position?.toLowerCase().includes(searchLower) ||
+      employee.department?.toLowerCase().includes(searchLower)
+    );
+  };
+
   // Export Functions
   const exportToCSV = () => {
     setIsExporting(true);

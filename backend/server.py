@@ -246,11 +246,19 @@ async def get_admins(admin_user: User = Depends(get_admin_user)):
     return [UserResponse(**admin) for admin in admins]
 
 @api_router.put("/employees/{employee_id}", response_model=UserResponse)
-async def update_employee(employee_id: str, user_data: UserCreate, admin_user: User = Depends(get_admin_user)):
-    update_dict = user_data.dict()
-    if update_dict["password"]:
+async def update_employee(employee_id: str, user_data: UserUpdate, admin_user: User = Depends(get_admin_user)):
+    update_dict = user_data.dict(exclude_unset=True)  # Only include fields that were actually set
+    
+    # Handle password update if provided
+    if "password" in update_dict and update_dict["password"]:
         update_dict["password_hash"] = get_password_hash(update_dict["password"])
-    del update_dict["password"]
+        del update_dict["password"]
+    elif "password" in update_dict:
+        # Remove password field if it's empty/None
+        del update_dict["password"]
+    
+    if not update_dict:
+        raise HTTPException(status_code=400, detail="No fields to update")
     
     result = await db.users.update_one(
         {"id": employee_id},
@@ -258,10 +266,7 @@ async def update_employee(employee_id: str, user_data: UserCreate, admin_user: U
     )
     
     if result.matched_count == 0:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Employee not found"
-        )
+        raise HTTPException(status_code=404, detail="Employee not found")
     
     updated_user = await db.users.find_one({"id": employee_id})
     return UserResponse(**updated_user)

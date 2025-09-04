@@ -272,6 +272,8 @@ async def create_attendance(attendance_data: AttendanceCreate, current_user: Use
     attendance_dict = attendance_data.dict()
     attendance_dict["user_id"] = current_user.id
     attendance_dict["user_name"] = current_user.full_name
+    # Explicitly set timestamp in Taipei timezone
+    attendance_dict["timestamp"] = datetime.now(TAIPEI_TZ)
     
     attendance_obj = AttendanceRecord(**attendance_dict)
     attendance_doc = attendance_obj.dict()

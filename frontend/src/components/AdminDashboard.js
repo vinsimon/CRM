@@ -155,12 +155,14 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const applyFilters = () => {
     let filtered = [...attendance];
 
-    // Apply date filters
+    // Apply date filters with custom day boundaries (00:01 AM to 11:59 PM)
     if (reportFilters.startDate || reportFilters.endDate) {
       filtered = filtered.filter(record => {
         const recordDate = new Date(record.timestamp);
-        const startDate = reportFilters.startDate ? new Date(reportFilters.startDate) : new Date('1900-01-01');
-        const endDate = reportFilters.endDate ? new Date(reportFilters.endDate + 'T23:59:59') : new Date();
+        // Day starts at 00:01 AM
+        const startDate = reportFilters.startDate ? new Date(reportFilters.startDate + 'T00:01:00') : new Date('1900-01-01T00:01:00');
+        // Day ends at 11:59 PM
+        const endDate = reportFilters.endDate ? new Date(reportFilters.endDate + 'T23:59:00') : new Date();
         
         return recordDate >= startDate && recordDate <= endDate;
       });

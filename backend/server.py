@@ -336,21 +336,23 @@ async def get_user_attendance(user_id: str, admin_user: User = Depends(get_admin
 
 @api_router.get("/attendance/today")
 async def get_today_attendance(current_user: User = Depends(get_current_user)):
-    # Use Taipei timezone for "today" calculations
+    # Use Taipei timezone for "today" calculations with custom day boundaries
     now_taipei = datetime.now(TAIPEI_TZ)
-    today = now_taipei.replace(hour=0, minute=0, second=0, microsecond=0)
-    tomorrow = today + timedelta(days=1)
+    # Day starts at 00:01 AM (00:01:00)
+    today_start = now_taipei.replace(hour=0, minute=1, second=0, microsecond=0)
+    # Day ends at 11:59 PM (23:59:00)
+    today_end = now_taipei.replace(hour=23, minute=59, second=0, microsecond=0)
     
     if current_user.role == "admin":
         # Admin gets summary of all employees
         attendance_records = await db.attendance.find({
-            "timestamp": {"$gte": today, "$lt": tomorrow}
+            "timestamp": {"$gte": today_start, "$lte": today_end}
         }).to_list(1000)
     else:
         # Employee gets their own records
         attendance_records = await db.attendance.find({
             "user_id": current_user.id,
-            "timestamp": {"$gte": today, "$lt": tomorrow}
+            "timestamp": {"$gte": today_start, "$lte": today_end}
         }).to_list(1000)
     
     return {"records": [AttendanceResponse(**record) for record in attendance_records]}

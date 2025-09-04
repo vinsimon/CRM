@@ -1069,7 +1069,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
-                      {getFilteredEmployees().map((employee, index) => (
+                      {getFilteredEmployees().length > 0 ? (
+                        getFilteredEmployees().map((employee, index) => (
                         <tr key={employee.id} className={`${index % 2 === 0 ? 'bg-white bg-opacity-30' : 'bg-gray-50 bg-opacity-30'} hover:bg-indigo-50 hover:bg-opacity-50 transition-colors`}>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="font-medium text-gray-900">{employee.full_name}</div>
@@ -1090,12 +1091,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                             {employee.department || 'N/A'}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
-                            <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                              employee.is_active 
-                                ? 'bg-green-100 text-green-800' 
-                                : 'bg-red-100 text-red-800'
-                            }`}>
-                              {employee.is_active ? 'Active' : 'Inactive'}
+                            <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                              Active
                             </span>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
@@ -1119,7 +1116,34 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                             </Button>
                           </td>
                         </tr>
-                      ))}
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan="8" className="px-6 py-8 text-center">
+                            <div className="flex flex-col items-center">
+                              <Users className="h-12 w-12 text-gray-400 mb-4" />
+                              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                                {employeeSearchTerm ? 'No employees found' : 'No employees yet'}
+                              </h3>
+                              <p className="text-gray-500">
+                                {employeeSearchTerm 
+                                  ? `No employees match "${employeeSearchTerm}". Try a different search term.`
+                                  : 'Get started by adding your first employee.'
+                                }
+                              </p>
+                              {employeeSearchTerm && (
+                                <Button
+                                  variant="outline"
+                                  onClick={() => setEmployeeSearchTerm('')}
+                                  className="mt-4"
+                                >
+                                  Clear search
+                                </Button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                   {employees.length === 0 && (

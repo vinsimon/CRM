@@ -362,10 +362,12 @@ async def get_today_attendance(current_user: User = Depends(get_current_user)):
 async def get_dashboard_stats(admin_user: User = Depends(get_admin_user)):
     total_employees = await db.users.count_documents({"role": "employee", "is_active": True})
     
-    # Use Taipei timezone for "today" calculations
+    # Use Taipei timezone for "today" calculations with custom day boundaries
     now_taipei = datetime.now(TAIPEI_TZ)
-    today = now_taipei.replace(hour=0, minute=0, second=0, microsecond=0)
-    tomorrow = today + timedelta(days=1)
+    # Day starts at 00:01 AM (00:01:00)
+    today_start = now_taipei.replace(hour=0, minute=1, second=0, microsecond=0)
+    # Day ends at 11:59 PM (23:59:00)
+    today_end = now_taipei.replace(hour=23, minute=59, second=0, microsecond=0)
     
     # Get all active employee IDs to filter attendance records
     active_employees = await db.users.find(
@@ -376,7 +378,7 @@ async def get_dashboard_stats(admin_user: User = Depends(get_admin_user)):
     
     # Get all attendance records for today
     today_attendance = await db.attendance.find({
-        "timestamp": {"$gte": today, "$lt": tomorrow}
+        "timestamp": {"$gte": today_start, "$lte": today_end}
     }).to_list(1000)
     
     # Count unique employees who have clocked in today (only active employees)

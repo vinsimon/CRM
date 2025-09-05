@@ -489,7 +489,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
             employee?.position || 'N/A', 
             employee?.department || 'N/A',
             record.type.replace('_', ' ').toUpperCase(),
-            format(parseISO(record.timestamp), 'yyyy-MM-dd'),
+            formatDateForCSV(record.timestamp),
             formatTimestampForCSV(record.timestamp),
             record.location ? `"${record.location.latitude}, ${record.location.longitude}"` : 'N/A',
             record.comment ? `"${record.comment.replace(/"/g, '""')}"` : 'No comment'

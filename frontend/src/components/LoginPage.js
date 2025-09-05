@@ -14,6 +14,29 @@ const LoginPage = ({ onLogin, axiosInstance }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [showAnimation, setShowAnimation] = useState(true);
+  const [logoAnimationPhase, setLogoAnimationPhase] = useState('initial');
+
+  // Animation sequence
+  useEffect(() => {
+    const animationSequence = async () => {
+      // Phase 1: Logo appears with scale and fade
+      setTimeout(() => setLogoAnimationPhase('fadeIn'), 100);
+      
+      // Phase 2: Logo pulse and glow
+      setTimeout(() => setLogoAnimationPhase('pulse'), 1000);
+      
+      // Phase 3: Logo shrinks and moves up
+      setTimeout(() => setLogoAnimationPhase('shrinkUp'), 2500);
+      
+      // Phase 4: Show login form
+      setTimeout(() => {
+        setShowAnimation(false);
+      }, 3500);
+    };
+
+    animationSequence();
+  }, []);
 
   // Load saved credentials on component mount
   useEffect(() => {

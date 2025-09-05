@@ -1500,7 +1500,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                             </span>
                           </td>
                           <td className="border border-gray-200 px-4 py-4 whitespace-nowrap text-sm text-gray-600">
-                            {format(parseISO(record.timestamp), 'MMM dd, yyyy')}
+                            {formatDateFromBackend(record.timestamp)}
                           </td>
                           <td className="border border-gray-200 px-4 py-4 whitespace-nowrap text-sm text-gray-600">
                             {formatTimestampFromBackend(record.timestamp)}

@@ -156,16 +156,27 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const applyFilters = () => {
     let filtered = [...attendance];
 
-    // Apply date filters with custom day boundaries (00:01 AM to 11:59 PM)
+    // Apply date filters with proper Taipei timezone handling
     if (reportFilters.startDate || reportFilters.endDate) {
       filtered = filtered.filter(record => {
-        const recordDate = new Date(record.timestamp);
-        // Day starts at 00:01 AM
-        const startDate = reportFilters.startDate ? new Date(reportFilters.startDate + 'T00:01:00') : new Date('1900-01-01T00:01:00');
-        // Day ends at 11:59 PM
-        const endDate = reportFilters.endDate ? new Date(reportFilters.endDate + 'T23:59:00') : new Date();
+        // Extract date from timestamp correctly (handling both formats)
+        let recordDateStr;
+        if (record.timestamp.includes('+08:00')) {
+          // New format: "2025-09-05T07:59:30.123456+08:00" (already Taipei time)
+          recordDateStr = record.timestamp.split('T')[0]; // Gets "2025-09-05"
+        } else {
+          // Old format: "2025-09-04T23:59:30.123456" (UTC time, need to add 8 hours)
+          const utcTime = new Date(record.timestamp + 'Z');
+          const taipeiTime = new Date(utcTime.getTime() + (8 * 60 * 60 * 1000));
+          recordDateStr = taipeiTime.toISOString().split('T')[0]; // Gets "YYYY-MM-DD"
+        }
         
-        return recordDate >= startDate && recordDate <= endDate;
+        // Check if record date falls within the filter range
+        const recordDate = recordDateStr;
+        const startDateFilter = reportFilters.startDate || '1900-01-01';
+        const endDateFilter = reportFilters.endDate || '2099-12-31';
+        
+        return recordDate >= startDateFilter && recordDate <= endDateFilter;
       });
     }
 

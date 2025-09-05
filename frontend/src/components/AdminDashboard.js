@@ -1954,7 +1954,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                               </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                              {format(parseISO(schedule.created_at), 'MMM dd, yyyy')}
+                              {formatDateFromBackend(schedule.created_at)}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                               <Button

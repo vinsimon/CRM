@@ -405,21 +405,21 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     });
   };
 
-  // Helper function to format timestamp for CSV (24-hour format)
-  const formatTimestampForCSV = (timestamp) => {
-    let timeStr;
+  // Helper function to format date for CSV (YYYY-MM-DD format)
+  const formatDateForCSV = (timestamp) => {
+    let dateStr;
     
     if (timestamp.includes('+08:00')) {
       // New format: "2025-09-02T09:15:39.503555+08:00" (already Taipei time)
-      timeStr = timestamp.split('T')[1].split('+')[0].split('.')[0]; // Gets "09:15:39"
+      dateStr = timestamp.split('T')[0]; // Gets "2025-09-02"
     } else {
       // Old format: "2025-09-02T01:15:12.616000" (UTC time, need to add 8 hours)
       const utcTime = new Date(timestamp + 'Z'); // Add Z to indicate UTC
       const taipeiTime = new Date(utcTime.getTime() + (8 * 60 * 60 * 1000)); // Add 8 hours
-      timeStr = taipeiTime.toISOString().split('T')[1].split('.')[0]; // Gets "HH:MM:SS"
+      dateStr = taipeiTime.toISOString().split('T')[0]; // Gets "YYYY-MM-DD"
     }
     
-    return timeStr; // Return 24-hour format for CSV
+    return dateStr; // Return YYYY-MM-DD format for CSV
   };
 
   const getTodayAttendance = () => {

@@ -381,6 +381,30 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     return `${hour12.toString().padStart(2, '0')}:${minutes}:${seconds} ${ampm}`;
   };
 
+  // Helper function to format date from backend timestamp (handles timezone correctly)
+  const formatDateFromBackend = (timestamp) => {
+    let dateStr;
+    
+    if (timestamp.includes('+08:00')) {
+      // New format: "2025-09-02T09:15:39.503555+08:00" (already Taipei time)
+      dateStr = timestamp.split('T')[0]; // Gets "2025-09-02"
+    } else {
+      // Old format: "2025-09-02T01:15:12.616000" (UTC time, need to add 8 hours)
+      const utcTime = new Date(timestamp + 'Z'); // Add Z to indicate UTC
+      const taipeiTime = new Date(utcTime.getTime() + (8 * 60 * 60 * 1000)); // Add 8 hours
+      dateStr = taipeiTime.toISOString().split('T')[0]; // Gets "YYYY-MM-DD"
+    }
+    
+    // Format the date as "MMM dd, yyyy"
+    const [year, month, day] = dateStr.split('-');
+    const date = new Date(year, month - 1, day); // month is 0-indexed
+    return date.toLocaleDateString('en-US', { 
+      year: 'numeric', 
+      month: 'short', 
+      day: 'numeric' 
+    });
+  };
+
   // Helper function to format timestamp for CSV (24-hour format)
   const formatTimestampForCSV = (timestamp) => {
     let timeStr;

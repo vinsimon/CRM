@@ -45,6 +45,10 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const [filteredAttendance, setFilteredAttendance] = useState([]);
   const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
   const [schedules, setSchedules] = useState([]);
+  
+  // HRIS Side Menu State
+  const [activeMenuItem, setActiveMenuItem] = useState('dashboard');
+  const [isHRISOpen, setIsHRISOpen] = useState(false);
   const [stats, setStats] = useState({});
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isCreateAdminDialogOpen, setIsCreateAdminDialogOpen] = useState(false);

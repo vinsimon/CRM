@@ -52,6 +52,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isEditAdminDialogOpen, setIsEditAdminDialogOpen] = useState(false);
+  const [isCreateAdminDialogOpen, setIsCreateAdminDialogOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [selectedAdmin, setSelectedAdmin] = useState(null);
   const [newEmployee, setNewEmployee] = useState({

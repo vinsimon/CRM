@@ -13,6 +13,9 @@ from datetime import datetime, timezone, timedelta
 import jwt
 from jwt.exceptions import InvalidTokenError as JWTError
 from passlib.context import CryptContext
+import aiosmtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 # Location handling will be done on frontend
 
 # Timezone Configuration for UTC+8 (Taipei)

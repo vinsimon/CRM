@@ -430,7 +430,7 @@ async def delete_attendance(attendance_id: str, admin_user: User = Depends(get_a
 
 @api_router.get("/attendance/user/{user_id}", response_model=List[AttendanceResponse])
 async def get_user_attendance(user_id: str, admin_user: User = Depends(get_admin_user)):
-    attendance_records = await db.attendance.find({"user_id": user_id}).sort("timestamp", -1).to_list(1000)
+    attendance_records = await db.attendance.find({"user_id": user_id}).sort("timestamp", -1).to_list(None)
     return [AttendanceResponse(**record) for record in attendance_records]
 
 @api_router.get("/attendance/today")

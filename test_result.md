@@ -196,6 +196,18 @@ frontend:
         agent: "testing"
         comment: "HRIS SIDE MENU SYSTEM TESTING COMPLETED: Comprehensive testing conducted with excellent results. ✅ Login functionality works perfectly with admin@example.com/admin123. ✅ Main title 'iSource Suites' displays correctly in sidebar. ✅ HRIS dropdown is collapsed by default as required. ✅ HRIS dropdown expands properly showing all sub-menu items (Attendance, Reports, Schedules, Employees). ✅ Navigation to Reports, Schedules, and Employees pages works perfectly. ✅ Settings menu at bottom functions correctly showing Admin Account Management page. ✅ Add Admin button opens dialog with all required form fields (Full Name, Email, Password). ✅ Admin accounts table displays properly with 5 existing accounts and correct headers (Name, Email, Status, Actions). ✅ Edit and Delete action buttons are present (10 total buttons found in table). ✅ Overall navigation flow works correctly and HRIS dropdown state is maintained after navigation. Minor: Attendance page content detection needs refinement but navigation works. The HRIS side menu system implementation fully meets all specified requirements and is working as expected."
 
+  - task: "Test forgot password email functionality"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "FORGOT PASSWORD EMAIL FUNCTIONALITY TESTING COMPLETED: Comprehensive testing of password reset system conducted with excellent results. ✅ Forgot password endpoint works perfectly with valid admin email (admin@example.com) - returns proper security message. ✅ Email sending functionality confirmed working - backend logs show 'Password reset email sent successfully to admin@example.com'. ✅ SMTP configuration functional with mail.isourceasia.com.ph:465 using suites@isourceasia.com.ph credentials. ✅ Reset password endpoint properly validates tokens and rejects invalid/expired tokens. ✅ Proper error handling for missing fields, wrong token types, and expired tokens. ✅ Security measures in place - non-existent emails get same response as valid ones. ✅ End-to-end password reset flow simulation successful. ✅ All 12 password reset tests passed (100% success rate). The forgot password email functionality is fully operational and meets all security requirements. Users can successfully request password resets and receive emails with reset links."
+
 metadata:
   created_by: "main_agent"
   version: "1.0"

@@ -105,16 +105,53 @@ const LoginPage = ({ onLogin, axiosInstance }) => {
     setIsResettingPassword(true);
     
     try {
-      await axiosInstance.post('/auth/forgot-password', { email: resetEmail });
-      toast.success('Password reset link sent! Please check your email.');
-      setShowForgotPasswordDialog(false);
-      setResetEmail('');
+      if (resetStep === 1) {
+        // Step 1: Check if email exists
+        const response = await axiosInstance.post('/auth/forgot-password', { email: resetEmail });
+        if (response.data.email_exists) {
+          toast.success('Email found! Please enter your new password.');
+          setResetStep(2);
+        }
+      } else {
+        // Step 2: Reset password with new password
+        if (newPassword !== confirmPassword) {
+          toast.error('Passwords do not match');
+          return;
+        }
+        
+        if (newPassword.length < 6) {
+          toast.error('Password must be at least 6 characters long');
+          return;
+        }
+        
+        await axiosInstance.post('/auth/forgot-password', { 
+          email: resetEmail, 
+          new_password: newPassword 
+        });
+        
+        toast.success('Password reset successful! You can now login with your new password.');
+        
+        // Reset form and close dialog
+        setShowForgotPasswordDialog(false);
+        setResetEmail('');
+        setNewPassword('');
+        setConfirmPassword('');
+        setResetStep(1);
+      }
     } catch (error) {
-      console.error('Forgot password error:', error);
-      toast.error(error.response?.data?.detail || 'Failed to send reset email. Please try again.');
+      console.error('Password reset error:', error);
+      toast.error(error.response?.data?.detail || 'Failed to reset password. Please try again.');
     } finally {
       setIsResettingPassword(false);
     }
+  };
+
+  const handleResetDialogClose = () => {
+    setShowForgotPasswordDialog(false);
+    setResetEmail('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setResetStep(1);
   };
 
   return (

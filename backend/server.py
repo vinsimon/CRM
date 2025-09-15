@@ -651,8 +651,8 @@ async def create_attendance(
                 timestamp_str = attendance_timestamp.strftime("%Y%m%d_%H%M%S")
                 filename = f"attendance_{current_user.employee_id or current_user.id}_{timestamp_str}_{type}.jpg"
                 
-                # Upload to Google Drive
-                upload_result = await google_drive_service.upload_attendance_photo(
+                # Upload to Local Storage
+                upload_result = await local_photo_service.upload_attendance_photo(
                     photo_data=photo_data,
                     filename=filename,
                     employee_id=current_user.employee_id or current_user.id,

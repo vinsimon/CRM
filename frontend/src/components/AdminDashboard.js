@@ -1875,6 +1875,16 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Photo Modal */}
+      <PhotoModal 
+        isOpen={isPhotoModalOpen}
+        onClose={() => {
+          setIsPhotoModalOpen(false);
+          setSelectedPhotoRecord(null);
+        }}
+        record={selectedPhotoRecord}
+      />
     </div>
   );
 };

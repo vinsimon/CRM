@@ -76,12 +76,12 @@ const LogoAnimation = ({ onAnimationComplete }) => {
       <div className={`logo-reveal ${animationStage}`}>
         <div className="logo-container">
           <img
-            src="https://customer-assets.emergentagent.com/job_attendance-gps/artifacts/4z15s1ak_ISOURCE%20FINAL_LOGO.jpg"
-            alt="iSOURCE Logo"
+            src="https://customer-assets.emergentagent.com/job_chronostaff-1/artifacts/wpagtbdf_logo.png"
+            alt="Company Logo"
             className="logo-image"
           />
           <div className="logo-text">
-            <h1 className="logo-title">iSource Suites</h1>
+            <h1 className="logo-title">ChronoStaff</h1>
             <p className="logo-subtitle">Smart Workforce Management</p>
           </div>
         </div>

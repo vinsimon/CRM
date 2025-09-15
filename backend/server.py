@@ -940,6 +940,9 @@ async def serve_photo(year: str, month: str, day: str, filename: str):
             media_type="image/jpeg",
             headers={"Cache-Control": "public, max-age=3600"}  # Cache for 1 hour
         )
+    except HTTPException:
+        # Re-raise HTTP exceptions (like 404) without modification
+        raise
     except Exception as e:
         logging.error(f"Error serving photo: {str(e)}")
         raise HTTPException(status_code=500, detail="Error serving photo")

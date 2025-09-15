@@ -744,23 +744,17 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
             </div>
 
             <div>
-              <Label>Employee</Label>
-              <Select
-                value={reportFilters.employeeId}
-                onValueChange={(value) => setReportFilters({...reportFilters, employeeId: value})}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select employee" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Employees</SelectItem>
-                  {employees.map(employee => (
-                    <SelectItem key={employee.id} value={employee.id}>
-                      {employee.full_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label>Employee Name</Label>
+              <Input
+                type="text"
+                placeholder="Enter employee name (leave empty for all employees)"
+                value={reportFilters.employeeId === 'all' ? '' : reportFilters.employeeId}
+                onChange={(e) => setReportFilters({
+                  ...reportFilters, 
+                  employeeId: e.target.value.trim() === '' ? 'all' : e.target.value
+                })}
+                className="w-full"
+              />
             </div>
           </div>
 

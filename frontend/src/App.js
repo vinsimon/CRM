@@ -71,15 +71,6 @@ function App() {
     setLoading(false);
   }, []);
 
-  const handleAnimationComplete = () => {
-    setShowAnimation(false);
-  };
-
-  // Show logo animation first
-  if (showAnimation) {
-    return <LogoAnimation onAnimationComplete={handleAnimationComplete} />;
-  }
-
   const handleLogin = (userData, token) => {
     localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(userData));

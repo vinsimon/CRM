@@ -386,53 +386,6 @@ async def forgot_password(reset_data: dict):
     logging.info(f"Password reset successful for {email}")
     return {"message": "Password reset successful! You can now login with your new password."}
 
-# Reset Password endpoint
-@api_router.post("/auth/reset-password")
-async def reset_password(reset_data: dict):
-    token = reset_data.get("token")
-    new_password = reset_data.get("new_password")
-    
-    if not token or not new_password:
-        raise HTTPException(status_code=400, detail="Token and new password are required")
-    
-    try:
-        # Verify token
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        email = payload.get("sub")
-        token_type = payload.get("type")
-        
-        if token_type != "password_reset":
-            raise HTTPException(status_code=400, detail="Invalid token type")
-        
-        # Check if token exists and is not used
-        reset_doc = await db.password_resets.find_one({
-            "email": email,
-            "token": token,
-            "used": False,
-            "expires_at": {"$gt": datetime.now(TAIPEI_TZ)}
-        })
-        
-        if not reset_doc:
-            raise HTTPException(status_code=400, detail="Invalid or expired reset token")
-        
-        # Update user password
-        hashed_password = get_password_hash(new_password)
-        await db.users.update_one(
-            {"email": email},
-            {"$set": {"password_hash": hashed_password}}
-        )
-        
-        # Mark token as used
-        await db.password_resets.update_one(
-            {"_id": reset_doc["_id"]},
-            {"$set": {"used": True, "used_at": datetime.now(TAIPEI_TZ)}}
-        )
-        
-        return {"message": "Password successfully reset"}
-        
-    except JWTError:
-        raise HTTPException(status_code=400, detail="Invalid token")
-
 @api_router.get("/auth/me", response_model=UserResponse)
 async def read_users_me(current_user: User = Depends(get_current_user)):
     return UserResponse(**current_user.dict())

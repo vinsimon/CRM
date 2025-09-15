@@ -336,41 +336,55 @@ async def login(login_data: LoginRequest):
 
 # Forgot Password endpoint
 @api_router.post("/auth/forgot-password")
-async def forgot_password(email_data: dict):
-    email = email_data.get("email")
+async def forgot_password(reset_data: dict):
+    email = reset_data.get("email")
+    new_password = reset_data.get("new_password")
+    
     if not email:
         raise HTTPException(status_code=400, detail="Email is required")
+    
+    if not new_password:
+        # First step: Check if email exists
+        user_doc = await db.users.find_one({"email": email})
+        if not user_doc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Email not found in our records"
+            )
+        return {"message": "Email found. Please provide your new password.", "email_exists": True}
+    
+    # Second step: Reset password directly
+    if len(new_password) < 6:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password must be at least 6 characters long"
+        )
     
     # Check if user exists
     user_doc = await db.users.find_one({"email": email})
     if not user_doc:
-        # Don't reveal whether email exists or not for security
-        return {"message": "If your email is registered, you will receive a password reset link shortly."}
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Email not found in our records"
+        )
     
-    # Generate password reset token
-    reset_token = create_access_token(
-        data={"sub": email, "type": "password_reset"}, 
-        expires_delta=timedelta(hours=1)  # Token expires in 1 hour
+    # Hash the new password
+    hashed_password = get_password_hash(new_password)
+    
+    # Update user password directly
+    result = await db.users.update_one(
+        {"email": email},
+        {"$set": {"password_hash": hashed_password}}
     )
     
-    # Store reset token in database (you might want to store this in a separate collection)
-    await db.password_resets.insert_one({
-        "email": email,
-        "token": reset_token,
-        "created_at": datetime.now(TAIPEI_TZ),
-        "expires_at": datetime.now(TAIPEI_TZ) + timedelta(hours=1),
-        "used": False
-    })
+    if result.matched_count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
     
-    # Send password reset email
-    email_sent = await send_password_reset_email(email, reset_token)
-    
-    if email_sent:
-        logging.info(f"Password reset email sent successfully to {email}")
-    else:
-        logging.error(f"Failed to send password reset email to {email}")
-    
-    return {"message": "If your email is registered, you will receive a password reset link shortly."}
+    logging.info(f"Password reset successful for {email}")
+    return {"message": "Password reset successful! You can now login with your new password."}
 
 # Reset Password endpoint
 @api_router.post("/auth/reset-password")

@@ -37,7 +37,7 @@ class LocalPhotoStorageTester:
         })
         return success
 
-    def make_request(self, method, endpoint, data=None, files=None, token=None, expected_status=200):
+    def make_request(self, method, endpoint, data=None, files=None, token=None, expected_status=200, form_data=False):
         """Make HTTP request with error handling, supporting both JSON and multipart data"""
         url = f"{self.api_url}/{endpoint}"
         headers = {}
@@ -45,16 +45,16 @@ class LocalPhotoStorageTester:
         if token:
             headers['Authorization'] = f'Bearer {token}'
 
-        # Don't set Content-Type for multipart requests - requests will set it automatically
-        if not files:
+        # Don't set Content-Type for multipart/form requests - requests will set it automatically
+        if not files and not form_data:
             headers['Content-Type'] = 'application/json'
 
         try:
             if method == 'GET':
                 response = requests.get(url, headers=headers, timeout=10)
             elif method == 'POST':
-                if files:
-                    # Multipart form data request
+                if files or form_data:
+                    # Multipart form data request or form data without files
                     response = requests.post(url, data=data, files=files, headers=headers, timeout=10)
                 else:
                     # JSON request

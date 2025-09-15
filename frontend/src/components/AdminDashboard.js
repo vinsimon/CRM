@@ -46,7 +46,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   
   // HRIS Side Menu State
   const [activeMenuItem, setActiveMenuItem] = useState('dashboard');
-  const [isHRISOpen, setIsHRISOpen] = useState(true);
+  const [isHRISOpen, setIsHRISOpen] = useState(false);
   
   const [stats, setStats] = useState({});
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);

@@ -126,11 +126,12 @@
 }
 
 .logo-image {
-  height: 120px;
+  height: 140px;
   width: auto;
   object-fit: contain;
   margin-bottom: 20px;
   animation: logoGlow 2s ease-in-out infinite alternate;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.15));
 }
 
 .logo-title {

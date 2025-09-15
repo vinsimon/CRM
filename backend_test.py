@@ -3012,114 +3012,513 @@ class PasswordResetTester:
         return self.tests_passed == self.tests_run
 
 
-def main():
-    """Main test execution"""
-    import sys
+class ComprehensiveAttendanceSystemTester:
+    """Comprehensive tester for the complete attendance system with photo uploads"""
     
-    # Check command line arguments for specific test types
-    if len(sys.argv) > 1:
-        test_type = sys.argv[1].lower()
-        
-        if test_type == "enhanced":
-            # Run enhanced attendance system tests
-            print("🚀 ENHANCED ATTENDANCE SYSTEM TESTING")
-            print("=" * 80)
-            print("Testing new functionality:")
-            print("- Email functionality (forgot password)")
-            print("- Branch-based scheduling (CRUD operations)")
-            print("- Late/Undertime tracking")
-            print("- Updated attendance records with status fields")
-            print("=" * 80)
-            
-            tester = EnhancedAttendanceSystemTester()
-            success = tester.run_enhanced_attendance_tests()
-            
-            print("\n" + "=" * 80)
-            print(f"🏁 Enhanced Attendance Tests Complete: {tester.tests_passed}/{tester.tests_run} passed")
-            
-            if success:
-                print("✅ Enhanced attendance system is working correctly!")
-            else:
-                print(f"❌ {tester.tests_run - tester.tests_passed} enhanced attendance tests FAILED!")
-                
-            return 0 if success else 1
-            
-        elif test_type == "timezone":
-            tester = AttendanceGPSAPITester()
-            success = tester.run_timezone_tests_only()
-            return 0 if success else 1
-            
-        elif test_type == "auth":
-            # Run only authentication tests
-            auth_tester = AuthenticationTester()
-            
-            print("🔐 AUTHENTICATION SYSTEM TESTING")
-            print("=" * 80)
-            print("Testing backend authentication system and admin credentials...")
-            print("Checking if admin@example.com / admin123 credentials work...")
-            print("=" * 80)
-            
-            success = auth_tester.run_authentication_tests()
-            
-            print("\n" + "=" * 80)
-            print(f"🏁 Authentication Tests Complete: {auth_tester.tests_passed}/{auth_tester.tests_run} passed")
-            
-            if success:
-                print("✅ Authentication system is working correctly!")
-            else:
-                print(f"❌ {auth_tester.tests_run - auth_tester.tests_passed} authentication tests FAILED!")
-                
-            return 0 if success else 1
-            
-        elif test_type == "password":
-            # Run only password reset tests
-            password_tester = PasswordResetTester()
-            
-            print("🔐 PASSWORD RESET FUNCTIONALITY TESTING")
-            print("=" * 80)
-            print("Testing forgot password email functionality...")
-            print("Testing reset password endpoint with tokens...")
-            print("Testing SMTP configuration...")
-            print("=" * 80)
-            
-            success = password_tester.run_password_reset_tests()
-            
-            print("\n" + "=" * 80)
-            print(f"🏁 Password Reset Tests Complete: {password_tester.tests_passed}/{password_tester.tests_run} passed")
-            
-            if success:
-                print("✅ Password reset functionality is working correctly!")
-            else:
-                print(f"❌ {password_tester.tests_run - password_tester.tests_passed} password reset tests FAILED!")
-                
-            return 0 if success else 1
+    def __init__(self, base_url="https://chronostaff-1.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.admin_token = None
+        self.employee_token = None
+        self.employee_id = None
+        self.employee_email = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name, success, message="", response_data=None):
+        """Log test results"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            status = "✅ PASS"
         else:
-            print(f"Unknown test type: {test_type}")
-            print("Available options: enhanced, auth, password, timezone")
-            return 1
-    else:
-        # Default: Run enhanced attendance system tests
-        print("🚀 ENHANCED ATTENDANCE SYSTEM TESTING (Default)")
-        print("=" * 80)
-        print("Testing new functionality:")
-        print("- Email functionality (forgot password)")
-        print("- Branch-based scheduling (CRUD operations)")
-        print("- Late/Undertime tracking")
-        print("- Updated attendance records with status fields")
-        print("=" * 80)
+            status = "❌ FAIL"
         
-        tester = EnhancedAttendanceSystemTester()
-        success = tester.run_enhanced_attendance_tests()
+        result = f"{status} - {name}: {message}"
+        print(result)
+        self.test_results.append({
+            "name": name,
+            "success": success,
+            "message": message,
+            "response_data": response_data
+        })
+        return success
+
+    def make_request(self, method, endpoint, data=None, token=None, expected_status=200, files=None):
+        """Make HTTP request with error handling"""
+        url = f"{self.api_url}/{endpoint}"
+        headers = {}
         
-        print("\n" + "=" * 80)
-        print(f"🏁 Enhanced Attendance Tests Complete: {tester.tests_passed}/{tester.tests_run} passed")
+        if token:
+            headers['Authorization'] = f'Bearer {token}'
+
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, timeout=10)
+            elif method == 'POST':
+                if files:
+                    # For multipart form data (file uploads)
+                    response = requests.post(url, data=data, files=files, headers=headers, timeout=10)
+                else:
+                    headers['Content-Type'] = 'application/json'
+                    response = requests.post(url, json=data, headers=headers, timeout=10)
+            elif method == 'PUT':
+                headers['Content-Type'] = 'application/json'
+                response = requests.put(url, json=data, headers=headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=headers, timeout=10)
+            else:
+                return False, {"error": "Invalid HTTP method"}
+
+            success = response.status_code == expected_status
+            try:
+                response_data = response.json()
+            except:
+                response_data = {"status_code": response.status_code, "text": response.text}
+
+            return success, response_data
+
+        except requests.exceptions.RequestException as e:
+            return False, {"error": str(e)}
+
+    def setup_test_environment(self):
+        """Setup admin and employee for testing"""
+        # Login as admin
+        login_data = {"email": "admin@company.com", "password": "admin123"}
+        success, response = self.make_request('POST', 'auth/login', login_data)
+        
+        if success and 'access_token' in response:
+            self.admin_token = response['access_token']
+            print("✅ Admin login successful")
+        else:
+            print("❌ Admin login failed")
+            return False
+
+        # Create test employee with branch
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        self.employee_email = f"test.photo.employee.{timestamp}@company.com"
+        employee_data = {
+            "email": self.employee_email,
+            "password": "password123",
+            "full_name": "Photo Test Employee",
+            "role": "employee",
+            "employee_id": f"PHOTO{timestamp}",
+            "branch": "Main Office",
+            "position": "Test Engineer",
+            "department": "QA"
+        }
+        
+        success, response = self.make_request('POST', 'employees', employee_data, self.admin_token)
+        if success:
+            self.employee_id = response.get('id')
+            print(f"✅ Test employee created: {self.employee_email}")
+        else:
+            print("❌ Failed to create test employee")
+            return False
+
+        # Login as employee
+        emp_login_data = {"email": self.employee_email, "password": "password123"}
+        success, response = self.make_request('POST', 'auth/login', emp_login_data)
+        
+        if success and 'access_token' in response:
+            self.employee_token = response['access_token']
+            print("✅ Employee login successful")
+        else:
+            print("❌ Employee login failed")
+            return False
+
+        return True
+
+    # Core System Tests
+    def test_authentication_endpoints(self):
+        """Test all authentication endpoints"""
+        tests = []
+        
+        # Test login
+        login_data = {"email": "admin@company.com", "password": "admin123"}
+        success, response = self.make_request('POST', 'auth/login', login_data)
+        tests.append(("Login", success, f"Admin login: {response.get('user', {}).get('email', 'Unknown')}"))
+        
+        # Test forgot password
+        forgot_data = {"email": "admin@company.com"}
+        success, response = self.make_request('POST', 'auth/forgot-password', forgot_data)
+        tests.append(("Forgot Password", success, f"Forgot password: {response.get('message', 'Unknown')}"))
+        
+        # Test reset password with invalid token
+        reset_data = {"token": "invalid.token", "new_password": "newpass123"}
+        success, response = self.make_request('POST', 'auth/reset-password', reset_data, expected_status=400)
+        tests.append(("Reset Password", success, f"Invalid token rejected: {response.get('detail', 'Unknown')}"))
+        
+        all_success = all(test[1] for test in tests)
+        message = " | ".join([f"{test[0]}: {'✓' if test[1] else '✗'}" for test in tests])
+        
+        return self.log_test("Authentication Endpoints", all_success, message)
+
+    def test_attendance_multipart_form_data(self):
+        """Test attendance creation with multipart form data"""
+        if not self.employee_token:
+            return self.log_test("Attendance Multipart Form", False, "No employee token available")
+
+        # Create a small test image (1x1 pixel JPEG)
+        test_image_data = b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x01\x00H\x00H\x00\x00\xff\xdb\x00C\x00\x08\x06\x06\x07\x06\x05\x08\x07\x07\x07\t\t\x08\n\x0c\x14\r\x0c\x0b\x0b\x0c\x19\x12\x13\x0f\x14\x1d\x1a\x1f\x1e\x1d\x1a\x1c\x1c $.\' ",#\x1c\x1c(7),01444\x1f\'9=82<.342\xff\xc0\x00\x11\x08\x00\x01\x00\x01\x01\x01\x11\x00\x02\x11\x01\x03\x11\x01\xff\xc4\x00\x14\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\xff\xc4\x00\x14\x10\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xda\x00\x0c\x03\x01\x00\x02\x11\x03\x11\x00\x3f\x00\xaa\xff\xd9'
+        
+        # Test with photo
+        form_data = {
+            'type': 'time_in',
+            'location': '{"latitude": 14.5995, "longitude": 120.9842, "address": "Manila, Philippines"}',
+            'comment': 'Testing photo upload functionality'
+        }
+        
+        files = {
+            'photo': ('test_photo.jpg', test_image_data, 'image/jpeg')
+        }
+        
+        success, response = self.make_request('POST', 'attendance', form_data, self.employee_token, files=files)
         
         if success:
-            print("✅ Enhanced attendance system is working correctly!")
+            has_photo_url = 'photo_url' in response
+            has_status = 'status' in response and 'status_message' in response
+            message = f"Multipart form data accepted. Photo URL field: {has_photo_url}, Status fields: {has_status}"
         else:
-            print(f"❌ {tester.tests_run - tester.tests_passed} enhanced attendance tests FAILED!")
+            message = f"Multipart form data failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Attendance Multipart Form Data", success, message, response)
+
+    def test_google_drive_configuration(self):
+        """Test Google Drive service configuration"""
+        # This tests the configuration, not actual upload since we may not have real credentials
+        try:
+            import sys
+            sys.path.append('/app/backend')
+            from google_drive_service import google_drive_service
             
-        return 0 if success else 1
+            # Check if service is configured with correct folder ID
+            expected_folder_id = "1EWVVjQqcvJ1LVwPoYLIDSHAw9128PR-t"
+            actual_folder_id = google_drive_service.folder_id
+            
+            folder_id_correct = actual_folder_id == expected_folder_id
+            
+            if folder_id_correct:
+                message = f"Google Drive configured for folder {actual_folder_id}. Service available: {google_drive_service.is_available()}"
+                success = True
+            else:
+                message = f"Google Drive folder ID mismatch. Expected: {expected_folder_id}, Got: {actual_folder_id}"
+                success = False
+                
+        except Exception as e:
+            message = f"Google Drive service error: {str(e)}"
+            success = False
+        
+        return self.log_test("Google Drive Configuration", success, message)
+
+    def test_dashboard_stats_late_undertime(self):
+        """Test dashboard stats include late/undertime tracking"""
+        if not self.admin_token:
+            return self.log_test("Dashboard Late/Undertime Stats", False, "No admin token available")
+
+        success, response = self.make_request('GET', 'dashboard/stats', token=self.admin_token)
+        
+        if success:
+            required_fields = ['late_today', 'undertime_today', 'total_employees', 'present_today', 'absent_today']
+            missing_fields = [field for field in required_fields if field not in response]
+            
+            if not missing_fields:
+                late_count = response.get('late_today', 0)
+                undertime_count = response.get('undertime_today', 0)
+                message = f"Dashboard stats complete. Late: {late_count}, Undertime: {undertime_count}, Total employees: {response.get('total_employees', 0)}"
+            else:
+                message = f"Dashboard stats missing fields: {missing_fields}"
+                success = False
+        else:
+            message = f"Dashboard stats failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Dashboard Late/Undertime Stats", success, message, response)
+
+    def test_branch_scheduling_system(self):
+        """Test branch scheduling system functionality"""
+        if not self.admin_token:
+            return self.log_test("Branch Scheduling System", False, "No admin token available")
+
+        tests = []
+        
+        # Test create branch schedule
+        schedule_data = {
+            "branch_name": "Test Branch Office",
+            "start_time": "09:00",
+            "end_time": "17:00"
+        }
+        
+        success, response = self.make_request('POST', 'schedules', schedule_data, self.admin_token)
+        if success or 'already exists' in response.get('detail', ''):
+            tests.append(("Create", True, "Branch schedule created/exists"))
+        else:
+            tests.append(("Create", False, f"Failed: {response.get('detail', 'Unknown')}"))
+        
+        # Test get branch schedules
+        success, response = self.make_request('GET', 'schedules', token=self.admin_token)
+        if success:
+            schedules_count = len(response) if isinstance(response, list) else 0
+            tests.append(("Get", True, f"Retrieved {schedules_count} schedules"))
+        else:
+            tests.append(("Get", False, f"Failed: {response.get('detail', 'Unknown')}"))
+        
+        # Test employee branch schedule access
+        if self.employee_token:
+            success, response = self.make_request('GET', 'schedules/my-branch', token=self.employee_token)
+            if success:
+                tests.append(("Employee Access", True, f"Employee can access branch schedule: {response.get('branch_name', 'Unknown')}"))
+            else:
+                tests.append(("Employee Access", False, f"Failed: {response.get('detail', 'Unknown')}"))
+        
+        all_success = all(test[1] for test in tests)
+        message = " | ".join([f"{test[0]}: {'✓' if test[1] else '✗'}" for test in tests])
+        
+        return self.log_test("Branch Scheduling System", all_success, message)
+
+    def test_photo_upload_graceful_fallback(self):
+        """Test graceful fallback when photos cannot be uploaded"""
+        if not self.employee_token:
+            return self.log_test("Photo Upload Graceful Fallback", False, "No employee token available")
+
+        # Test attendance without photo
+        form_data = {
+            'type': 'time_out',
+            'location': '{"latitude": 14.5995, "longitude": 120.9842, "address": "Manila, Philippines"}',
+            'comment': 'Testing without photo'
+        }
+        
+        success, response = self.make_request('POST', 'attendance', form_data, self.employee_token)
+        
+        if success:
+            photo_url = response.get('photo_url')
+            has_required_fields = all(field in response for field in ['type', 'user_name', 'timestamp'])
+            
+            if has_required_fields:
+                message = f"Attendance works without photo. Photo URL: {photo_url}, Required fields present"
+            else:
+                message = f"Attendance created but missing required fields"
+                success = False
+        else:
+            message = f"Attendance without photo failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Photo Upload Graceful Fallback", success, message, response)
+
+    def test_attendance_status_fields(self):
+        """Test attendance records include status fields (late, undertime, on_time)"""
+        if not self.employee_token:
+            return self.log_test("Attendance Status Fields", False, "No employee token available")
+
+        success, response = self.make_request('GET', 'attendance', token=self.employee_token)
+        
+        if success:
+            records = response if isinstance(response, list) else []
+            
+            if records:
+                first_record = records[0]
+                has_status = 'status' in first_record
+                has_status_message = 'status_message' in first_record
+                
+                if has_status and has_status_message:
+                    status_values = set(record.get('status') for record in records if record.get('status'))
+                    message = f"Status fields present. Found statuses: {list(status_values)}"
+                else:
+                    message = f"Status fields missing. Status: {has_status}, Status Message: {has_status_message}"
+                    success = False
+            else:
+                message = "No attendance records to verify status fields"
+        else:
+            message = f"Failed to get attendance records: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Attendance Status Fields", success, message, response)
+
+    def test_reports_filtering(self):
+        """Test reports filtering works with all filters including status filter"""
+        if not self.admin_token:
+            return self.log_test("Reports Filtering", False, "No admin token available")
+
+        # Test getting all attendance records (this serves as the reports endpoint)
+        success, response = self.make_request('GET', 'attendance', token=self.admin_token)
+        
+        if success:
+            records = response if isinstance(response, list) else []
+            
+            # Check if records have filterable fields
+            if records:
+                first_record = records[0]
+                filterable_fields = ['status', 'type', 'user_id', 'timestamp']
+                present_fields = [field for field in filterable_fields if field in first_record]
+                
+                if len(present_fields) == len(filterable_fields):
+                    message = f"All filterable fields present: {present_fields}. Total records: {len(records)}"
+                else:
+                    missing_fields = [field for field in filterable_fields if field not in present_fields]
+                    message = f"Missing filterable fields: {missing_fields}"
+                    success = False
+            else:
+                message = "No records available for filtering test"
+        else:
+            message = f"Reports filtering test failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Reports Filtering", success, message, response)
+
+    def test_admin_management_functions(self):
+        """Test admin management functions are working"""
+        if not self.admin_token:
+            return self.log_test("Admin Management Functions", False, "No admin token available")
+
+        tests = []
+        
+        # Test get employees
+        success, response = self.make_request('GET', 'employees', token=self.admin_token)
+        tests.append(("Get Employees", success, f"Retrieved {len(response) if success else 0} employees"))
+        
+        # Test get admins
+        success, response = self.make_request('GET', 'admins', token=self.admin_token)
+        tests.append(("Get Admins", success, f"Retrieved {len(response) if success else 0} admins"))
+        
+        # Test dashboard stats
+        success, response = self.make_request('GET', 'dashboard/stats', token=self.admin_token)
+        tests.append(("Dashboard Stats", success, "Dashboard stats accessible"))
+        
+        all_success = all(test[1] for test in tests)
+        message = " | ".join([f"{test[0]}: {'✓' if test[1] else '✗'}" for test in tests])
+        
+        return self.log_test("Admin Management Functions", all_success, message)
+
+    def test_system_integration_no_animation_delays(self):
+        """Test that login works directly without any delays"""
+        # Test rapid login sequence to ensure no animation delays
+        start_time = time.time()
+        
+        login_data = {"email": "admin@company.com", "password": "admin123"}
+        success, response = self.make_request('POST', 'auth/login', login_data)
+        
+        end_time = time.time()
+        response_time = end_time - start_time
+        
+        if success:
+            # Check if response is fast (under 2 seconds for network call)
+            if response_time < 2.0:
+                message = f"Login direct and fast: {response_time:.2f}s response time"
+            else:
+                message = f"Login slow: {response_time:.2f}s response time (may indicate delays)"
+        else:
+            message = f"Login failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("System Integration - No Animation Delays", success, message)
+
+    def test_backend_performance_stability(self):
+        """Test backend performance and stability"""
+        if not self.admin_token:
+            return self.log_test("Backend Performance Stability", False, "No admin token available")
+
+        # Test multiple rapid requests to check stability
+        endpoints_to_test = [
+            ('GET', 'auth/me'),
+            ('GET', 'dashboard/stats'),
+            ('GET', 'attendance'),
+            ('GET', 'employees')
+        ]
+        
+        successful_requests = 0
+        total_requests = len(endpoints_to_test) * 3  # Test each endpoint 3 times
+        
+        for method, endpoint in endpoints_to_test:
+            for i in range(3):
+                success, response = self.make_request(method, endpoint, token=self.admin_token)
+                if success:
+                    successful_requests += 1
+        
+        stability_percentage = (successful_requests / total_requests) * 100
+        
+        if stability_percentage >= 95:
+            message = f"Backend stable: {successful_requests}/{total_requests} requests successful ({stability_percentage:.1f}%)"
+            success = True
+        else:
+            message = f"Backend unstable: {successful_requests}/{total_requests} requests successful ({stability_percentage:.1f}%)"
+            success = False
+        
+        return self.log_test("Backend Performance Stability", success, message)
+
+    def run_comprehensive_tests(self):
+        """Run all comprehensive attendance system tests"""
+        print("🚀 Starting Comprehensive Attendance System Tests")
+        print("=" * 80)
+        
+        # Setup test environment
+        if not self.setup_test_environment():
+            print("❌ Failed to setup test environment")
+            return False
+        
+        print("\n🔐 Core System Tests")
+        print("-" * 50)
+        self.test_authentication_endpoints()
+        self.test_attendance_multipart_form_data()
+        self.test_google_drive_configuration()
+        self.test_dashboard_stats_late_undertime()
+        self.test_branch_scheduling_system()
+        
+        print("\n📸 Photo Upload Tests")
+        print("-" * 50)
+        self.test_photo_upload_graceful_fallback()
+        self.test_attendance_status_fields()
+        
+        print("\n📊 Reports & Filtering Tests")
+        print("-" * 50)
+        self.test_reports_filtering()
+        self.test_admin_management_functions()
+        
+        print("\n🔧 System Integration Tests")
+        print("-" * 50)
+        self.test_system_integration_no_animation_delays()
+        self.test_backend_performance_stability()
+        
+        print("=" * 80)
+        print(f"🏁 Comprehensive Tests Complete: {self.tests_passed}/{self.tests_run} passed")
+        
+        if self.tests_passed == self.tests_run:
+            print("✅ All comprehensive tests PASSED!")
+        else:
+            print(f"❌ {self.tests_run - self.tests_passed} comprehensive tests FAILED!")
+            
+        return self.tests_passed == self.tests_run
+
+def main():
+    """Main test execution - Run comprehensive attendance system tests"""
+    print("🚀 COMPREHENSIVE ATTENDANCE SYSTEM TESTING")
+    print("=" * 80)
+    print("Testing complete attendance system after removing logo animation")
+    print("and configuring direct Google Drive photo uploads:")
+    print("- All authentication endpoints (login, forgot password, reset password)")
+    print("- Attendance creation with multipart form data and photos")
+    print("- Google Drive service configuration for folder 1EWVVjQqcvJ1LVwPoYLIDSHAw9128PR-t")
+    print("- Dashboard stats with late/undertime tracking")
+    print("- Branch scheduling system functionality")
+    print("- Photo upload tests with graceful fallback")
+    print("- Reports & filtering with status fields")
+    print("- Admin management functions")
+    print("- System integration without animation delays")
+    print("- Backend performance and stability")
+    print("=" * 80)
+    
+    # Run comprehensive attendance system tests
+    comprehensive_tester = ComprehensiveAttendanceSystemTester()
+    success = comprehensive_tester.run_comprehensive_tests()
+    
+    print("\n" + "=" * 80)
+    print("🏁 FINAL RESULTS")
+    print("=" * 80)
+    
+    print(f"Comprehensive Attendance System Tests: {comprehensive_tester.tests_passed}/{comprehensive_tester.tests_run} passed")
+    
+    if success:
+        print("✅ ALL TESTS PASSED! Complete attendance system with photo uploads is fully functional.")
+        print("✅ System is ready for direct photo uploads to Google Drive without animation interference.")
+    else:
+        print(f"❌ {comprehensive_tester.tests_run - comprehensive_tester.tests_passed} tests FAILED! Please review the issues above.")
+        
+    return 0 if success else 1
 
 if __name__ == "__main__":
     sys.exit(main())

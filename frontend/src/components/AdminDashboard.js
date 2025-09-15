@@ -1501,7 +1501,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
               className="h-8 w-auto object-contain"
             />
             <div>
-              <h1 className="text-lg font-semibold text-gray-900">HRIS</h1>
+              <h1 className="text-lg font-semibold text-gray-900">iSource Suites</h1>
               <p className="text-xs text-gray-500">Human Resource System</p>
             </div>
           </div>

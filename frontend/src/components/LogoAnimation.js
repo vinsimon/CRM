@@ -109,7 +109,7 @@ const LogoAnimation = ({ onAnimationComplete }) => {
         <div className="progress-bar">
           <div className="progress-fill"></div>
         </div>
-        <p className="loading-text">Loading iSource Suites...</p>
+        <p className="loading-text">Loading ChronoStaff...</p>
       </div>
     </div>
   );

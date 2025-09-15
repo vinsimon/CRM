@@ -50,6 +50,9 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const [activeMenuItem, setActiveMenuItem] = useState('dashboard');
   const [isHRISOpen, setIsHRISOpen] = useState(false);
   
+  // Payroll Side Menu State
+  const [isPayrollOpen, setIsPayrollOpen] = useState(false);
+  
   const [stats, setStats] = useState({});
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);

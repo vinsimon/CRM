@@ -356,7 +356,11 @@ metadata:
   run_ui: false
 
 test_plan:
-  current_focus: []
+  current_focus:
+    - "Test local photo storage functionality - Photo upload and storage"
+    - "Test local photo storage functionality - Directory structure and organization"
+    - "Test local photo storage functionality - Static file serving and URL access"
+    - "Test local photo storage functionality - Integration and fallback handling"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"

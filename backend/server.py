@@ -11,6 +11,7 @@ from typing import List, Optional
 import uuid
 from datetime import datetime, timezone, timedelta
 import jwt
+from jwt import JWTError
 from passlib.context import CryptContext
 # Location handling will be done on frontend
 

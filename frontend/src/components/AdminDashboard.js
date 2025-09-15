@@ -1397,6 +1397,662 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     </div>
   );
 
+  // Payroll Content Renderers
+  const renderPayrollDashboard = () => (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-gray-900">Payroll Dashboard</h2>
+        <p className="text-gray-600">Overview of payroll system and employee management</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card className="glass shadow-lg border-0">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-gray-600">Total Payroll Employees</CardTitle>
+            <Users className="h-4 w-4 text-blue-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-gray-900">{payrollEmployees.length}</div>
+          </CardContent>
+        </Card>
+
+        <Card className="glass shadow-lg border-0">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-gray-600">Active Employees</CardTitle>
+            <UserCheck className="h-4 w-4 text-green-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-gray-900">
+              {payrollEmployees.filter(emp => emp.status === 'active').length}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="glass shadow-lg border-0">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-gray-600">Minimum Wage Employees</CardTitle>
+            <FileText className="h-4 w-4 text-orange-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-gray-900">
+              {payrollEmployees.filter(emp => emp.is_minimum_wage).length}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="glass shadow-lg border-0">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-gray-600">Above Minimum Wage</CardTitle>
+            <FileText className="h-4 w-4 text-purple-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-gray-900">
+              {payrollEmployees.filter(emp => !emp.is_minimum_wage).length}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="glass shadow-lg border-0">
+        <CardHeader>
+          <CardTitle>Recent Payroll Activities</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8">
+            <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 mb-2">Payroll System Ready</h3>
+            <p className="text-gray-500">Start by adding employees to the payroll system.</p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  const renderNewEmployee = () => (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-gray-900">New Employee Registration</h2>
+        <p className="text-gray-600">Search and register employees from HRIS database for payroll</p>
+      </div>
+
+      {/* Employee Search */}
+      <Card className="glass shadow-lg border-0">
+        <CardHeader>
+          <CardTitle>Search Employee</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label>Employee Name or ID</Label>
+            <Input
+              placeholder="Enter employee name, ID, or email..."
+              value={searchEmployeeQuery}
+              onChange={(e) => setSearchEmployeeQuery(e.target.value)}
+            />
+          </div>
+          
+          {searchEmployeeQuery && (
+            <div className="space-y-2">
+              <Label>Search Results</Label>
+              <div className="max-h-40 overflow-y-auto border rounded-lg">
+                {employees
+                  .filter(emp => 
+                    emp.full_name.toLowerCase().includes(searchEmployeeQuery.toLowerCase()) ||
+                    emp.employee_id.toLowerCase().includes(searchEmployeeQuery.toLowerCase()) ||
+                    emp.email.toLowerCase().includes(searchEmployeeQuery.toLowerCase())
+                  )
+                  .map(employee => (
+                    <div
+                      key={employee.id}
+                      onClick={() => setSelectedHRISEmployee(employee)}
+                      className={`p-3 cursor-pointer hover:bg-gray-50 border-b ${
+                        selectedHRISEmployee?.id === employee.id ? 'bg-indigo-50' : ''
+                      }`}
+                    >
+                      <div className="font-medium">{employee.full_name}</div>
+                      <div className="text-sm text-gray-500">
+                        ID: {employee.employee_id} | {employee.email} | {employee.branch}
+                      </div>
+                    </div>
+                  ))
+                }
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Payroll Registration Form */}
+      {selectedHRISEmployee && (
+        <Card className="glass shadow-lg border-0">
+          <CardHeader>
+            <CardTitle>Register Employee for Payroll</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {/* Employee Info Display */}
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <h4 className="font-medium mb-2">Selected Employee</h4>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div><strong>Name:</strong> {selectedHRISEmployee.full_name}</div>
+                <div><strong>ID:</strong> {selectedHRISEmployee.employee_id}</div>
+                <div><strong>Email:</strong> {selectedHRISEmployee.email}</div>
+                <div><strong>Branch:</strong> {selectedHRISEmployee.branch}</div>
+              </div>
+            </div>
+
+            {/* Salary Package */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Salary Package</Label>
+                <Input
+                  type="number"
+                  placeholder="Enter salary amount"
+                  value={payrollData.salary}
+                  onChange={(e) => setPayrollData({...payrollData, salary: e.target.value})}
+                />
+              </div>
+              <div className="flex items-center space-x-2 pt-6">
+                <input
+                  type="checkbox"
+                  id="minimum-wage"
+                  checked={payrollData.is_minimum_wage}
+                  onChange={(e) => setPayrollData({...payrollData, is_minimum_wage: e.target.checked})}
+                />
+                <Label htmlFor="minimum-wage">Minimum Wage</Label>
+              </div>
+            </div>
+
+            {/* Leave Credits */}
+            <div>
+              <Label>Leave Credits</Label>
+              <Input
+                type="number"
+                placeholder="Enter leave credits"
+                value={payrollData.leave_credits}
+                onChange={(e) => setPayrollData({...payrollData, leave_credits: e.target.value})}
+              />
+            </div>
+
+            {/* Allowances */}
+            <div>
+              <Label className="text-base font-medium">Allowances</Label>
+              <div className="grid grid-cols-2 gap-4 mt-2">
+                <div>
+                  <Label>MF</Label>
+                  <Input
+                    type="number"
+                    placeholder="MF allowance"
+                    value={payrollData.allowances.mf}
+                    onChange={(e) => setPayrollData({
+                      ...payrollData, 
+                      allowances: {...payrollData.allowances, mf: e.target.value}
+                    })}
+                  />
+                </div>
+                <div>
+                  <Label>Gas Allowance</Label>
+                  <Input
+                    type="number"
+                    placeholder="Gas allowance"
+                    value={payrollData.allowances.gas_allowance}
+                    onChange={(e) => setPayrollData({
+                      ...payrollData, 
+                      allowances: {...payrollData.allowances, gas_allowance: e.target.value}
+                    })}
+                  />
+                </div>
+                <div>
+                  <Label>Load Allowance</Label>
+                  <Input
+                    type="number"
+                    placeholder="Load allowance"
+                    value={payrollData.allowances.load_allowance}
+                    onChange={(e) => setPayrollData({
+                      ...payrollData, 
+                      allowances: {...payrollData.allowances, load_allowance: e.target.value}
+                    })}
+                  />
+                </div>
+                <div>
+                  <Label>Housing Allowance</Label>
+                  <Input
+                    type="number"
+                    placeholder="Housing allowance"
+                    value={payrollData.allowances.housing_allowance}
+                    onChange={(e) => setPayrollData({
+                      ...payrollData, 
+                      allowances: {...payrollData.allowances, housing_allowance: e.target.value}
+                    })}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Deductions */}
+            <div>
+              <Label className="text-base font-medium">Deductions</Label>
+              <div className="flex space-x-6 mt-2">
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="checkbox"
+                    id="sss"
+                    checked={payrollData.deductions.sss}
+                    onChange={(e) => setPayrollData({
+                      ...payrollData, 
+                      deductions: {...payrollData.deductions, sss: e.target.checked}
+                    })}
+                  />
+                  <Label htmlFor="sss">SSS</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="checkbox"
+                    id="phic"
+                    checked={payrollData.deductions.phic}
+                    onChange={(e) => setPayrollData({
+                      ...payrollData, 
+                      deductions: {...payrollData.deductions, phic: e.target.checked}
+                    })}
+                  />
+                  <Label htmlFor="phic">PHIC</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="checkbox"
+                    id="hdmf"
+                    checked={payrollData.deductions.hdmf}
+                    onChange={(e) => setPayrollData({
+                      ...payrollData, 
+                      deductions: {...payrollData.deductions, hdmf: e.target.checked}
+                    })}
+                  />
+                  <Label htmlFor="hdmf">HDMF</Label>
+                </div>
+              </div>
+            </div>
+
+            {/* Submit Button */}
+            <div className="flex justify-end space-x-2 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSelectedHRISEmployee(null);
+                  setSearchEmployeeQuery('');
+                  setPayrollData({
+                    employee_id: '',
+                    salary: '',
+                    is_minimum_wage: false,
+                    leave_credits: '',
+                    allowances: { mf: '', gas_allowance: '', load_allowance: '', housing_allowance: '' },
+                    deductions: { sss: false, phic: false, hdmf: false }
+                  });
+                }}
+              >
+                Cancel
+              </Button>
+              <Button className="bg-indigo-600 hover:bg-indigo-700">
+                Register Employee
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+
+  const renderEmployeeManagement = () => (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">Employee Management</h2>
+          <p className="text-gray-600">Manage payroll employees and their details</p>
+        </div>
+      </div>
+
+      <Card className="glass shadow-lg border-0">
+        <CardContent>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-gray-200">
+                  <th className="text-left p-4 font-medium text-gray-900">Employee</th>
+                  <th className="text-left p-4 font-medium text-gray-900">ID</th>
+                  <th className="text-left p-4 font-medium text-gray-900">Branch</th>
+                  <th className="text-left p-4 font-medium text-gray-900">Salary</th>
+                  <th className="text-left p-4 font-medium text-gray-900">Wage Type</th>
+                  <th className="text-left p-4 font-medium text-gray-900">Status</th>
+                  <th className="text-left p-4 font-medium text-gray-900">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {payrollEmployees.length > 0 ? (
+                  payrollEmployees.map((employee, index) => (
+                    <tr key={employee.id} className={`${index % 2 === 0 ? 'bg-white bg-opacity-30' : 'bg-gray-50 bg-opacity-30'} hover:bg-indigo-50 hover:bg-opacity-50 transition-colors`}>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="font-medium text-gray-900">{employee.full_name}</div>
+                        <div className="text-sm text-gray-600">{employee.email}</div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-gray-600">
+                        {employee.employee_id}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-gray-600">
+                        {employee.branch}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-gray-600">
+                        ₱{parseFloat(employee.salary || 0).toLocaleString()}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                          employee.is_minimum_wage 
+                            ? 'bg-orange-100 text-orange-800' 
+                            : 'bg-green-100 text-green-800'
+                        }`}>
+                          {employee.is_minimum_wage ? 'Minimum' : 'Above Minimum'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                          Active
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                        <Button size="sm" variant="ghost">
+                          <Edit className="h-3 w-3" />
+                        </Button>
+                        <Button size="sm" variant="ghost" className="text-red-600 hover:text-red-800">
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="7" className="px-6 py-8 text-center">
+                      <div className="flex flex-col items-center">
+                        <Users className="h-12 w-12 text-gray-400 mb-4" />
+                        <h3 className="text-lg font-medium text-gray-900 mb-2">No payroll employees yet</h3>
+                        <p className="text-gray-500">Start by registering employees through the New Employee tab.</p>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  const renderPayrollAttendance = () => (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-gray-900">Attendance Report</h2>
+        <p className="text-gray-600">View attendance data with late and undertime tracking</p>
+      </div>
+
+      {/* Filters */}
+      <Card className="glass shadow-lg border-0">
+        <CardHeader>
+          <CardTitle>Filters</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <Label>Employee Name</Label>
+              <Input
+                placeholder="Enter employee name"
+                value={payrollAttendanceFilters.name}
+                onChange={(e) => setPayrollAttendanceFilters({
+                  ...payrollAttendanceFilters, 
+                  name: e.target.value
+                })}
+              />
+            </div>
+            <div>
+              <Label>Start Date</Label>
+              <Input
+                type="date"
+                value={payrollAttendanceFilters.start_date}
+                onChange={(e) => setPayrollAttendanceFilters({
+                  ...payrollAttendanceFilters, 
+                  start_date: e.target.value
+                })}
+              />
+            </div>
+            <div>
+              <Label>End Date</Label>
+              <Input
+                type="date"
+                value={payrollAttendanceFilters.end_date}
+                onChange={(e) => setPayrollAttendanceFilters({
+                  ...payrollAttendanceFilters, 
+                  end_date: e.target.value
+                })}
+              />
+            </div>
+            <div>
+              <Label>Branch</Label>
+              <Select
+                value={payrollAttendanceFilters.branch}
+                onValueChange={(value) => setPayrollAttendanceFilters({
+                  ...payrollAttendanceFilters, 
+                  branch: value
+                })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select branch" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Branches</SelectItem>
+                  {getUniqueBranches().map(branch => (
+                    <SelectItem key={branch} value={branch}>{branch}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="flex space-x-2 mt-4">
+            <Button className="bg-indigo-600 hover:bg-indigo-700">
+              Apply Filters
+            </Button>
+            <Button variant="outline">
+              <Printer className="h-4 w-4 mr-2" />
+              Print
+            </Button>
+            <Button variant="outline">
+              <Download className="h-4 w-4 mr-2" />
+              Download PDF
+            </Button>
+            <Button variant="outline">
+              <FileDown className="h-4 w-4 mr-2" />
+              Export CSV
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Results */}
+      <Card className="glass shadow-lg border-0">
+        <CardContent>
+          {!payrollAttendanceFilters.name && !payrollAttendanceFilters.start_date ? (
+            <div className="text-center py-12">
+              <CalendarCheck className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No filters applied</h3>
+              <p className="text-gray-500">Please apply filters to view attendance data</p>
+            </div>
+          ) : (
+            <div className="text-center py-8">
+              <p className="text-gray-500">Attendance data will be displayed here based on applied filters</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  const renderPayslip = () => (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-gray-900">Payslip Management</h2>
+        <p className="text-gray-600">Manage employee payslips with income and deduction tracking</p>
+      </div>
+
+      {/* Segment Selection */}
+      <Card className="glass shadow-lg border-0">
+        <CardHeader>
+          <CardTitle>Payslip Segments</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex space-x-4">
+            <Button
+              variant={payslipFilters.segment === 'mf' ? 'default' : 'outline'}
+              onClick={() => setPayslipFilters({...payslipFilters, segment: 'mf'})}
+            >
+              MF Segment
+            </Button>
+            <Button
+              variant={payslipFilters.segment === 'payroll' ? 'default' : 'outline'}
+              onClick={() => setPayslipFilters({...payslipFilters, segment: 'payroll'})}
+            >
+              Payroll Segment
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Employee Search */}
+      <Card className="glass shadow-lg border-0">
+        <CardHeader>
+          <CardTitle>Search Employee</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label>Employee Name or ID</Label>
+            <Input
+              placeholder="Search by name or employee ID..."
+              value={payslipFilters.employee_query}
+              onChange={(e) => setPayslipFilters({
+                ...payslipFilters, 
+                employee_query: e.target.value
+              })}
+            />
+          </div>
+          
+          {payslipFilters.employee_query && (
+            <div className="space-y-2">
+              <Label>Search Results</Label>
+              <div className="max-h-40 overflow-y-auto border rounded-lg">
+                {payrollEmployees
+                  .filter(emp => 
+                    emp.full_name.toLowerCase().includes(payslipFilters.employee_query.toLowerCase()) ||
+                    emp.employee_id.toLowerCase().includes(payslipFilters.employee_query.toLowerCase())
+                  )
+                  .map(employee => (
+                    <div
+                      key={employee.id}
+                      onClick={() => setSelectedPayslipEmployee(employee)}
+                      className={`p-3 cursor-pointer hover:bg-gray-50 border-b ${
+                        selectedPayslipEmployee?.id === employee.id ? 'bg-indigo-50' : ''
+                      }`}
+                    >
+                      <div className="font-medium">{employee.full_name}</div>
+                      <div className="text-sm text-gray-500">
+                        ID: {employee.employee_id} | Salary: ₱{parseFloat(employee.salary || 0).toLocaleString()}
+                      </div>
+                    </div>
+                  ))
+                }
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Payslip Details */}
+      {selectedPayslipEmployee && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Income Section */}
+          <Card className="glass shadow-lg border-0">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>Income ({payslipFilters.segment.toUpperCase()})</CardTitle>
+              <Button size="sm" className="bg-green-600 hover:bg-green-700">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Income
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                  <span>Basic Salary</span>
+                  <span className="font-medium">₱{parseFloat(selectedPayslipEmployee.salary || 0).toLocaleString()}</span>
+                </div>
+                {payslipIncomes.map((income, index) => (
+                  <div key={index} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span>{income.description}</span>
+                    <span className="font-medium">₱{parseFloat(income.amount).toLocaleString()}</span>
+                  </div>
+                ))}
+                {payslipIncomes.length === 0 && (
+                  <div className="text-center py-4 text-gray-500">
+                    No additional income items
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Deduction Section */}
+          <Card className="glass shadow-lg border-0">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>Deductions ({payslipFilters.segment.toUpperCase()})</CardTitle>
+              <Button size="sm" className="bg-red-600 hover:bg-red-700">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Deduction
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {/* Mandatory Deductions */}
+                {selectedPayslipEmployee.deductions?.sss && (
+                  <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span>SSS</span>
+                    <span className="font-medium">₱0.00</span>
+                  </div>
+                )}
+                {selectedPayslipEmployee.deductions?.phic && (
+                  <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span>PHIC</span>
+                    <span className="font-medium">₱0.00</span>
+                  </div>
+                )}
+                {selectedPayslipEmployee.deductions?.hdmf && (
+                  <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span>HDMF</span>
+                    <span className="font-medium">₱0.00</span>
+                  </div>
+                )}
+                {payslipDeductions.map((deduction, index) => (
+                  <div key={index} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span>{deduction.description}</span>
+                    <span className="font-medium">₱{parseFloat(deduction.amount).toLocaleString()}</span>
+                  </div>
+                ))}
+                {payslipDeductions.length === 0 && 
+                 !selectedPayslipEmployee.deductions?.sss && 
+                 !selectedPayslipEmployee.deductions?.phic && 
+                 !selectedPayslipEmployee.deductions?.hdmf && (
+                  <div className="text-center py-4 text-gray-500">
+                    No deduction items
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+
   // Employees Content
   const renderEmployees = () => (
     <div className="space-y-6">

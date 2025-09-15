@@ -301,6 +301,54 @@ frontend:
         agent: "testing"
         comment: "COMPREHENSIVE BACKEND STABILITY TESTING COMPLETED: ✅ Performance testing shows 100% success rate (8/8 requests successful) across all endpoints. ✅ Authentication endpoints (login, forgot password, reset password) working perfectly. ✅ Admin management functions (employees, admins, dashboard stats) fully operational. ✅ Branch scheduling system with 2 schedules working correctly. ✅ System integration tests show fast response times (0.30s login) with no animation delays. ✅ All existing functionality preserved after camera implementation. Backend is stable, performant, and ready for production with complete camera functionality."
 
+  - task: "Test local photo storage functionality - Photo upload and storage"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Local photo storage system implemented to replace Google Drive integration. Need to test attendance creation with photo upload using local storage system, verify photos are saved to /app/uploads/photos/ directory structure, and confirm photo URLs are generated correctly."
+
+  - task: "Test local photo storage functionality - Directory structure and organization"
+    implemented: true
+    working: "NA"
+    file: "local_photo_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Need to verify photos are organized by date (YYYY/MM/DD folder structure), test photo statistics and directory creation, and confirm local_photo_service is working correctly."
+
+  - task: "Test local photo storage functionality - Static file serving and URL access"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Need to test that photos can be accessed via the static file serving endpoint /uploads/photos/, verify photo URLs are accessible and return valid images, and confirm backend serves photos correctly via /uploads/ endpoint."
+
+  - task: "Test local photo storage functionality - Integration and fallback handling"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Need to test multipart form data submission with photo files, verify graceful fallback when photo upload fails, test that all existing functionality still works with local storage, and verify attendance records include correct photo_url field pointing to local storage."
+
 metadata:
   created_by: "main_agent"
   version: "1.2"

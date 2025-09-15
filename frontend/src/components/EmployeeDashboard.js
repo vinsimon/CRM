@@ -3,8 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
-import { Clock, MapPin, LogOut, User, Calendar, CheckCircle, XCircle, MessageSquare, Send } from 'lucide-react';
+import { Clock, MapPin, LogOut, User, Calendar, CheckCircle, XCircle, MessageSquare, Send, Camera } from 'lucide-react';
 import { toast } from 'sonner';
+import CameraCapture from './CameraCapture';
 
 const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
   const [currentTime, setCurrentTime] = useState(new Date());

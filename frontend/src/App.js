@@ -105,16 +105,6 @@ function App() {
             } 
           />
           <Route 
-            path="/reset-password" 
-            element={
-              user ? (
-                <Navigate to={user.role === 'admin' ? '/admin' : '/employee'} />
-              ) : (
-                <ResetPassword axiosInstance={axiosInstance} />
-              )
-            } 
-          />
-          <Route 
             path="/employee" 
             element={
               <ProtectedRoute requiredRole="employee">

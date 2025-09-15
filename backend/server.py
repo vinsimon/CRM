@@ -324,7 +324,7 @@ async def get_employees(admin_user: User = Depends(get_admin_user)):
 
 @api_router.get("/admins", response_model=List[UserResponse])
 async def get_admins(admin_user: User = Depends(get_admin_user)):
-    admins = await db.users.find({"role": "admin"}).to_list(1000)
+    admins = await db.users.find({"role": "admin"}).to_list(None)
     return [UserResponse(**admin) for admin in admins]
 
 @api_router.put("/employees/{employee_id}", response_model=UserResponse)

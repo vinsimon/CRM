@@ -251,19 +251,19 @@ class LocalPhotoStorageTester:
         if not self.employee_token:
             return self.log_test("Attendance without Photo Fallback", False, "No employee token available")
 
-        # Create attendance without photo using JSON data
-        json_data = {
+        # Create attendance without photo using form data (no files parameter)
+        form_data = {
             'type': 'time_out',
-            'location': {
+            'location': json.dumps({
                 "latitude": 14.5995,
                 "longitude": 120.9842,
                 "address": "Manila, Philippines"
-            },
+            }),
             'comment': 'Testing fallback without photo'
         }
         
         success, response = self.make_request(
-            'POST', 'attendance', data=json_data, token=self.employee_token
+            'POST', 'attendance', data=form_data, token=self.employee_token
         )
         
         if success:

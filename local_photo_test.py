@@ -53,7 +53,7 @@ class LocalPhotoStorageTester:
             if method == 'GET':
                 response = requests.get(url, headers=headers, timeout=10)
             elif method == 'POST':
-                if files:
+                if files is not None:
                     # For multipart form data
                     response = requests.post(url, data=data, files=files, headers={k: v for k, v in headers.items() if k != 'Content-Type'}, timeout=10)
                 else:

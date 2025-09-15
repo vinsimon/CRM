@@ -482,6 +482,116 @@ async def delete_employee(employee_id: str, admin_user: User = Depends(get_admin
         )
     return {"message": "Employee deleted successfully"}
 
+# Helper functions for Late/Undertime calculation
+async def calculate_attendance_status(user_id: str, attendance_type: str, attendance_time: datetime):
+    """
+    Calculate if attendance is Late or Undertime based on branch schedule
+    Returns: dict with status info
+    """
+    # Get user's branch
+    user_doc = await db.users.find_one({"id": user_id})
+    if not user_doc or not user_doc.get("branch"):
+        return {"status": "no_schedule", "message": "No branch assigned"}
+    
+    # Get branch schedule
+    branch_schedule = await db.branch_schedules.find_one({
+        "branch_name": user_doc["branch"], 
+        "is_active": True
+    })
+    
+    if not branch_schedule:
+        return {"status": "no_schedule", "message": "No schedule for branch"}
+    
+    from datetime import datetime, time
+    
+    # Parse schedule times
+    start_time_str = branch_schedule["start_time"]  # e.g., "09:00"
+    end_time_str = branch_schedule["end_time"]      # e.g., "17:00"
+    
+    start_hour, start_minute = map(int, start_time_str.split(":"))
+    end_hour, end_minute = map(int, end_time_str.split(":"))
+    
+    # Create time objects for comparison
+    schedule_start = time(start_hour, start_minute)
+    schedule_end = time(end_hour, end_minute)
+    
+    # Get attendance time (convert to Taipei timezone if needed)
+    if isinstance(attendance_time, str):
+        attendance_time = datetime.fromisoformat(attendance_time.replace('Z', '+00:00'))
+    
+    # Convert to Taipei time if it's UTC
+    if attendance_time.tzinfo is None:
+        attendance_time = attendance_time.replace(tzinfo=timezone.utc)
+    attendance_time_taipei = attendance_time.astimezone(TAIPEI_TZ)
+    
+    attendance_time_only = attendance_time_taipei.time()
+    
+    if attendance_type == "time_in":
+        # Check if late (more than 1 minute after start time)
+        start_with_grace = time(start_hour, start_minute + 1) if start_minute < 59 else time(start_hour + 1, 0)
+        
+        if attendance_time_only > start_with_grace:
+            return {
+                "status": "late", 
+                "message": f"Late by {_calculate_time_difference(schedule_start, attendance_time_only)}",
+                "schedule_time": start_time_str,
+                "actual_time": attendance_time_only.strftime("%H:%M")
+            }
+        else:
+            return {
+                "status": "on_time", 
+                "message": "On time",
+                "schedule_time": start_time_str,
+                "actual_time": attendance_time_only.strftime("%H:%M")
+            }
+    
+    elif attendance_type == "time_out":
+        # Check if undertime (more than 1 minute before end time)
+        end_with_grace = time(end_hour, end_minute - 1) if end_minute > 0 else time(end_hour - 1, 59)
+        
+        if attendance_time_only < end_with_grace:
+            return {
+                "status": "undertime", 
+                "message": f"Undertime by {_calculate_time_difference(attendance_time_only, schedule_end)}",
+                "schedule_time": end_time_str,
+                "actual_time": attendance_time_only.strftime("%H:%M")
+            }
+        else:
+            return {
+                "status": "on_time", 
+                "message": "On time",
+                "schedule_time": end_time_str,
+                "actual_time": attendance_time_only.strftime("%H:%M")
+            }
+    
+    return {"status": "unknown", "message": "Unknown attendance type"}
+
+def _calculate_time_difference(time1, time2):
+    """Calculate time difference in minutes and return as string"""
+    from datetime import datetime, timedelta
+    
+    # Convert time objects to datetime for calculation
+    base_date = datetime.now().date()
+    dt1 = datetime.combine(base_date, time1)
+    dt2 = datetime.combine(base_date, time2)
+    
+    # Handle case where time2 is next day
+    if dt2 < dt1:
+        dt2 += timedelta(days=1)
+    
+    diff = dt2 - dt1
+    minutes = int(diff.total_seconds() / 60)
+    
+    if minutes < 60:
+        return f"{minutes} minutes"
+    else:
+        hours = minutes // 60
+        remaining_minutes = minutes % 60
+        if remaining_minutes == 0:
+            return f"{hours} hour{'s' if hours > 1 else ''}"
+        else:
+            return f"{hours} hour{'s' if hours > 1 else ''} {remaining_minutes} minute{'s' if remaining_minutes > 1 else ''}"
+
 # Attendance endpoints
 @api_router.post("/attendance", response_model=AttendanceResponse)
 async def create_attendance(attendance_data: AttendanceCreate, current_user: User = Depends(get_current_user)):

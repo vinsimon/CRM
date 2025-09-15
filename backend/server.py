@@ -446,13 +446,13 @@ async def get_today_attendance(current_user: User = Depends(get_current_user)):
         # Admin gets summary of all employees
         attendance_records = await db.attendance.find({
             "timestamp": {"$gte": today_start, "$lte": today_end}
-        }).to_list(1000)
+        }).to_list(None)
     else:
         # Employee gets their own records
         attendance_records = await db.attendance.find({
             "user_id": current_user.id,
             "timestamp": {"$gte": today_start, "$lte": today_end}
-        }).to_list(1000)
+        }).to_list(None)
     
     return {"records": [AttendanceResponse(**record) for record in attendance_records]}
 

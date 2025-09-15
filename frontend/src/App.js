@@ -55,6 +55,7 @@ const ProtectedRoute = ({ children, requiredRole }) => {
 function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showAnimation, setShowAnimation] = useState(true);
 
   useEffect(() => {
     const token = localStorage.getItem('token');

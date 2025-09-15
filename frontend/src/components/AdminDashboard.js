@@ -989,25 +989,10 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         <main className="p-6">{renderContent()}</main>
       </div>
     </div>
-        <Tabs defaultValue="dashboard" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4 lg:w-fit lg:grid-cols-4">
-            <TabsTrigger value="dashboard" className="flex items-center space-x-2">
-              <LayoutDashboard className="h-4 w-4" />
-              <span>Dashboard</span>
-            </TabsTrigger>
-            <TabsTrigger value="employees" className="flex items-center space-x-2">
-              <Users className="h-4 w-4" />
-              <span>Employees</span>
-            </TabsTrigger>
-            <TabsTrigger value="reports" className="flex items-center space-x-2">
-              <FileText className="h-4 w-4" />
-              <span>Reports</span>
-            </TabsTrigger>
-            <TabsTrigger value="schedule" className="flex items-center space-x-2">
-              <Calendar className="h-4 w-4" />
-              <span>Schedule</span>
-            </TabsTrigger>
-          </TabsList>
+  );
+};
+
+export default AdminDashboard;
 
           {/* Dashboard Tab */}
           <TabsContent value="dashboard" className="space-y-6">

@@ -7,19 +7,22 @@ const LogoAnimation = ({ onAnimationComplete }) => {
 
   // Photo gallery images - Replace these URLs with your actual Google Drive images
   const galleryImages = [
-    // Placeholder URLs - Replace with your actual Google Drive photo URLs
-    'https://images.unsplash.com/photo-1507643179773-3e975d7ac515?w=400&h=300&fit=crop', // Gallery 1
-    'https://images.unsplash.com/photo-1500051638674-ff996a0ec29e?w=400&h=300&fit=crop', // Gallery 2
-    'https://images.unsplash.com/photo-1576266394503-4999348b5447?w=400&h=300&fit=crop', // Gallery 3
-    'https://images.unsplash.com/photo-1497366216548-37526070297c?w=400&h=300&fit=crop', // Gallery 4
-    'https://images.unsplash.com/photo-1523365280197-f1783db9fe62?w=400&h=300&fit=crop', // Gallery 5
-    'https://images.unsplash.com/photo-1517077304055-6e89abbf09b0?w=400&h=300&fit=crop', // Gallery 6
-    'https://images.unsplash.com/photo-1531058020387-3be344556be6?w=400&h=300&fit=crop', // Gallery 7
-    'https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?w=400&h=300&fit=crop', // Gallery 8
-    'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=300&fit=crop', // Gallery 9
-    'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400&h=300&fit=crop', // Gallery 10
-    'https://images.unsplash.com/photo-1472214103451-9374bd1c798e?w=400&h=300&fit=crop', // Gallery 11
-    'https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?w=400&h=300&fit=crop', // Gallery 12
+    // TODO: Replace with your actual Google Drive photo URLs from:
+    // https://drive.google.com/drive/folders/1L0IJ_RfIGcTqSu_xAqKIai6heh3gHMoD?usp=sharing
+    
+    // Professional photo gallery placeholders - replace with your company photos
+    'https://images.unsplash.com/photo-1507643179773-3e975d7ac515?crop=entropy&cs=srgb&fm=jpg&w=400&h=300&fit=crop', // Gallery wall
+    'https://images.unsplash.com/photo-1500051638674-ff996a0ec29e?crop=entropy&cs=srgb&fm=jpg&w=400&h=300&fit=crop', // Photos on table
+    'https://images.unsplash.com/photo-1576266394503-4999348b5447?crop=entropy&cs=srgb&fm=jpg&w=400&h=300&fit=crop', // Multiple frames
+    'https://images.unsplash.com/photo-1614447412838-3f4ebd5c2dc0?crop=entropy&cs=srgb&fm=jpg&w=400&h=300&fit=crop', // Clean gallery
+    'https://images.unsplash.com/photo-1661956600684-97d3a4320e45?crop=entropy&cs=srgb&fm=jpg&w=400&h=300&fit=crop', // Person working
+    'https://images.pexels.com/photos/296649/pexels-photo-296649.jpeg?auto=compress&cs=tinysrgb&w=400&h=300&fit=crop', // Gallery option
+    'https://images.pexels.com/photos/139764/pexels-photo-139764.jpeg?auto=compress&cs=tinysrgb&w=400&h=300&fit=crop', // Photo collection
+    'https://images.pexels.com/photos/16771683/pexels-photo-16771683.jpeg?auto=compress&cs=tinysrgb&w=400&h=300&fit=crop', // Professional
+    'https://images.pexels.com/photos/11542516/pexels-photo-11542516.jpeg?auto=compress&cs=tinysrgb&w=400&h=300&fit=crop', // Corporate
+    'https://images.unsplash.com/photo-1551434678-e076c223a692?crop=entropy&cs=srgb&fm=jpg&w=400&h=300&fit=crop', // Office meeting
+    'https://images.unsplash.com/photo-1552664730-d307ca884978?crop=entropy&cs=srgb&fm=jpg&w=400&h=300&fit=crop', // Team collaboration
+    'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?crop=entropy&cs=srgb&fm=jpg&w=400&h=300&fit=crop', // Business workspace
   ];
 
   useEffect(() => {

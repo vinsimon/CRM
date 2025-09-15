@@ -204,7 +204,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Test backend authentication system and admin credentials"
+    - "Test HRIS side menu system implementation"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"

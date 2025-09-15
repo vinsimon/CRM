@@ -1,0 +1,362 @@
+/* Logo Animation Styles */
+.logo-animation-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #06b6d4 100%);
+  overflow: hidden;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Photo Gallery Grid */
+.photo-gallery {
+  position: absolute;
+  width: 200vw;
+  height: 200vh;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 20px;
+  padding: 40px;
+  transform: scale(3) translateZ(0);
+  opacity: 1;
+  transition: all 4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.photo-gallery.zooming {
+  transform: scale(0.3) translateZ(0);
+  opacity: 0.7;
+}
+
+.photo-gallery.logo {
+  transform: scale(0.1) translateZ(0);
+  opacity: 0;
+}
+
+.photo-gallery.complete {
+  transform: scale(0.05) translateZ(0);
+  opacity: 0;
+}
+
+/* Individual Photo Items */
+.photo-item {
+  position: relative;
+  background-size: cover;
+  background-position: center;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+  transform: translateZ(0);
+  animation: photoFloat 6s ease-in-out infinite;
+}
+
+.photo-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+/* Staggered Animation for Photos */
+.photo-item:nth-child(1) { animation-delay: 0s; }
+.photo-item:nth-child(2) { animation-delay: 0.2s; }
+.photo-item:nth-child(3) { animation-delay: 0.4s; }
+.photo-item:nth-child(4) { animation-delay: 0.6s; }
+.photo-item:nth-child(5) { animation-delay: 0.8s; }
+.photo-item:nth-child(6) { animation-delay: 1s; }
+.photo-item:nth-child(7) { animation-delay: 1.2s; }
+.photo-item:nth-child(8) { animation-delay: 1.4s; }
+.photo-item:nth-child(9) { animation-delay: 1.6s; }
+.photo-item:nth-child(10) { animation-delay: 1.8s; }
+.photo-item:nth-child(11) { animation-delay: 2s; }
+.photo-item:nth-child(12) { animation-delay: 2.2s; }
+
+/* Photo Float Animation */
+@keyframes photoFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-10px) rotate(1deg);
+  }
+  50% {
+    transform: translateY(5px) rotate(-0.5deg);
+  }
+  75% {
+    transform: translateY(-5px) rotate(0.5deg);
+  }
+}
+
+/* Logo Reveal */
+.logo-reveal {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform: scale(0.5) translateZ(0);
+  transition: all 1.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.logo-reveal.logo {
+  opacity: 1;
+  transform: scale(1) translateZ(0);
+}
+
+.logo-reveal.complete {
+  opacity: 1;
+  transform: scale(1.1) translateZ(0);
+}
+
+.logo-container {
+  text-align: center;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  border-radius: 24px;
+  padding: 60px 80px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.logo-image {
+  height: 120px;
+  width: auto;
+  object-fit: contain;
+  margin-bottom: 20px;
+  animation: logoGlow 2s ease-in-out infinite alternate;
+}
+
+.logo-title {
+  font-size: 2.5rem;
+  font-weight: 800;
+  color: #1e293b;
+  margin-bottom: 8px;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.logo-subtitle {
+  font-size: 1.125rem;
+  color: #64748b;
+  font-weight: 500;
+  letter-spacing: 0.025em;
+}
+
+/* Logo Glow Animation */
+@keyframes logoGlow {
+  0% {
+    filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.3));
+  }
+  100% {
+    filter: drop-shadow(0 0 20px rgba(59, 130, 246, 0.6));
+  }
+}
+
+/* Camera Viewfinder Effect */
+.camera-viewfinder {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.8;
+  transition: opacity 2s ease-in-out;
+}
+
+.camera-viewfinder.logo {
+  opacity: 0.3;
+}
+
+.camera-viewfinder.complete {
+  opacity: 0;
+}
+
+.viewfinder-corners {
+  position: absolute;
+  width: 300px;
+  height: 200px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.corner {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border: 3px solid rgba(255, 255, 255, 0.8);
+}
+
+.corner.top-left {
+  top: 0;
+  left: 0;
+  border-right: none;
+  border-bottom: none;
+}
+
+.corner.top-right {
+  top: 0;
+  right: 0;
+  border-left: none;
+  border-bottom: none;
+}
+
+.corner.bottom-left {
+  bottom: 0;
+  left: 0;
+  border-right: none;
+  border-top: none;
+}
+
+.corner.bottom-right {
+  bottom: 0;
+  right: 0;
+  border-left: none;
+  border-top: none;
+}
+
+.viewfinder-info {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.camera-info {
+  display: flex;
+  gap: 20px;
+  color: rgba(255, 255, 255, 0.9);
+  font-family: 'Monaco', 'Consolas', monospace;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* Loading Progress */
+.loading-progress {
+  position: absolute;
+  bottom: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 300px;
+  opacity: 1;
+  transition: opacity 1s ease-in-out;
+}
+
+.loading-progress.logo {
+  opacity: 0.7;
+}
+
+.loading-progress.complete {
+  opacity: 0;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3b82f6, #06b6d4);
+  border-radius: 2px;
+  animation: progressFill 8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+.loading-text {
+  text-align: center;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.025em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* Progress Fill Animation */
+@keyframes progressFill {
+  0% {
+    width: 0%;
+  }
+  25% {
+    width: 30%;
+  }
+  50% {
+    width: 60%;
+  }
+  75% {
+    width: 85%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .photo-gallery {
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    gap: 15px;
+    padding: 20px;
+  }
+
+  .logo-container {
+    padding: 40px 50px;
+  }
+
+  .logo-image {
+    height: 80px;
+  }
+
+  .logo-title {
+    font-size: 2rem;
+  }
+
+  .logo-subtitle {
+    font-size: 1rem;
+  }
+
+  .viewfinder-corners {
+    width: 250px;
+    height: 150px;
+  }
+
+  .loading-progress {
+    width: 250px;
+  }
+}
+
+@media (max-width: 480px) {
+  .photo-gallery {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(6, 1fr);
+    gap: 10px;
+    padding: 15px;
+  }
+
+  .logo-container {
+    padding: 30px 40px;
+  }
+
+  .logo-image {
+    height: 60px;
+  }
+
+  .logo-title {
+    font-size: 1.5rem;
+  }
+
+  .logo-subtitle {
+    font-size: 0.875rem;
+  }
+}

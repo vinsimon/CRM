@@ -145,13 +145,13 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     }
   };
 
-  const fetchSchedules = async () => {
+  const fetchBranchSchedules = async () => {
     try {
       const response = await axiosInstance.get('/schedules');
-      setSchedules(response.data);
+      setBranchSchedules(response.data);
     } catch (error) {
-      console.error('Error fetching schedules:', error);
-      toast.error('Failed to fetch schedules');
+      console.error('Error fetching branch schedules:', error);
+      toast.error('Failed to fetch branch schedules');
     }
   };
 

@@ -558,6 +558,17 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         return renderEmployees();
       case 'settings':
         return renderSettings();
+      // Payroll menu items
+      case 'payroll-dashboard':
+        return renderPayrollDashboard();
+      case 'new-employee':
+        return renderNewEmployee();
+      case 'employee-management':
+        return renderEmployeeManagement();
+      case 'payroll-attendance':
+        return renderPayrollAttendance();
+      case 'payslip':
+        return renderPayslip();
       default:
         return renderDashboard();
     }

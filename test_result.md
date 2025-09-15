@@ -192,8 +192,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Implement UTC+8 timezone for database operations"
-    - "Display times in UTC+8 timezone"
+    - "Test backend authentication system and admin credentials"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"

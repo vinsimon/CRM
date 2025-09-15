@@ -745,10 +745,16 @@ async def get_dashboard_stats(admin_user: User = Depends(get_admin_user)):
     total_time_ins = len([r for r in today_attendance if r["type"] == "time_in" and r["user_id"] in active_employee_ids])
     total_time_outs = len([r for r in today_attendance if r["type"] == "time_out" and r["user_id"] in active_employee_ids])
     
+    # Count Late and Undertime occurrences (only for active employees)
+    late_today = len([r for r in today_attendance if r.get("status") == "late" and r["user_id"] in active_employee_ids])
+    undertime_today = len([r for r in today_attendance if r.get("status") == "undertime" and r["user_id"] in active_employee_ids])
+    
     return {
         "total_employees": total_employees,
         "present_today": present_today,
         "absent_today": absent_today,
+        "late_today": late_today,
+        "undertime_today": undertime_today,
         "attendance_rate": round((present_today / total_employees) * 100, 1) if total_employees > 0 else 0,
         "total_time_ins_today": total_time_ins,
         "total_time_outs_today": total_time_outs,

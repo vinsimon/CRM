@@ -209,6 +209,87 @@ async def login(login_data: LoginRequest):
     user_response = UserResponse(**user_doc)
     return {"access_token": access_token, "token_type": "bearer", "user": user_response}
 
+# Forgot Password endpoint
+@api_router.post("/auth/forgot-password")
+async def forgot_password(email_data: dict):
+    email = email_data.get("email")
+    if not email:
+        raise HTTPException(status_code=400, detail="Email is required")
+    
+    # Check if user exists
+    user_doc = await db.users.find_one({"email": email})
+    if not user_doc:
+        # Don't reveal whether email exists or not for security
+        return {"message": "If your email is registered, you will receive a password reset link shortly."}
+    
+    # Generate password reset token
+    reset_token = create_access_token(
+        data={"sub": email, "type": "password_reset"}, 
+        expires_delta=timedelta(hours=1)  # Token expires in 1 hour
+    )
+    
+    # Store reset token in database (you might want to store this in a separate collection)
+    await db.password_resets.insert_one({
+        "email": email,
+        "token": reset_token,
+        "created_at": datetime.now(TAIPEI_TZ),
+        "expires_at": datetime.now(TAIPEI_TZ) + timedelta(hours=1),
+        "used": False
+    })
+    
+    # TODO: Send email with reset link
+    # For now, we'll just return success (in production, you'd integrate with an email service)
+    logger.info(f"Password reset requested for {email}. Reset token: {reset_token}")
+    
+    return {"message": "If your email is registered, you will receive a password reset link shortly."}
+
+# Reset Password endpoint
+@api_router.post("/auth/reset-password")
+async def reset_password(reset_data: dict):
+    token = reset_data.get("token")
+    new_password = reset_data.get("new_password")
+    
+    if not token or not new_password:
+        raise HTTPException(status_code=400, detail="Token and new password are required")
+    
+    try:
+        # Verify token
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        email = payload.get("sub")
+        token_type = payload.get("type")
+        
+        if token_type != "password_reset":
+            raise HTTPException(status_code=400, detail="Invalid token type")
+        
+        # Check if token exists and is not used
+        reset_doc = await db.password_resets.find_one({
+            "email": email,
+            "token": token,
+            "used": False,
+            "expires_at": {"$gt": datetime.now(TAIPEI_TZ)}
+        })
+        
+        if not reset_doc:
+            raise HTTPException(status_code=400, detail="Invalid or expired reset token")
+        
+        # Update user password
+        hashed_password = get_password_hash(new_password)
+        await db.users.update_one(
+            {"email": email},
+            {"$set": {"password_hash": hashed_password}}
+        )
+        
+        # Mark token as used
+        await db.password_resets.update_one(
+            {"_id": reset_doc["_id"]},
+            {"$set": {"used": True, "used_at": datetime.now(TAIPEI_TZ)}}
+        )
+        
+        return {"message": "Password successfully reset"}
+        
+    except JWTError:
+        raise HTTPException(status_code=400, detail="Invalid token")
+
 @api_router.get("/auth/me", response_model=UserResponse)
 async def read_users_me(current_user: User = Depends(get_current_user)):
     return UserResponse(**current_user.dict())

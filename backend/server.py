@@ -125,6 +125,7 @@ class AttendanceResponse(BaseModel):
     comment: Optional[str] = None
     status: Optional[str] = None
     status_message: Optional[str] = None
+    photo_url: Optional[str] = None
 
 class Schedule(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))

@@ -303,6 +303,471 @@ class AuthenticationTester:
             
         return self.tests_passed == self.tests_run
 
+class EnhancedAttendanceSystemTester:
+    def __init__(self, base_url="https://chronostaff-1.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.admin_token = None
+        self.employee_token = None
+        self.employee_id = None
+        self.employee_email = None
+        self.branch_schedule_id = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name, success, message="", response_data=None):
+        """Log test results"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            status = "✅ PASS"
+        else:
+            status = "❌ FAIL"
+        
+        result = f"{status} - {name}: {message}"
+        print(result)
+        self.test_results.append({
+            "name": name,
+            "success": success,
+            "message": message,
+            "response_data": response_data
+        })
+        return success
+
+    def make_request(self, method, endpoint, data=None, token=None, expected_status=200):
+        """Make HTTP request with error handling"""
+        url = f"{self.api_url}/{endpoint}"
+        headers = {'Content-Type': 'application/json'}
+        
+        if token:
+            headers['Authorization'] = f'Bearer {token}'
+
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, timeout=10)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=headers, timeout=10)
+            else:
+                return False, {"error": "Invalid HTTP method"}
+
+            success = response.status_code == expected_status
+            try:
+                response_data = response.json()
+            except:
+                response_data = {"status_code": response.status_code, "text": response.text}
+
+            return success, response_data
+
+        except requests.exceptions.RequestException as e:
+            return False, {"error": str(e)}
+
+    def setup_test_environment(self):
+        """Setup admin and employee for testing"""
+        # Login as admin
+        login_data = {"email": "admin@company.com", "password": "admin123"}
+        success, response = self.make_request('POST', 'auth/login', login_data)
+        
+        if success and 'access_token' in response:
+            self.admin_token = response['access_token']
+            print("✅ Admin login successful")
+        else:
+            print("❌ Admin login failed")
+            return False
+
+        # Create test employee with branch
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        self.employee_email = f"test.employee.{timestamp}@company.com"
+        employee_data = {
+            "email": self.employee_email,
+            "password": "password123",
+            "full_name": "Test Employee",
+            "role": "employee",
+            "employee_id": f"EMP{timestamp}",
+            "branch": "Main Office",
+            "position": "Software Engineer",
+            "department": "IT"
+        }
+        
+        success, response = self.make_request('POST', 'employees', employee_data, self.admin_token)
+        if success:
+            self.employee_id = response.get('id')
+            print(f"✅ Test employee created: {self.employee_email}")
+        else:
+            print("❌ Failed to create test employee")
+            return False
+
+        # Login as employee
+        emp_login_data = {"email": self.employee_email, "password": "password123"}
+        success, response = self.make_request('POST', 'auth/login', emp_login_data)
+        
+        if success and 'access_token' in response:
+            self.employee_token = response['access_token']
+            print("✅ Employee login successful")
+        else:
+            print("❌ Employee login failed")
+            return False
+
+        return True
+
+    # Phase 1: Email Functionality Tests
+    def test_forgot_password_email(self):
+        """Test forgot password email functionality"""
+        email_data = {"email": "admin@company.com"}
+        success, response = self.make_request('POST', 'auth/forgot-password', email_data)
+        
+        if success:
+            message = f"Forgot password email sent: {response.get('message', 'Success')}"
+        else:
+            message = f"Forgot password failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Forgot Password Email", success, message, response)
+
+    def test_reset_password_flow(self):
+        """Test password reset with invalid token (can't test valid token without email access)"""
+        reset_data = {
+            "token": "invalid.jwt.token",
+            "new_password": "newpassword123"
+        }
+        
+        success, response = self.make_request('POST', 'auth/reset-password', reset_data, expected_status=400)
+        
+        if success:  # success means we got expected 400
+            message = f"Invalid reset token correctly rejected: {response.get('detail', 'Invalid token')}"
+        else:
+            message = f"Reset password validation failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Reset Password Flow", success, message, response)
+
+    # Phase 2: Branch-Based Scheduling Tests
+    def test_create_branch_schedule(self):
+        """Test creating branch schedule (POST /api/schedules)"""
+        if not self.admin_token:
+            return self.log_test("Create Branch Schedule", False, "No admin token available")
+
+        schedule_data = {
+            "branch_name": "Main Office",
+            "start_time": "09:00",
+            "end_time": "17:00"
+        }
+        
+        success, response = self.make_request('POST', 'schedules', schedule_data, self.admin_token)
+        
+        if success:
+            self.branch_schedule_id = response.get('id')
+            message = f"Branch schedule created: {response.get('branch_name')} ({response.get('start_time')}-{response.get('end_time')})"
+        else:
+            if 'already exists' in response.get('detail', ''):
+                message = f"Branch schedule already exists (expected): {response.get('detail')}"
+                success = True
+            else:
+                message = f"Branch schedule creation failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Create Branch Schedule", success, message, response)
+
+    def test_get_branch_schedules(self):
+        """Test getting branch schedules (GET /api/schedules)"""
+        if not self.admin_token:
+            return self.log_test("Get Branch Schedules", False, "No admin token available")
+
+        success, response = self.make_request('GET', 'schedules', token=self.admin_token)
+        
+        if success:
+            schedules_count = len(response) if isinstance(response, list) else 0
+            message = f"Retrieved {schedules_count} branch schedules"
+            
+            # Verify schedule structure
+            if schedules_count > 0:
+                first_schedule = response[0]
+                required_fields = ['id', 'branch_name', 'start_time', 'end_time', 'created_at', 'is_active']
+                missing_fields = [field for field in required_fields if field not in first_schedule]
+                
+                if missing_fields:
+                    message += f" but missing fields: {missing_fields}"
+                    success = False
+                else:
+                    message += f" with correct structure"
+        else:
+            message = f"Failed to get branch schedules: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Get Branch Schedules", success, message, response)
+
+    def test_update_branch_schedule(self):
+        """Test updating branch schedule (PUT /api/schedules/{id})"""
+        if not self.admin_token:
+            return self.log_test("Update Branch Schedule", False, "No admin token available")
+
+        # Get existing schedules first
+        schedules_success, schedules_response = self.make_request('GET', 'schedules', token=self.admin_token)
+        if not schedules_success or not schedules_response:
+            return self.log_test("Update Branch Schedule", False, "No schedules available to update")
+
+        schedule_id = schedules_response[0]['id']
+        update_data = {
+            "start_time": "08:30",
+            "end_time": "17:30"
+        }
+        
+        success, response = self.make_request('PUT', f'schedules/{schedule_id}', update_data, self.admin_token)
+        
+        if success:
+            message = f"Branch schedule updated: {response.get('branch_name')} ({response.get('start_time')}-{response.get('end_time')})"
+        else:
+            message = f"Branch schedule update failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Update Branch Schedule", success, message, response)
+
+    def test_delete_branch_schedule(self):
+        """Test deleting branch schedule (DELETE /api/schedules/{id})"""
+        if not self.admin_token:
+            return self.log_test("Delete Branch Schedule", False, "No admin token available")
+
+        # Create a schedule specifically for deletion
+        delete_schedule_data = {
+            "branch_name": "Test Delete Branch",
+            "start_time": "09:00",
+            "end_time": "17:00"
+        }
+        
+        create_success, create_response = self.make_request('POST', 'schedules', delete_schedule_data, self.admin_token)
+        if not create_success:
+            return self.log_test("Delete Branch Schedule", False, "Failed to create schedule for deletion test")
+
+        schedule_id = create_response.get('id')
+        success, response = self.make_request('DELETE', f'schedules/{schedule_id}', token=self.admin_token)
+        
+        if success:
+            message = f"Branch schedule deleted successfully: {response.get('message', 'Success')}"
+        else:
+            message = f"Branch schedule deletion failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Delete Branch Schedule", success, message, response)
+
+    def test_get_employee_branch_schedule(self):
+        """Test getting employee's branch schedule (GET /api/schedules/my-branch)"""
+        if not self.employee_token:
+            return self.log_test("Get Employee Branch Schedule", False, "No employee token available")
+
+        success, response = self.make_request('GET', 'schedules/my-branch', token=self.employee_token)
+        
+        if success:
+            message = f"Employee branch schedule retrieved: {response.get('branch_name')} ({response.get('start_time')}-{response.get('end_time')})"
+        else:
+            message = f"Failed to get employee branch schedule: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Get Employee Branch Schedule", success, message, response)
+
+    # Phase 3: Late/Undertime Tracking Tests
+    def test_attendance_late_calculation(self):
+        """Test attendance creation with Late status calculation"""
+        if not self.employee_token:
+            return self.log_test("Attendance Late Calculation", False, "No employee token available")
+
+        # Create time_in attendance (current time should trigger late calculation based on branch schedule)
+        attendance_data = {
+            "type": "time_in",
+            "location": {
+                "latitude": 14.5995,
+                "longitude": 120.9842,
+                "address": "Manila, Philippines"
+            }
+        }
+        
+        success, response = self.make_request('POST', 'attendance', attendance_data, self.employee_token)
+        
+        if success:
+            status = response.get('status')
+            status_message = response.get('status_message')
+            message = f"Time-in recorded with status: {status} - {status_message}"
+            
+            # Verify status and status_message fields are present
+            if status is not None and status_message is not None:
+                message += " (Status fields present)"
+            else:
+                message += " (Status fields missing)"
+                success = False
+        else:
+            message = f"Time-in attendance failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Attendance Late Calculation", success, message, response)
+
+    def test_attendance_undertime_calculation(self):
+        """Test attendance creation with Undertime status calculation"""
+        if not self.employee_token:
+            return self.log_test("Attendance Undertime Calculation", False, "No employee token available")
+
+        # Create time_out attendance (current time should trigger undertime calculation)
+        attendance_data = {
+            "type": "time_out",
+            "location": {
+                "latitude": 14.5995,
+                "longitude": 120.9842,
+                "address": "Manila, Philippines"
+            }
+        }
+        
+        success, response = self.make_request('POST', 'attendance', attendance_data, self.employee_token)
+        
+        if success:
+            status = response.get('status')
+            status_message = response.get('status_message')
+            message = f"Time-out recorded with status: {status} - {status_message}"
+            
+            # Verify status and status_message fields are present
+            if status is not None and status_message is not None:
+                message += " (Status fields present)"
+            else:
+                message += " (Status fields missing)"
+                success = False
+        else:
+            message = f"Time-out attendance failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Attendance Undertime Calculation", success, message, response)
+
+    def test_dashboard_late_undertime_stats(self):
+        """Test dashboard stats include late_today and undertime_today counts"""
+        if not self.admin_token:
+            return self.log_test("Dashboard Late/Undertime Stats", False, "No admin token available")
+
+        success, response = self.make_request('GET', 'dashboard/stats', token=self.admin_token)
+        
+        if success:
+            # Check for late_today and undertime_today fields
+            late_today = response.get('late_today')
+            undertime_today = response.get('undertime_today')
+            
+            if late_today is not None and undertime_today is not None:
+                message = f"Dashboard stats include late/undertime: Late={late_today}, Undertime={undertime_today}"
+            else:
+                message = f"Dashboard stats missing late/undertime fields: Late={late_today}, Undertime={undertime_today}"
+                success = False
+        else:
+            message = f"Failed to get dashboard stats: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Dashboard Late/Undertime Stats", success, message, response)
+
+    # Phase 4: Updated Attendance Records Tests
+    def test_attendance_records_include_status_fields(self):
+        """Test that attendance records include status and status_message fields"""
+        if not self.employee_token:
+            return self.log_test("Attendance Records Status Fields", False, "No employee token available")
+
+        success, response = self.make_request('GET', 'attendance', token=self.employee_token)
+        
+        if success:
+            records_count = len(response) if isinstance(response, list) else 0
+            
+            if records_count > 0:
+                # Check if status fields are present in records
+                first_record = response[0]
+                has_status = 'status' in first_record
+                has_status_message = 'status_message' in first_record
+                
+                if has_status and has_status_message:
+                    message = f"Retrieved {records_count} attendance records with status fields: status={first_record.get('status')}, status_message={first_record.get('status_message')}"
+                else:
+                    message = f"Retrieved {records_count} attendance records but missing status fields: status={has_status}, status_message={has_status_message}"
+                    success = False
+            else:
+                message = f"No attendance records found to verify status fields"
+        else:
+            message = f"Failed to get attendance records: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Attendance Records Status Fields", success, message, response)
+
+    def test_all_attendance_endpoints_return_status_fields(self):
+        """Test that all attendance endpoints return the new status fields"""
+        if not self.admin_token:
+            return self.log_test("All Attendance Endpoints Status Fields", False, "No admin token available")
+
+        endpoints_to_test = [
+            ('GET', 'attendance', 'All Attendance Records'),
+            ('GET', 'attendance/today', 'Today Attendance Records')
+        ]
+        
+        results = []
+        messages = []
+        
+        for method, endpoint, description in endpoints_to_test:
+            success, response = self.make_request(method, endpoint, token=self.admin_token)
+            
+            if success:
+                if endpoint == 'attendance/today':
+                    records = response.get('records', [])
+                else:
+                    records = response if isinstance(response, list) else []
+                
+                if records:
+                    first_record = records[0]
+                    has_status = 'status' in first_record
+                    has_status_message = 'status_message' in first_record
+                    
+                    if has_status and has_status_message:
+                        messages.append(f"{description}: ✓")
+                        results.append(True)
+                    else:
+                        messages.append(f"{description}: Missing status fields")
+                        results.append(False)
+                else:
+                    messages.append(f"{description}: No records to verify")
+                    results.append(True)  # No records is not a failure
+            else:
+                messages.append(f"{description}: Failed to fetch")
+                results.append(False)
+        
+        all_success = all(results)
+        message = ", ".join(messages)
+        
+        return self.log_test("All Attendance Endpoints Status Fields", all_success, message, {"results": results})
+
+    def run_enhanced_attendance_tests(self):
+        """Run all enhanced attendance system tests"""
+        print("🚀 Starting Enhanced Attendance System Tests")
+        print("=" * 70)
+        
+        # Setup test environment
+        if not self.setup_test_environment():
+            print("❌ Failed to setup test environment")
+            return False
+        
+        print("\n📧 Phase 1: Email Functionality Tests")
+        print("-" * 50)
+        self.test_forgot_password_email()
+        self.test_reset_password_flow()
+        
+        print("\n📅 Phase 2: Branch-Based Scheduling Tests")
+        print("-" * 50)
+        self.test_create_branch_schedule()
+        self.test_get_branch_schedules()
+        self.test_update_branch_schedule()
+        self.test_delete_branch_schedule()
+        self.test_get_employee_branch_schedule()
+        
+        print("\n⏰ Phase 3: Late/Undertime Tracking Tests")
+        print("-" * 50)
+        self.test_attendance_late_calculation()
+        self.test_attendance_undertime_calculation()
+        self.test_dashboard_late_undertime_stats()
+        
+        print("\n📊 Phase 4: Updated Attendance Records Tests")
+        print("-" * 50)
+        self.test_attendance_records_include_status_fields()
+        self.test_all_attendance_endpoints_return_status_fields()
+        
+        print("=" * 70)
+        print(f"🏁 Enhanced Attendance System Tests Complete: {self.tests_passed}/{self.tests_run} passed")
+        
+        if self.tests_passed == self.tests_run:
+            print("✅ All enhanced attendance system tests PASSED!")
+        else:
+            print(f"❌ {self.tests_run - self.tests_passed} enhanced attendance system tests FAILED!")
+            
+        return self.tests_passed == self.tests_run
+
 class AttendanceGPSAPITester:
     def __init__(self, base_url="https://chronostaff-1.preview.emergentagent.com"):
         self.base_url = base_url

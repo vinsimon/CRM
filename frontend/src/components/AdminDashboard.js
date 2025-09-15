@@ -28,7 +28,8 @@ import {
   Printer,
   Filter,
   CalendarIcon,
-  FileDown
+  FileDown,
+  Settings
 } from 'lucide-react';
 import { toast } from 'sonner';
 import jsPDF from 'jspdf';

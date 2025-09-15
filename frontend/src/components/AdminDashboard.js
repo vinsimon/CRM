@@ -1631,6 +1631,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                 {activeMenuItem === 'reports' && 'Attendance Reports'}
                 {activeMenuItem === 'schedules' && 'Employee Schedules'}
                 {activeMenuItem === 'employees' && 'Employee Management'}
+                {activeMenuItem === 'settings' && 'System Settings'}
               </h1>
               <p className="text-sm text-gray-500 mt-1">
                 {activeMenuItem === 'dashboard' && 'Real-time attendance monitoring and analytics'}
@@ -1638,6 +1639,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                 {activeMenuItem === 'reports' && 'Generate and export attendance reports'}
                 {activeMenuItem === 'schedules' && 'Manage employee work schedules'}
                 {activeMenuItem === 'employees' && 'Manage employee accounts and information'}
+                {activeMenuItem === 'settings' && 'Manage administrator accounts and system configuration'}
               </p>
             </div>
           </div>

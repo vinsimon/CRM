@@ -30,7 +30,12 @@ import {
   FileDown,
   Table,
   MessageSquare,
-  User
+  User,
+  Menu,
+  Home,
+  BarChart3,
+  CalendarCheck,
+  Building2
 } from 'lucide-react';
 import { toast } from 'sonner';
 import jsPDF from 'jspdf';

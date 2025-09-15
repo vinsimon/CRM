@@ -17,6 +17,8 @@ import aiosmtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 # Location handling will be done on frontend
+import json
+from google_drive_service import google_drive_service
 
 # Timezone Configuration for UTC+8 (Taipei)
 TAIPEI_TZ = timezone(timedelta(hours=8))

@@ -264,7 +264,10 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Test forgot password email functionality"
+    - "Test enhanced attendance system - Email functionality"
+    - "Test enhanced attendance system - Branch-based scheduling"
+    - "Test enhanced attendance system - Late/Undertime tracking"
+    - "Test enhanced attendance system - Updated attendance records"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"

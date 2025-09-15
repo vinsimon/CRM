@@ -15,6 +15,8 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [comment, setComment] = useState('');
   const [schedule, setSchedule] = useState(null);
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [pendingAttendanceType, setPendingAttendanceType] = useState(null);
 
   useEffect(() => {
     const updateTaipeiTime = () => {

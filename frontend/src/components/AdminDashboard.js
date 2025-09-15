@@ -828,7 +828,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                 endDate: '',
                 employeeId: 'all',
                 attendanceType: 'all',
-                branch: 'all'
+                branch: 'all',
+                status: 'all'
               })}
               variant="outline"
             >

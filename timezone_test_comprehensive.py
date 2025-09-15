@@ -15,7 +15,7 @@ import sys
 
 class UTC8TimezoneTest:
     def __init__(self):
-        self.base_url = "https://timesheet-pro-7.preview.emergentagent.com"
+        self.base_url = "https://chronostaff-1.preview.emergentagent.com"
         self.api_url = f"{self.base_url}/api"
         self.employee_token = None
         self.admin_token = None

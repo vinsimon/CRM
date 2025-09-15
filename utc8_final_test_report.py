@@ -21,7 +21,7 @@ def test_utc8_implementation():
     print("4. Timezone Consistency: All datetime operations use TAIPEI_TZ (UTC+8)")
     print("=" * 70)
     
-    base_url = "https://timesheet-pro-7.preview.emergentagent.com"
+    base_url = "https://chronostaff-1.preview.emergentagent.com"
     api_url = f"{base_url}/api"
     
     # Test 1: Employee Authentication

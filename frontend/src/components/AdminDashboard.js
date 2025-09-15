@@ -864,161 +864,228 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     </div>
   );
 
-  // Schedules Content
-  const renderSchedules = () => (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900">Employee Schedules</h2>
-          <p className="text-gray-600">Manage work schedules for employees</p>
-        </div>
-        <Dialog open={isCreateScheduleDialogOpen} onOpenChange={setIsCreateScheduleDialogOpen}>
-          <DialogTrigger asChild>
-            <Button className="bg-indigo-600 hover:bg-indigo-700">
-              <Plus className="h-4 w-4 mr-2" />
-              Create Schedule
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>Create New Schedule</DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleCreateSchedule} className="space-y-4">
-              <div>
-                <Label>Employee</Label>
-                <Select
-                  value={newSchedule.user_id}
-                  onValueChange={(value) => setNewSchedule({...newSchedule, user_id: value})}
-                  required
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select employee" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {employees.map(employee => (
-                      <SelectItem key={employee.id} value={employee.id}>
-                        {employee.full_name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <div className="space-y-3">
-                <Label>Weekly Schedule</Label>
-                {Object.entries(newSchedule.days).map(([day, schedule]) => (
-                  <div key={day} className="flex items-center space-x-4 p-3 border rounded-lg">
-                    <div className="w-24">
-                      <label className="flex items-center space-x-2">
-                        <input
-                          type="checkbox"
-                          checked={schedule.enabled}
-                          onChange={(e) => setNewSchedule({
-                            ...newSchedule,
-                            days: {
-                              ...newSchedule.days,
-                              [day]: { ...schedule, enabled: e.target.checked }
-                            }
-                          })}
-                        />
-                        <span className="capitalize text-sm font-medium">{day}</span>
-                      </label>
-                    </div>
-                    
-                    {schedule.enabled && (
-                      <>
-                        <div>
-                          <Label className="text-xs">Start Time</Label>
-                          <Input
-                            type="time"
-                            value={schedule.start_time}
-                            onChange={(e) => setNewSchedule({
-                              ...newSchedule,
-                              days: {
-                                ...newSchedule.days,
-                                [day]: { ...schedule, start_time: e.target.value }
-                              }
-                            })}
-                            className="w-24"
-                          />
-                        </div>
-                        
-                        <div>
-                          <Label className="text-xs">End Time</Label>
-                          <Input
-                            type="time"
-                            value={schedule.end_time}
-                            onChange={(e) => setNewSchedule({
-                              ...newSchedule,
-                              days: {
-                                ...newSchedule.days,
-                                [day]: { ...schedule, end_time: e.target.value }
-                              }
-                            })}
-                            className="w-24"
-                          />
-                        </div>
-                      </>
-                    )}
-                  </div>
-                ))}
-              </div>
-              
-              <div className="flex justify-end space-x-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setIsCreateScheduleDialogOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700">
-                  Create Schedule
-                </Button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
-      </div>
-
-      <Card className="glass shadow-lg border-0">
-        <CardContent>
-          <div className="space-y-4">
-            {schedules.map(schedule => (
-              <div key={schedule.id} className="p-4 border rounded-lg">
-                <div className="flex justify-between items-start">
+  // Schedules Content - Branch-Based Scheduling
+  const renderSchedules = () => {
+    // Get unique branches from employees
+    const uniqueBranches = getUniqueBranches();
+    
+    return (
+      <div className="space-y-6">
+        <div className="flex justify-between items-center">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900">Branch Schedules</h2>
+            <p className="text-gray-600">Manage work schedules by branch - applies to all employees in each branch</p>
+          </div>
+          <Dialog open={isCreateBranchScheduleDialogOpen} onOpenChange={setIsCreateBranchScheduleDialogOpen}>
+            <DialogTrigger asChild>
+              <Button className="bg-indigo-600 hover:bg-indigo-700">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Branch Schedule
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Create Branch Schedule</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleCreateBranchSchedule} className="space-y-4">
+                <div>
+                  <Label>Branch</Label>
+                  <Select
+                    value={newBranchSchedule.branch_name}
+                    onValueChange={(value) => setNewBranchSchedule({...newBranchSchedule, branch_name: value})}
+                    required
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select branch" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {uniqueBranches.map(branch => (
+                        <SelectItem key={branch} value={branch}>
+                          {branch}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <h4 className="font-medium text-gray-900">
-                      {employees.find(emp => emp.id === schedule.user_id)?.full_name || 'Unknown Employee'}
-                    </h4>
-                    <p className="text-sm text-gray-600 mt-1">
-                      Created: {formatDateFromBackend(schedule.created_at)}
-                    </p>
+                    <Label>Start Time</Label>
+                    <Input
+                      type="time"
+                      value={newBranchSchedule.start_time}
+                      onChange={(e) => setNewBranchSchedule({...newBranchSchedule, start_time: e.target.value})}
+                      required
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label>End Time</Label>
+                    <Input
+                      type="time"
+                      value={newBranchSchedule.end_time}
+                      onChange={(e) => setNewBranchSchedule({...newBranchSchedule, end_time: e.target.value})}
+                      required
+                    />
                   </div>
                 </div>
                 
-                <div className="mt-3 grid grid-cols-7 gap-2">
-                  {Object.entries(schedule.days).map(([day, daySchedule]) => (
-                    <div key={day} className={`p-2 rounded text-center text-xs ${
-                      daySchedule.enabled ? 'bg-indigo-100 text-indigo-800' : 'bg-gray-100 text-gray-500'
-                    }`}>
-                      <div className="font-medium capitalize">{day.slice(0, 3)}</div>
-                      {daySchedule.enabled && (
-                        <div className="mt-1">
-                          <div>{daySchedule.start_time}</div>
-                          <div>{daySchedule.end_time}</div>
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                <div className="text-sm text-gray-600 bg-blue-50 p-3 rounded-lg">
+                  <p><strong>Schedule Rules:</strong></p>
+                  <ul className="list-disc list-inside mt-1">
+                    <li>Employees must clock in before start time</li>
+                    <li>Late: Clock in 1+ minutes after start time</li>
+                    <li>Undertime: Clock out 1+ minutes before end time</li>
+                    <li>Clock out allowed 1 minute after end time</li>
+                  </ul>
                 </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
+                
+                <div className="flex justify-end space-x-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsCreateBranchScheduleDialogOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700">
+                    Create Schedule
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {uniqueBranches.map(branch => {
+            const branchSchedule = branchSchedules.find(schedule => schedule.branch_name === branch);
+            const employeesInBranch = employees.filter(emp => emp.branch === branch);
+            
+            return (
+              <Card key={branch} className="glass shadow-lg border-0">
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Building2 className="h-5 w-5 text-indigo-600" />
+                      <span>{branch}</span>
+                    </div>
+                    <span className="text-sm font-normal text-gray-500">
+                      {employeesInBranch.length} employees
+                    </span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {branchSchedule ? (
+                    <div className="space-y-4">
+                      <div className="text-center p-4 bg-indigo-50 rounded-lg">
+                        <div className="text-2xl font-bold text-indigo-600">
+                          {branchSchedule.start_time} - {branchSchedule.end_time}
+                        </div>
+                        <div className="text-sm text-gray-600 mt-1">Working Hours</div>
+                      </div>
+                      
+                      <div className="flex space-x-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setSelectedBranchSchedule(branchSchedule);
+                            setIsEditBranchScheduleDialogOpen(true);
+                          }}
+                          className="flex-1"
+                        >
+                          <Edit className="h-3 w-3 mr-1" />
+                          Edit
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleDeleteBranchSchedule(branchSchedule.id, branch)}
+                          className="flex-1 text-red-600 hover:text-red-800"
+                        >
+                          <Trash2 className="h-3 w-3 mr-1" />
+                          Delete
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-center py-8">
+                      <Calendar className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                      <p className="text-gray-500 text-sm">No schedule set</p>
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          setNewBranchSchedule({...newBranchSchedule, branch_name: branch});
+                          setIsCreateBranchScheduleDialogOpen(true);
+                        }}
+                        className="mt-2 bg-indigo-600 hover:bg-indigo-700"
+                      >
+                        Set Schedule
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+
+        {/* Edit Branch Schedule Dialog */}
+        <Dialog open={isEditBranchScheduleDialogOpen} onOpenChange={setIsEditBranchScheduleDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit Schedule for {selectedBranchSchedule?.branch_name}</DialogTitle>
+            </DialogHeader>
+            {selectedBranchSchedule && (
+              <form onSubmit={handleUpdateBranchSchedule} className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>Start Time</Label>
+                    <Input
+                      type="time"
+                      value={selectedBranchSchedule.start_time}
+                      onChange={(e) => setSelectedBranchSchedule({
+                        ...selectedBranchSchedule, 
+                        start_time: e.target.value
+                      })}
+                      required
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label>End Time</Label>
+                    <Input
+                      type="time"
+                      value={selectedBranchSchedule.end_time}
+                      onChange={(e) => setSelectedBranchSchedule({
+                        ...selectedBranchSchedule, 
+                        end_time: e.target.value
+                      })}
+                      required
+                    />
+                  </div>
+                </div>
+                
+                <div className="flex justify-end space-x-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsEditBranchScheduleDialogOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700">
+                    Update Schedule
+                  </Button>
+                </div>
+              </form>
+            )}
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
+  };
 
   // Settings Content
   const renderSettings = () => (

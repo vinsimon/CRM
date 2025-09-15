@@ -122,6 +122,8 @@ class AttendanceResponse(BaseModel):
     timestamp: datetime
     location: Optional[dict] = None
     comment: Optional[str] = None
+    status: Optional[str] = None
+    status_message: Optional[str] = None
 
 class Schedule(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))

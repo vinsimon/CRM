@@ -382,10 +382,10 @@ async def create_attendance(attendance_data: AttendanceCreate, current_user: Use
 async def get_attendance(current_user: User = Depends(get_current_user)):
     if current_user.role == "admin":
         # Admin can see all attendance records
-        attendance_records = await db.attendance.find().sort("timestamp", -1).to_list(1000)
+        attendance_records = await db.attendance.find().sort("timestamp", -1).to_list(None)
     else:
         # Employee can only see their own records
-        attendance_records = await db.attendance.find({"user_id": current_user.id}).sort("timestamp", -1).to_list(1000)
+        attendance_records = await db.attendance.find({"user_id": current_user.id}).sort("timestamp", -1).to_list(None)
     
     return [AttendanceResponse(**record) for record in attendance_records]
 

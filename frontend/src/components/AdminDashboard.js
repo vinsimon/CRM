@@ -484,6 +484,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         return renderSchedules();
       case 'employees':
         return renderEmployees();
+      case 'settings':
+        return renderSettings();
       default:
         return renderDashboard();
     }

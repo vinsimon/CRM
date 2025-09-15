@@ -631,83 +631,99 @@ async def get_dashboard_stats(admin_user: User = Depends(get_admin_user)):
         "employees_still_in": employees_still_in
     }
 
-# Schedule endpoints
-@api_router.post("/schedule", response_model=ScheduleResponse)
-async def create_schedule(schedule_data: ScheduleCreate, admin_user: User = Depends(get_admin_user)):
-    # Get user info
-    user = await db.users.find_one({"id": schedule_data.user_id})
-    if not user:
+# Branch Schedule endpoints
+@api_router.post("/schedules", response_model=BranchScheduleResponse)
+async def create_branch_schedule(schedule_data: BranchScheduleCreate, admin_user: User = Depends(get_admin_user)):
+    # Check if branch schedule already exists
+    existing = await db.branch_schedules.find_one({"branch_name": schedule_data.branch_name, "is_active": True})
+    if existing:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Schedule for branch '{schedule_data.branch_name}' already exists"
         )
     
-    # Delete existing schedule for this user
-    await db.schedules.delete_many({"user_id": schedule_data.user_id})
+    # Validate time format
+    try:
+        from datetime import datetime
+        datetime.strptime(schedule_data.start_time, "%H:%M")
+        datetime.strptime(schedule_data.end_time, "%H:%M")
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid time format. Use HH:MM format (24-hour)"
+        )
     
-    schedule_dict = schedule_data.dict()
-    schedule_dict["user_name"] = user["full_name"]
-    
-    schedule_obj = Schedule(**schedule_dict)
+    schedule_obj = BranchSchedule(**schedule_data.dict())
     schedule_doc = schedule_obj.dict()
     
-    await db.schedules.insert_one(schedule_doc)
-    return ScheduleResponse(**schedule_doc)
+    await db.branch_schedules.insert_one(schedule_doc)
+    return BranchScheduleResponse(**schedule_doc)
 
-@api_router.get("/schedule", response_model=List[ScheduleResponse])
-async def get_schedules(admin_user: User = Depends(get_admin_user)):
-    schedules = await db.schedules.find({"is_active": True}).to_list(None)
-    return [ScheduleResponse(**schedule) for schedule in schedules]
+@api_router.get("/schedules", response_model=List[BranchScheduleResponse])
+async def get_branch_schedules(admin_user: User = Depends(get_admin_user)):
+    schedules = await db.branch_schedules.find({"is_active": True}).to_list(None)
+    return [BranchScheduleResponse(**schedule) for schedule in schedules]
 
-@api_router.get("/schedule/my-schedule", response_model=ScheduleResponse)
-async def get_my_schedule(current_user: User = Depends(get_current_user)):
-    schedule = await db.schedules.find_one({"user_id": current_user.id, "is_active": True})
+@api_router.get("/schedules/my-branch", response_model=BranchScheduleResponse)
+async def get_my_branch_schedule(current_user: User = Depends(get_current_user)):
+    # Get user's branch from users collection
+    user_doc = await db.users.find_one({"id": current_user.id})
+    if not user_doc or not user_doc.get("branch"):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No branch assigned to user"
+        )
+    
+    schedule = await db.branch_schedules.find_one({"branch_name": user_doc["branch"], "is_active": True})
     if not schedule:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="No schedule found"
+            detail="No schedule found for your branch"
         )
-    return ScheduleResponse(**schedule)
+    return BranchScheduleResponse(**schedule)
 
-@api_router.put("/schedule/{schedule_id}", response_model=ScheduleResponse)
-async def update_schedule(schedule_id: str, schedule_data: ScheduleCreate, admin_user: User = Depends(get_admin_user)):
-    # Get user info
-    user = await db.users.find_one({"id": schedule_data.user_id})
-    if not user:
+@api_router.put("/schedules/{schedule_id}", response_model=BranchScheduleResponse)
+async def update_branch_schedule(schedule_id: str, schedule_data: BranchScheduleUpdate, admin_user: User = Depends(get_admin_user)):
+    # Validate time format
+    try:
+        from datetime import datetime
+        datetime.strptime(schedule_data.start_time, "%H:%M")
+        datetime.strptime(schedule_data.end_time, "%H:%M")
+    except ValueError:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid time format. Use HH:MM format (24-hour)"
         )
     
     update_dict = schedule_data.dict()
-    update_dict["user_name"] = user["full_name"]
+    update_dict["updated_at"] = datetime.now(TAIPEI_TZ)
     
-    result = await db.schedules.update_one(
-        {"id": schedule_id},
+    result = await db.branch_schedules.update_one(
+        {"id": schedule_id, "is_active": True},
         {"$set": update_dict}
     )
     
     if result.matched_count == 0:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Schedule not found"
+            detail="Branch schedule not found"
         )
     
-    updated_schedule = await db.schedules.find_one({"id": schedule_id})
-    return ScheduleResponse(**updated_schedule)
+    updated_schedule = await db.branch_schedules.find_one({"id": schedule_id})
+    return BranchScheduleResponse(**updated_schedule)
 
-@api_router.delete("/schedule/{schedule_id}")
-async def delete_schedule(schedule_id: str, admin_user: User = Depends(get_admin_user)):
-    result = await db.schedules.update_one(
+@api_router.delete("/schedules/{schedule_id}")
+async def delete_branch_schedule(schedule_id: str, admin_user: User = Depends(get_admin_user)):
+    result = await db.branch_schedules.update_one(
         {"id": schedule_id},
-        {"$set": {"is_active": False}}
+        {"$set": {"is_active": False, "updated_at": datetime.now(TAIPEI_TZ)}}
     )
     if result.matched_count == 0:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Schedule not found"
+            detail="Branch schedule not found"
         )
-    return {"message": "Schedule deleted successfully"}
+    return {"message": "Branch schedule deleted successfully"}
 
 # Initialize admin user if not exists
 @api_router.post("/init/admin")

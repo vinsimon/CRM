@@ -537,7 +537,7 @@ async def create_schedule(schedule_data: ScheduleCreate, admin_user: User = Depe
 
 @api_router.get("/schedule", response_model=List[ScheduleResponse])
 async def get_schedules(admin_user: User = Depends(get_admin_user)):
-    schedules = await db.schedules.find({"is_active": True}).to_list(1000)
+    schedules = await db.schedules.find({"is_active": True}).to_list(None)
     return [ScheduleResponse(**schedule) for schedule in schedules]
 
 @api_router.get("/schedule/my-schedule", response_model=ScheduleResponse)

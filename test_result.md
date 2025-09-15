@@ -308,10 +308,7 @@ metadata:
   run_ui: false
 
 test_plan:
-  current_focus:
-    - "Test enhanced attendance system - Camera functionality and photo uploads"
-    - "Test enhanced attendance system - Late/Undertime status filtering with camera integration"
-    - "Test enhanced attendance system - Backend stability with camera features"
+  current_focus: []
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"

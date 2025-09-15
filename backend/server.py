@@ -324,9 +324,13 @@ async def forgot_password(email_data: dict):
         "used": False
     })
     
-    # TODO: Send email with reset link
-    # For now, we'll just return success (in production, you'd integrate with an email service)
-    logger.info(f"Password reset requested for {email}. Reset token: {reset_token}")
+    # Send password reset email
+    email_sent = await send_password_reset_email(email, reset_token)
+    
+    if email_sent:
+        logging.info(f"Password reset email sent successfully to {email}")
+    else:
+        logging.error(f"Failed to send password reset email to {email}")
     
     return {"message": "If your email is registered, you will receive a password reset link shortly."}
 

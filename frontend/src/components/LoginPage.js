@@ -235,6 +235,75 @@ const LoginPage = ({ onLogin, axiosInstance }) => {
                   'Sign In'
                 )}
               </Button>
+
+              {/* Forgot Password Dialog */}
+              <Dialog open={showForgotPasswordDialog} onOpenChange={setShowForgotPasswordDialog}>
+                <DialogTrigger asChild>
+                  <Button 
+                    type="button" 
+                    variant="link" 
+                    className="text-sm text-indigo-600 hover:text-indigo-800 p-0 h-auto font-normal"
+                  >
+                    Forgot password?
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-md">
+                  <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2">
+                      <Mail className="h-5 w-5 text-indigo-600" />
+                      Reset Password
+                    </DialogTitle>
+                  </DialogHeader>
+                  <form onSubmit={handleForgotPassword} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="reset-email" className="text-sm font-medium text-gray-700">
+                        Email Address
+                      </Label>
+                      <Input
+                        id="reset-email"
+                        type="email"
+                        placeholder="Enter your registered email address"
+                        value={resetEmail}
+                        onChange={(e) => setResetEmail(e.target.value)}
+                        className="focus-ring"
+                        required
+                        disabled={isResettingPassword}
+                      />
+                      <p className="text-xs text-gray-500 mt-1">
+                        We'll send you a link to reset your password
+                      </p>
+                    </div>
+                    <div className="flex gap-2 pt-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setShowForgotPasswordDialog(false);
+                          setResetEmail('');
+                        }}
+                        className="flex-1"
+                        disabled={isResettingPassword}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="submit"
+                        className="flex-1 bg-indigo-600 hover:bg-indigo-700"
+                        disabled={isResettingPassword}
+                      >
+                        {isResettingPassword ? (
+                          <div className="flex items-center justify-center">
+                            <div className="loading-spinner mr-2"></div>
+                            Sending...
+                          </div>
+                        ) : (
+                          'Send Reset Link'
+                        )}
+                      </Button>
+                    </div>
+                  </form>
+                </DialogContent>
+              </Dialog>
             </CardFooter>
           </form>
         </Card>

@@ -101,6 +101,11 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
   };
 
   const handleAttendance = async (type) => {
+    setPendingAttendanceType(type);
+    setIsCameraOpen(true);
+  };
+
+  const handlePhotoCapture = async (photoBlob) => {
     setIsSubmitting(true);
     setIsLoadingLocation(true);
     
@@ -115,11 +120,26 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
         address: `Lat: ${coords.latitude.toFixed(6)}, Lng: ${coords.longitude.toFixed(6)}`
       };
 
-      // Submit attendance with comment
-      await axiosInstance.post('/attendance', {
-        type: type,
-        location: locationData,
-        comment: comment.trim() || null
+      // Prepare form data for file upload
+      const formData = new FormData();
+      formData.append('type', pendingAttendanceType);
+      formData.append('location', JSON.stringify(locationData));
+      if (comment.trim()) {
+        formData.append('comment', comment.trim());
+      }
+      
+      // Add photo if captured
+      if (photoBlob) {
+        const timestamp = new Date().toISOString();
+        const filename = `attendance_${user.employee_id || user.id}_${timestamp}.jpg`;
+        formData.append('photo', photoBlob, filename);
+      }
+
+      // Submit attendance with photo
+      await axiosInstance.post('/attendance', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
       });
 
       // Clear comment after successful submission
@@ -128,7 +148,8 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
       // Refresh today's attendance
       await fetchTodayAttendance();
       
-      toast.success(`${type === 'time_in' ? 'Time In' : 'Time Out'} recorded successfully!`);
+      const photoStatus = photoBlob ? 'with photo' : 'without photo';
+      toast.success(`${pendingAttendanceType === 'time_in' ? 'Time In' : 'Time Out'} recorded successfully ${photoStatus}!`);
       
     } catch (error) {
       console.error('Error recording attendance:', error);
@@ -140,6 +161,8 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
     } finally {
       setIsLoadingLocation(false);
       setIsSubmitting(false);
+      setPendingAttendanceType(null);
+      setIsCameraOpen(false);
     }
   };
 

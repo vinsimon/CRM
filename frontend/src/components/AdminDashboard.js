@@ -97,6 +97,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     start_time: '09:00',
     end_time: '17:00'
   });
+  const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
+  const [selectedPhotoRecord, setSelectedPhotoRecord] = useState(null);
 
   useEffect(() => {
     fetchEmployees();

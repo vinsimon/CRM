@@ -3855,40 +3855,40 @@ class SimplifiedForgotPasswordTester:
         return self.tests_passed == self.tests_run
 
 def main():
-    """Main test execution - Run comprehensive attendance system tests"""
-    print("🚀 COMPREHENSIVE ATTENDANCE SYSTEM TESTING")
+    """Main test execution - Run simplified forgot password tests as requested"""
+    print("🚀 SIMPLIFIED FORGOT PASSWORD FUNCTIONALITY TESTING")
     print("=" * 80)
-    print("Testing complete attendance system after removing logo animation")
-    print("and configuring direct Google Drive photo uploads:")
-    print("- All authentication endpoints (login, forgot password, reset password)")
-    print("- Attendance creation with multipart form data and photos")
-    print("- Google Drive service configuration for folder 1EWVVjQqcvJ1LVwPoYLIDSHAw9128PR-t")
-    print("- Dashboard stats with late/undertime tracking")
-    print("- Branch scheduling system functionality")
-    print("- Photo upload tests with graceful fallback")
-    print("- Reports & filtering with status fields")
-    print("- Admin management functions")
-    print("- System integration without animation delays")
-    print("- Backend performance and stability")
+    print("Testing the new simplified forgot password functionality as requested:")
+    print("- Step 1: POST /auth/forgot-password with only email field to verify email exists")
+    print("- Test that it returns {\"email_exists\": true} for valid registered emails")
+    print("- Test that it returns 404 error for non-existent emails")
+    print("- Step 2: POST /auth/forgot-password with email and new_password to reset password")
+    print("- Verify password validation (minimum 6 characters)")
+    print("- Test successful password reset for existing users")
+    print("- Test the complete two-step flow: email verification → password reset")
+    print("- Verify that the old password no longer works after reset")
+    print("- Test login with the new password after successful reset")
+    print("- Test error handling for various scenarios (invalid email, weak password, etc.)")
     print("=" * 80)
     
-    # Run comprehensive attendance system tests
-    comprehensive_tester = ComprehensiveAttendanceSystemTester()
-    success = comprehensive_tester.run_comprehensive_tests()
+    # Run simplified forgot password tests
+    forgot_password_tester = SimplifiedForgotPasswordTester()
+    forgot_password_success = forgot_password_tester.run_simplified_forgot_password_tests()
     
     print("\n" + "=" * 80)
     print("🏁 FINAL RESULTS")
     print("=" * 80)
     
-    print(f"Comprehensive Attendance System Tests: {comprehensive_tester.tests_passed}/{comprehensive_tester.tests_run} passed")
+    print(f"Simplified Forgot Password Tests: {forgot_password_tester.tests_passed}/{forgot_password_tester.tests_run} passed")
     
-    if success:
-        print("✅ ALL TESTS PASSED! Complete attendance system with photo uploads is fully functional.")
-        print("✅ System is ready for direct photo uploads to Google Drive without animation interference.")
+    if forgot_password_success:
+        print("✅ ALL SIMPLIFIED FORGOT PASSWORD TESTS PASSED!")
+        print("✅ The new direct password reset functionality is fully operational.")
+        print("✅ Email verification and password reset flow working correctly.")
     else:
-        print(f"❌ {comprehensive_tester.tests_run - comprehensive_tester.tests_passed} tests FAILED! Please review the issues above.")
+        print(f"❌ {forgot_password_tester.tests_run - forgot_password_tester.tests_passed} tests FAILED! Please review the issues above.")
         
-    return 0 if success else 1
+    return 0 if forgot_password_success else 1
 
 if __name__ == "__main__":
     sys.exit(main())

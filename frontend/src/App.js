@@ -63,7 +63,6 @@ function App() {
       try {
         const parsedUser = JSON.parse(userData);
         setUser(parsedUser);
-        setShowAnimation(false); // Skip animation if user is already logged in
       } catch (e) {
         localStorage.removeItem('token');
         localStorage.removeItem('user');

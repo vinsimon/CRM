@@ -14,6 +14,9 @@ const LoginPage = ({ onLogin, axiosInstance }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [showForgotPasswordDialog, setShowForgotPasswordDialog] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [showAnimation, setShowAnimation] = useState(true);
   const [logoAnimationPhase, setLogoAnimationPhase] = useState('initial');
 

@@ -662,7 +662,7 @@ async def create_attendance(
                 )
                 
                 if upload_result:
-                    attendance_dict["photo_url"] = upload_result.get("shareable_url")
+                    attendance_dict["photo_url"] = upload_result.get("photo_url")
                     logging.info(f"Photo uploaded successfully for {current_user.full_name}: {upload_result.get('filename')}")
                 else:
                     logging.warning(f"Photo upload failed for {current_user.full_name}")

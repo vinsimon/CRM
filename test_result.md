@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Critical bug fix: The 'Time Out' button on the employee dashboard becomes unpressable after the fourth login attempt. Additionally, implement database timezone change to UTC+8 (Taipei) for all attendance records and display."
+user_problem_statement: "Test the current backend authentication system and check if admin credentials exist. The login form is showing 401 Unauthorized errors when trying to login with admin@example.com / admin123. Please: 1. Test if there are any existing admin accounts in the database 2. Test the login endpoint with different credentials 3. If no admin exists, test creating a new admin account 4. Verify that the JWT authentication is working properly 5. Check all authentication-related endpoints"
 
 backend:
   - task: "Fix Time Out button functionality"

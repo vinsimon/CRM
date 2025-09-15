@@ -2579,6 +2579,11 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                 {activeMenuItem === 'schedules' && 'Employee Schedules'}
                 {activeMenuItem === 'employees' && 'Employee Management'}
                 {activeMenuItem === 'settings' && 'System Settings'}
+                {activeMenuItem === 'payroll-dashboard' && 'Payroll Dashboard'}
+                {activeMenuItem === 'new-employee' && 'New Employee Registration'}
+                {activeMenuItem === 'employee-management' && 'Payroll Employee Management'}
+                {activeMenuItem === 'payroll-attendance' && 'Payroll Attendance Report'}
+                {activeMenuItem === 'payslip' && 'Payslip Management'}
               </h1>
               <p className="text-sm text-gray-500 mt-1">
                 {activeMenuItem === 'dashboard' && 'Real-time attendance monitoring and analytics'}
@@ -2587,6 +2592,11 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                 {activeMenuItem === 'schedules' && 'Manage employee work schedules'}
                 {activeMenuItem === 'employees' && 'Manage employee accounts and information'}
                 {activeMenuItem === 'settings' && 'Manage administrator accounts and system configuration'}
+                {activeMenuItem === 'payroll-dashboard' && 'Overview of payroll system and employee management'}
+                {activeMenuItem === 'new-employee' && 'Register employees from HRIS database for payroll processing'}
+                {activeMenuItem === 'employee-management' && 'Manage payroll employees and their compensation details'}
+                {activeMenuItem === 'payroll-attendance' && 'View attendance data with late and undertime tracking'}
+                {activeMenuItem === 'payslip' && 'Manage employee payslips with income and deduction tracking'}
               </p>
             </div>
           </div>

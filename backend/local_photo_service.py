@@ -64,12 +64,9 @@ class LocalPhotoService:
             with open(file_path, 'wb') as f:
                 f.write(photo_data)
             
-            # Generate URL for accessing the photo
-            relative_path = os.path.join(year, month, day, unique_filename)
-            photo_url = f"{self.base_url}/{relative_path}".replace('\\', '/')  # Ensure forward slashes
-            
-            # Make URL accessible from frontend (will be served by FastAPI static files)
-            # URL will be: http://your-backend-url/uploads/photos/YYYY/MM/DD/filename.jpg
+            # Generate URL for accessing the photo via the photo serving endpoint
+            # This will be served by the /api/photos/{year}/{month}/{day}/{filename} endpoint
+            photo_url = f"/api/photos/{year}/{month}/{day}/{unique_filename}"
             
             result = {
                 'file_path': file_path,

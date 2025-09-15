@@ -14,7 +14,7 @@ A stunning logo animation has been implemented that shows a photo gallery with a
 ### Step 1: Get Your Google Drive Image URLs
 Since the provided Google Drive folder is private, you need to make your images publicly accessible:
 
-1. Open your Google Drive folder: https://drive.google.com/drive/folders/1J-wmSe8hNBBjt5FQ0CmXpqjFKGvgJ-2l
+1. Open your Google Drive folder: https://drive.google.com/drive/folders/1L0IJ_RfIGcTqSu_xAqKIai6heh3gHMoD?usp=sharing
 2. For each image you want to use:
    - Right-click the image
    - Select "Get link"

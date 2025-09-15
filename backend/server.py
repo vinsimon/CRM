@@ -925,6 +925,37 @@ async def delete_branch_schedule(schedule_id: str, admin_user: User = Depends(ge
         )
     return {"message": "Branch schedule deleted successfully"}
 
+# Photo serving endpoint
+@api_router.get("/photos/{year}/{month}/{day}/{filename}")
+async def serve_photo(year: str, month: str, day: str, filename: str):
+    """Serve uploaded photos directly"""
+    try:
+        photo_path = os.path.join("/app/uploads/photos", year, month, day, filename)
+        
+        if not os.path.exists(photo_path):
+            raise HTTPException(status_code=404, detail="Photo not found")
+        
+        return FileResponse(
+            path=photo_path,
+            media_type="image/jpeg",
+            headers={"Cache-Control": "public, max-age=3600"}  # Cache for 1 hour
+        )
+    except Exception as e:
+        logging.error(f"Error serving photo: {str(e)}")
+        raise HTTPException(status_code=500, detail="Error serving photo")
+
+# Photo stats endpoint for admin
+@api_router.get("/photos/stats")
+async def get_photo_stats(admin_user: User = Depends(get_admin_user)):
+    """Get photo storage statistics"""
+    try:
+        from local_photo_service import local_photo_service
+        stats = local_photo_service.get_photo_stats()
+        return stats
+    except Exception as e:
+        logging.error(f"Error getting photo stats: {str(e)}")
+        return {"error": str(e)}
+
 # Initialize admin user if not exists
 @api_router.post("/init/admin")
 async def init_admin():

@@ -372,6 +372,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     try {
       await axiosInstance.post('/admins', newAdmin);
       toast.success('Admin created successfully!');
+      setIsCreateAdminDialogOpen(false);
       setNewAdmin({ email: '', password: '', full_name: '' });
       fetchAdmins();
     } catch (error) {

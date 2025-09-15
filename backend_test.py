@@ -3016,90 +3016,110 @@ def main():
     """Main test execution"""
     import sys
     
-    # Check if we should run only timezone tests
-    if len(sys.argv) > 1 and sys.argv[1] == "timezone":
-        tester = AttendanceGPSAPITester()
-        success = tester.run_timezone_tests_only()
-        return 0 if success else 1
-    elif len(sys.argv) > 1 and sys.argv[1] == "auth":
-        # Run only authentication tests
-        auth_tester = AuthenticationTester()
+    # Check command line arguments for specific test types
+    if len(sys.argv) > 1:
+        test_type = sys.argv[1].lower()
         
-        print("🔐 AUTHENTICATION SYSTEM TESTING")
-        print("=" * 80)
-        print("Testing backend authentication system and admin credentials...")
-        print("Checking if admin@example.com / admin123 credentials work...")
-        print("=" * 80)
-        
-        success = auth_tester.run_authentication_tests()
-        
-        print("\n" + "=" * 80)
-        print(f"🏁 Authentication Tests Complete: {auth_tester.tests_passed}/{auth_tester.tests_run} passed")
-        
-        if success:
-            print("✅ Authentication system is working correctly!")
-        else:
-            print(f"❌ {auth_tester.tests_run - auth_tester.tests_passed} authentication tests FAILED!")
-            
-        return 0 if success else 1
-    elif len(sys.argv) > 1 and sys.argv[1] == "password":
-        # Run only password reset tests
-        password_tester = PasswordResetTester()
-        
-        print("🔐 PASSWORD RESET FUNCTIONALITY TESTING")
-        print("=" * 80)
-        print("Testing forgot password email functionality...")
-        print("Testing reset password endpoint with tokens...")
-        print("Testing SMTP configuration...")
-        print("=" * 80)
-        
-        success = password_tester.run_password_reset_tests()
-        
-        print("\n" + "=" * 80)
-        print(f"🏁 Password Reset Tests Complete: {password_tester.tests_passed}/{password_tester.tests_run} passed")
-        
-        if success:
-            print("✅ Password reset functionality is working correctly!")
-        else:
-            print(f"❌ {password_tester.tests_run - password_tester.tests_passed} password reset tests FAILED!")
-            
-        return 0 if success else 1
-    else:
-        # Run authentication tests first, then full system tests
-        auth_tester = AuthenticationTester()
-        
-        print("🔐 AUTHENTICATION SYSTEM TESTING")
-        print("=" * 80)
-        print("Testing backend authentication system and admin credentials...")
-        print("Checking if admin@example.com / admin123 credentials work...")
-        print("=" * 80)
-        
-        auth_passed = auth_tester.run_authentication_tests()
-        
-        print("\n" + "=" * 80)
-        print(f"🏁 Authentication Tests Complete: {auth_tester.tests_passed}/{auth_tester.tests_run} passed")
-        
-        if auth_passed:
-            print("✅ Authentication system is working correctly!")
-            print("\n" + "🚀 Running Full System Tests...")
+        if test_type == "enhanced":
+            # Run enhanced attendance system tests
+            print("🚀 ENHANCED ATTENDANCE SYSTEM TESTING")
+            print("=" * 80)
+            print("Testing new functionality:")
+            print("- Email functionality (forgot password)")
+            print("- Branch-based scheduling (CRUD operations)")
+            print("- Late/Undertime tracking")
+            print("- Updated attendance records with status fields")
             print("=" * 80)
             
-            tester = AttendanceGPSAPITester()
-            all_passed = tester.run_all_tests()
+            tester = EnhancedAttendanceSystemTester()
+            success = tester.run_enhanced_attendance_tests()
             
-            print("=" * 80)
-            print(f"🏁 All Tests Complete: {tester.tests_passed}/{tester.tests_run} passed")
+            print("\n" + "=" * 80)
+            print(f"🏁 Enhanced Attendance Tests Complete: {tester.tests_passed}/{tester.tests_run} passed")
             
-            if all_passed:
-                print("✅ All tests PASSED! The HRIS system is working correctly.")
-                return 0
+            if success:
+                print("✅ Enhanced attendance system is working correctly!")
             else:
-                print(f"❌ {tester.tests_run - tester.tests_passed} tests FAILED! Please check the issues above.")
-                return 1
+                print(f"❌ {tester.tests_run - tester.tests_passed} enhanced attendance tests FAILED!")
+                
+            return 0 if success else 1
+            
+        elif test_type == "timezone":
+            tester = AttendanceGPSAPITester()
+            success = tester.run_timezone_tests_only()
+            return 0 if success else 1
+            
+        elif test_type == "auth":
+            # Run only authentication tests
+            auth_tester = AuthenticationTester()
+            
+            print("🔐 AUTHENTICATION SYSTEM TESTING")
+            print("=" * 80)
+            print("Testing backend authentication system and admin credentials...")
+            print("Checking if admin@example.com / admin123 credentials work...")
+            print("=" * 80)
+            
+            success = auth_tester.run_authentication_tests()
+            
+            print("\n" + "=" * 80)
+            print(f"🏁 Authentication Tests Complete: {auth_tester.tests_passed}/{auth_tester.tests_run} passed")
+            
+            if success:
+                print("✅ Authentication system is working correctly!")
+            else:
+                print(f"❌ {auth_tester.tests_run - auth_tester.tests_passed} authentication tests FAILED!")
+                
+            return 0 if success else 1
+            
+        elif test_type == "password":
+            # Run only password reset tests
+            password_tester = PasswordResetTester()
+            
+            print("🔐 PASSWORD RESET FUNCTIONALITY TESTING")
+            print("=" * 80)
+            print("Testing forgot password email functionality...")
+            print("Testing reset password endpoint with tokens...")
+            print("Testing SMTP configuration...")
+            print("=" * 80)
+            
+            success = password_tester.run_password_reset_tests()
+            
+            print("\n" + "=" * 80)
+            print(f"🏁 Password Reset Tests Complete: {password_tester.tests_passed}/{password_tester.tests_run} passed")
+            
+            if success:
+                print("✅ Password reset functionality is working correctly!")
+            else:
+                print(f"❌ {password_tester.tests_run - password_tester.tests_passed} password reset tests FAILED!")
+                
+            return 0 if success else 1
         else:
-            print(f"❌ {auth_tester.tests_run - auth_tester.tests_passed} authentication tests FAILED!")
-            print("⚠️  Skipping full system tests due to authentication failures.")
+            print(f"Unknown test type: {test_type}")
+            print("Available options: enhanced, auth, password, timezone")
             return 1
+    else:
+        # Default: Run enhanced attendance system tests
+        print("🚀 ENHANCED ATTENDANCE SYSTEM TESTING (Default)")
+        print("=" * 80)
+        print("Testing new functionality:")
+        print("- Email functionality (forgot password)")
+        print("- Branch-based scheduling (CRUD operations)")
+        print("- Late/Undertime tracking")
+        print("- Updated attendance records with status fields")
+        print("=" * 80)
+        
+        tester = EnhancedAttendanceSystemTester()
+        success = tester.run_enhanced_attendance_tests()
+        
+        print("\n" + "=" * 80)
+        print(f"🏁 Enhanced Attendance Tests Complete: {tester.tests_passed}/{tester.tests_run} passed")
+        
+        if success:
+            print("✅ Enhanced attendance system is working correctly!")
+        else:
+            print(f"❌ {tester.tests_run - tester.tests_passed} enhanced attendance tests FAILED!")
+            
+        return 0 if success else 1
 
 if __name__ == "__main__":
     sys.exit(main())

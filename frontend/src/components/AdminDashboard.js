@@ -183,7 +183,10 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     }
 
     if (reportFilters.employeeId !== 'all') {
-      filtered = filtered.filter(record => record.user_id === reportFilters.employeeId);
+      const searchName = reportFilters.employeeId.toLowerCase();
+      filtered = filtered.filter(record => 
+        record.user_name && record.user_name.toLowerCase().includes(searchName)
+      );
     }
 
     if (reportFilters.attendanceType !== 'all') {

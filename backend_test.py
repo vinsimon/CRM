@@ -2380,6 +2380,7 @@ class PasswordResetTester:
     def test_reset_password_expired_token(self):
         """Test reset password with expired token"""
         # Create an expired token
+        from datetime import datetime, timedelta, timezone
         SECRET_KEY = "your-super-secret-jwt-key-change-in-production-2024"
         
         payload = {

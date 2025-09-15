@@ -800,6 +800,25 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                 className="w-full"
               />
             </div>
+
+            <div>
+              <Label>Status Filter</Label>
+              <Select
+                value={reportFilters.status || 'all'}
+                onValueChange={(value) => setReportFilters({...reportFilters, status: value})}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="on_time">On Time</SelectItem>
+                  <SelectItem value="late">Late</SelectItem>
+                  <SelectItem value="undertime">Undertime</SelectItem>
+                  <SelectItem value="no_schedule">No Schedule</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           <div className="flex gap-2 mt-4">

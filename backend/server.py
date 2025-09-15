@@ -13,7 +13,6 @@ from typing import List, Optional
 import uuid
 from datetime import datetime, timezone, timedelta
 import jwt
-from jwt.exceptions import InvalidTokenError as JWTError
 from passlib.context import CryptContext
 import aiosmtplib
 from email.mime.text import MIMEText

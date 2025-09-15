@@ -637,6 +637,215 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     printWindow.print();
   };
 
+  const renderContent = () => {
+    switch (activeMenuItem) {
+      case 'dashboard':
+        return (
+          <div className="space-y-6">
+            {/* Stats Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <Card className="glass shadow-lg border-0 card-hover fade-in">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-gray-600">Total Employees</CardTitle>
+                  <Users className="h-5 w-5 text-indigo-600" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold text-gray-900">{stats.total_employees || 0}</div>
+                  <div className="text-xs text-gray-500 mt-1">Active employees</div>
+                </CardContent>
+              </Card>
+
+              <Card className="glass shadow-lg border-0 card-hover fade-in" style={{ animationDelay: '0.1s' }}>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-gray-600">Present Today</CardTitle>
+                  <UserCheck className="h-5 w-5 text-green-600" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold text-green-600">{stats.present_today || 0}</div>
+                  <div className="text-xs text-gray-500 mt-1">
+                    Unique employees clocked in
+                    {stats.total_time_ins_today && stats.total_time_ins_today > stats.present_today && (
+                      <span className="ml-1">({stats.total_time_ins_today} total check-ins)</span>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="glass shadow-lg border-0 card-hover fade-in" style={{ animationDelay: '0.2s' }}>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-gray-600">Absent Today</CardTitle>
+                  <UserX className="h-5 w-5 text-red-600" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold text-red-600">{stats.absent_today || 0}</div>
+                  <div className="text-xs text-gray-500 mt-1">Employees not checked in</div>
+                </CardContent>
+              </Card>
+
+              <Card className="glass shadow-lg border-0 card-hover fade-in" style={{ animationDelay: '0.3s' }}>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-gray-600">Attendance Rate</CardTitle>
+                  <TrendingUp className="h-5 w-5 text-blue-600" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold text-blue-600">{stats.attendance_rate || 0}%</div>
+                  <div className="text-xs text-gray-500 mt-1">
+                    {stats.employees_still_in !== undefined && (
+                      <span>{stats.employees_still_in} still in office</span>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Recent Activity */}
+            <Card className="glass shadow-lg border-0 fade-in" style={{ animationDelay: '0.4s' }}>
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <Activity className="h-5 w-5 text-indigo-600" />
+                  <span>Today's Activity</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3 max-h-96 overflow-y-auto">
+                  {getTodayAttendance().slice(0, 10).map((record) => (
+                    <div key={record.id} className="flex items-center justify-between p-3 bg-white bg-opacity-50 rounded-lg hover:bg-white hover:bg-opacity-70 transition-colors">
+                      <div className="flex items-center space-x-3 flex-1">
+                        <div className={`h-2 w-2 rounded-full ${record.type === 'time_in' ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                        <div className="flex-1">
+                          <p className="font-medium text-gray-900">{record.user_name}</p>
+                          <div className="flex items-center space-x-2 text-sm text-gray-500">
+                            <span className="capitalize">{record.type.replace('_', ' ')}</span>
+                            <span>•</span>
+                            <span>{formatTimestampFromBackend(record.timestamp)}</span>
+                            {record.location && (
+                              <>
+                                <span>•</span>
+                                <MapPin className="h-3 w-3 inline" />
+                              </>
+                            )}
+                          </div>
+                          {record.comment && (
+                            <div className="mt-1 p-1 bg-blue-50 rounded text-xs text-blue-800">
+                              <MessageSquare className="h-3 w-3 inline mr-1" />
+                              {record.comment}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex space-x-1 ml-4">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setSelectedAttendance(record);
+                            setIsEditAttendanceDialogOpen(true);
+                          }}
+                          className="text-blue-600 hover:text-blue-800 hover:bg-blue-50 p-1 h-auto"
+                          title="Edit attendance record"
+                        >
+                          <Edit className="h-3 w-3" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleDeleteAttendance(record.id, record.user_name)}
+                          className="text-red-600 hover:text-red-800 hover:bg-red-50 p-1 h-auto"
+                          title="Delete attendance record"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                  {getTodayAttendance().length === 0 && (
+                    <p className="text-center text-gray-500 py-8">No activity today</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        );
+      case 'attendance':
+        return (
+          <div className="space-y-6">
+            {Object.entries(getEmployeesByBranch()).map(([branch, branchEmployees]) => (
+              <Card key={branch} className="glass shadow-lg border-0">
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <Building2 className="h-5 w-5 text-indigo-600" />
+                    <span>{branch}</span>
+                    <span className="text-sm font-normal text-gray-500">({branchEmployees.length} employees)</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {branchEmployees.map((employee) => {
+                      const todayAttendance = attendance.filter(record => 
+                        record.user_id === employee.id && 
+                        new Date(record.timestamp).toDateString() === new Date().toDateString()
+                      );
+                      const isPresent = todayAttendance.some(record => record.type === 'time_in');
+                      const hasTimeOut = todayAttendance.some(record => record.type === 'time_out');
+                      
+                      return (
+                        <div key={employee.id} className={`p-4 rounded-lg border-2 transition-colors ${
+                          isPresent 
+                            ? hasTimeOut 
+                              ? 'bg-yellow-50 border-yellow-200' 
+                              : 'bg-green-50 border-green-200'
+                            : 'bg-gray-50 border-gray-200'
+                        }`}>
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <h3 className="font-medium text-gray-900">{employee.full_name}</h3>
+                              <p className="text-sm text-gray-500">{employee.position || 'N/A'}</p>
+                              <p className="text-xs text-gray-400">{employee.employee_id || 'No ID'}</p>
+                            </div>
+                            <div className={`h-3 w-3 rounded-full ${
+                              isPresent 
+                                ? hasTimeOut 
+                                  ? 'bg-yellow-500' 
+                                  : 'bg-green-500'
+                                : 'bg-gray-400'
+                            }`}></div>
+                          </div>
+                          <div className="mt-2 text-xs">
+                            <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${
+                              isPresent 
+                                ? hasTimeOut 
+                                  ? 'bg-yellow-100 text-yellow-800' 
+                                  : 'bg-green-100 text-green-800'
+                                : 'bg-gray-100 text-gray-800'
+                            }`}>
+                              {isPresent 
+                                ? hasTimeOut 
+                                  ? 'Completed' 
+                                  : 'Present'
+                                : 'Absent'
+                              }
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        );
+      case 'reports':
+        return <div>Reports content will be shown here</div>;
+      case 'schedules':
+        return <div>Schedules content will be shown here</div>;
+      case 'employees':
+        return <div>Employee management content will be shown here</div>;
+      default:
+        return <div>Select a menu item</div>;
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-indigo-50">
       {/* Header */}

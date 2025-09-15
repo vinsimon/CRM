@@ -3891,5 +3891,325 @@ def main():
         
     return 0 if forgot_password_success else 1
 
+class ForgotPasswordDiagnosticTester:
+    def __init__(self, base_url="https://chronostaff-1.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.admin_token = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name, success, message="", response_data=None):
+        """Log test results"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            status = "✅ PASS"
+        else:
+            status = "❌ FAIL"
+        
+        result = f"{status} - {name}: {message}"
+        print(result)
+        self.test_results.append({
+            "name": name,
+            "success": success,
+            "message": message,
+            "response_data": response_data
+        })
+        return success
+
+    def make_request(self, method, endpoint, data=None, token=None, expected_status=200):
+        """Make HTTP request with error handling"""
+        url = f"{self.api_url}/{endpoint}"
+        headers = {'Content-Type': 'application/json'}
+        
+        if token:
+            headers['Authorization'] = f'Bearer {token}'
+
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, timeout=10)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=headers, timeout=10)
+            else:
+                return False, {"error": "Invalid HTTP method"}
+
+            success = response.status_code == expected_status
+            try:
+                response_data = response.json()
+            except:
+                response_data = {"status_code": response.status_code, "text": response.text}
+
+            return success, response_data
+
+        except requests.exceptions.RequestException as e:
+            return False, {"error": str(e)}
+
+    def test_forgot_password_step1_valid_email(self):
+        """Test Step 1: POST /auth/forgot-password with valid email only"""
+        test_data = {"email": "admin@example.com"}
+        
+        success, response = self.make_request('POST', 'auth/forgot-password', test_data, expected_status=200)
+        
+        if success:
+            email_exists = response.get('email_exists')
+            message_text = response.get('message', '')
+            
+            if email_exists is True:
+                message = f"Step 1 PASSED: Email verification successful - {message_text}"
+            else:
+                message = f"Step 1 PARTIAL: Response received but email_exists not true - {response}"
+                success = False
+        else:
+            message = f"Step 1 FAILED: {response.get('detail', 'Unknown error')} - Status: {response.get('status_code', 'Unknown')}"
+        
+        return self.log_test("Forgot Password Step 1 - Valid Email", success, message, response)
+
+    def test_forgot_password_step1_invalid_email(self):
+        """Test Step 1: POST /auth/forgot-password with invalid email"""
+        test_data = {"email": "nonexistent@test.com"}
+        
+        success, response = self.make_request('POST', 'auth/forgot-password', test_data, expected_status=404)
+        
+        if success:  # success means we got expected 404
+            message = f"Step 1 Invalid Email PASSED: Correctly returned 404 - {response.get('detail', 'Email not found')}"
+        else:
+            message = f"Step 1 Invalid Email FAILED: Expected 404 but got {response.get('status_code', 'Unknown')} - {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Forgot Password Step 1 - Invalid Email", success, message, response)
+
+    def test_forgot_password_step2_valid_reset(self):
+        """Test Step 2: POST /auth/forgot-password with email and new password"""
+        test_data = {
+            "email": "admin@example.com",
+            "new_password": "newpassword123"
+        }
+        
+        success, response = self.make_request('POST', 'auth/forgot-password', test_data, expected_status=200)
+        
+        if success:
+            message_text = response.get('message', '')
+            if 'successful' in message_text.lower():
+                message = f"Step 2 PASSED: Password reset successful - {message_text}"
+            else:
+                message = f"Step 2 PARTIAL: Response received but success message unclear - {response}"
+                success = False
+        else:
+            message = f"Step 2 FAILED: {response.get('detail', 'Unknown error')} - Status: {response.get('status_code', 'Unknown')}"
+        
+        return self.log_test("Forgot Password Step 2 - Valid Reset", success, message, response)
+
+    def test_forgot_password_step2_short_password(self):
+        """Test Step 2: POST /auth/forgot-password with short password"""
+        test_data = {
+            "email": "admin@example.com",
+            "new_password": "123"  # Too short
+        }
+        
+        success, response = self.make_request('POST', 'auth/forgot-password', test_data, expected_status=400)
+        
+        if success:  # success means we got expected 400
+            message = f"Short Password Validation PASSED: Correctly rejected short password - {response.get('detail', 'Password validation error')}"
+        else:
+            message = f"Short Password Validation FAILED: Expected 400 but got {response.get('status_code', 'Unknown')} - {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Forgot Password Step 2 - Short Password", success, message, response)
+
+    def test_forgot_password_step2_invalid_email(self):
+        """Test Step 2: POST /auth/forgot-password with invalid email and password"""
+        test_data = {
+            "email": "nonexistent@test.com",
+            "new_password": "newpassword123"
+        }
+        
+        success, response = self.make_request('POST', 'auth/forgot-password', test_data, expected_status=404)
+        
+        if success:  # success means we got expected 404
+            message = f"Step 2 Invalid Email PASSED: Correctly returned 404 - {response.get('detail', 'Email not found')}"
+        else:
+            message = f"Step 2 Invalid Email FAILED: Expected 404 but got {response.get('status_code', 'Unknown')} - {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Forgot Password Step 2 - Invalid Email", success, message, response)
+
+    def test_forgot_password_missing_email(self):
+        """Test validation: POST /auth/forgot-password with missing email"""
+        test_data = {}  # No email field
+        
+        success, response = self.make_request('POST', 'auth/forgot-password', test_data, expected_status=400)
+        
+        if success:  # success means we got expected 400
+            message = f"Missing Email Validation PASSED: Correctly rejected missing email - {response.get('detail', 'Email is required')}"
+        else:
+            message = f"Missing Email Validation FAILED: Expected 400 but got {response.get('status_code', 'Unknown')} - {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Forgot Password - Missing Email", success, message, response)
+
+    def test_forgot_password_empty_email(self):
+        """Test validation: POST /auth/forgot-password with empty email"""
+        test_data = {"email": ""}  # Empty email
+        
+        success, response = self.make_request('POST', 'auth/forgot-password', test_data, expected_status=400)
+        
+        if success:  # success means we got expected 400
+            message = f"Empty Email Validation PASSED: Correctly rejected empty email - {response.get('detail', 'Email is required')}"
+        else:
+            message = f"Empty Email Validation FAILED: Expected 400 but got {response.get('status_code', 'Unknown')} - {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Forgot Password - Empty Email", success, message, response)
+
+    def test_login_with_reset_password(self):
+        """Test that login works with reset password"""
+        # First reset the password back to original
+        reset_data = {
+            "email": "admin@example.com",
+            "new_password": "admin123"
+        }
+        reset_success, reset_response = self.make_request('POST', 'auth/forgot-password', reset_data)
+        
+        if not reset_success:
+            return self.log_test("Login with Reset Password", False, "Failed to reset password for test", reset_response)
+        
+        # Now try to login with the reset password
+        login_data = {"email": "admin@example.com", "password": "admin123"}
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+        
+        if success:
+            message = f"Login After Reset PASSED: Successfully logged in with reset password"
+        else:
+            message = f"Login After Reset FAILED: Could not login with reset password - {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Login with Reset Password", success, message, response)
+
+    def test_complete_forgot_password_flow(self):
+        """Test complete two-step forgot password flow"""
+        print("\n🔄 Testing Complete Forgot Password Flow:")
+        
+        # Step 1: Verify email exists
+        step1_data = {"email": "admin@example.com"}
+        step1_success, step1_response = self.make_request('POST', 'auth/forgot-password', step1_data)
+        
+        if not step1_success:
+            return self.log_test("Complete Forgot Password Flow", False, f"Step 1 failed: {step1_response.get('detail', 'Unknown error')}", step1_response)
+        
+        # Step 2: Reset password
+        step2_data = {
+            "email": "admin@example.com",
+            "new_password": "temporarypassword123"
+        }
+        step2_success, step2_response = self.make_request('POST', 'auth/forgot-password', step2_data)
+        
+        if not step2_success:
+            return self.log_test("Complete Forgot Password Flow", False, f"Step 2 failed: {step2_response.get('detail', 'Unknown error')}", step2_response)
+        
+        # Step 3: Login with new password
+        login_data = {"email": "admin@example.com", "password": "temporarypassword123"}
+        login_success, login_response = self.make_request('POST', 'auth/login', login_data)
+        
+        if not login_success:
+            return self.log_test("Complete Forgot Password Flow", False, f"Login with new password failed: {login_response.get('detail', 'Unknown error')}", login_response)
+        
+        # Step 4: Reset password back to original
+        reset_back_data = {
+            "email": "admin@example.com",
+            "new_password": "admin123"
+        }
+        reset_back_success, reset_back_response = self.make_request('POST', 'auth/forgot-password', reset_back_data)
+        
+        if reset_back_success:
+            message = f"Complete Flow PASSED: Email verification → Password reset → Login with new password → Reset back to original - All steps successful"
+        else:
+            message = f"Complete Flow PARTIAL: Main flow worked but failed to reset back to original password"
+        
+        return self.log_test("Complete Forgot Password Flow", True, message, {
+            "step1": step1_response,
+            "step2": step2_response,
+            "login": login_response,
+            "reset_back": reset_back_response
+        })
+
+    def test_endpoint_accessibility(self):
+        """Test that the forgot password endpoint is accessible"""
+        # Test with a simple GET request to see if endpoint exists
+        try:
+            url = f"{self.api_url}/auth/forgot-password"
+            response = requests.get(url, timeout=10)
+            
+            # GET should return 405 Method Not Allowed, which means endpoint exists
+            if response.status_code == 405:
+                message = f"Endpoint Accessibility PASSED: Endpoint exists and responds (405 Method Not Allowed for GET is expected)"
+                success = True
+            elif response.status_code == 404:
+                message = f"Endpoint Accessibility FAILED: Endpoint not found (404)"
+                success = False
+            else:
+                message = f"Endpoint Accessibility PARTIAL: Endpoint responds with status {response.status_code}"
+                success = True
+                
+        except requests.exceptions.RequestException as e:
+            message = f"Endpoint Accessibility FAILED: Network error - {str(e)}"
+            success = False
+        
+        return self.log_test("Forgot Password Endpoint Accessibility", success, message, {"status_code": response.status_code if 'response' in locals() else None})
+
+    def run_forgot_password_diagnostic_tests(self):
+        """Run comprehensive forgot password diagnostic tests"""
+        print("🔍 Starting Forgot Password Diagnostic Tests")
+        print("=" * 70)
+        
+        # Test endpoint accessibility first
+        self.test_endpoint_accessibility()
+        
+        print("\n📧 Step 1 Tests: Email Verification")
+        print("-" * 50)
+        self.test_forgot_password_step1_valid_email()
+        self.test_forgot_password_step1_invalid_email()
+        
+        print("\n🔑 Step 2 Tests: Password Reset")
+        print("-" * 50)
+        self.test_forgot_password_step2_valid_reset()
+        self.test_forgot_password_step2_short_password()
+        self.test_forgot_password_step2_invalid_email()
+        
+        print("\n✅ Validation Tests")
+        print("-" * 50)
+        self.test_forgot_password_missing_email()
+        self.test_forgot_password_empty_email()
+        
+        print("\n🔄 Integration Tests")
+        print("-" * 50)
+        self.test_login_with_reset_password()
+        self.test_complete_forgot_password_flow()
+        
+        print("=" * 70)
+        print(f"🏁 Forgot Password Diagnostic Tests Complete: {self.tests_passed}/{self.tests_run} passed")
+        
+        if self.tests_passed == self.tests_run:
+            print("✅ All forgot password diagnostic tests PASSED!")
+        else:
+            print(f"❌ {self.tests_run - self.tests_passed} forgot password diagnostic tests FAILED!")
+            
+        return self.tests_passed == self.tests_run
+
 if __name__ == "__main__":
-    sys.exit(main())
+    # Run forgot password diagnostic tests as requested
+    print("🚀 Starting Forgot Password Diagnostic Testing")
+    print("=" * 80)
+    
+    forgot_password_tester = ForgotPasswordDiagnosticTester()
+    forgot_password_passed = forgot_password_tester.run_forgot_password_diagnostic_tests()
+    
+    print("\n" + "=" * 80)
+    print("🏁 FORGOT PASSWORD DIAGNOSTIC TESTS COMPLETE")
+    print("=" * 80)
+    
+    if forgot_password_passed:
+        print("✅ ALL FORGOT PASSWORD TESTS PASSED!")
+        sys.exit(0)
+    else:
+        print("❌ SOME FORGOT PASSWORD TESTS FAILED!")
+        sys.exit(1)

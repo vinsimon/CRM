@@ -602,28 +602,92 @@ def _calculate_time_difference(time1, time2):
 
 # Attendance endpoints
 @api_router.post("/attendance", response_model=AttendanceResponse)
-async def create_attendance(attendance_data: AttendanceCreate, current_user: User = Depends(get_current_user)):
-    attendance_dict = attendance_data.dict()
-    attendance_dict["user_id"] = current_user.id
-    attendance_dict["user_name"] = current_user.full_name
-    # Explicitly set timestamp in Taipei timezone
-    attendance_timestamp = datetime.now(TAIPEI_TZ)
-    attendance_dict["timestamp"] = attendance_timestamp
-    
-    # Calculate late/undertime status
-    status_info = await calculate_attendance_status(
-        current_user.id, 
-        attendance_data.type, 
-        attendance_timestamp
-    )
-    attendance_dict["status"] = status_info.get("status")
-    attendance_dict["status_message"] = status_info.get("message")
-    
-    attendance_obj = AttendanceRecord(**attendance_dict)
-    attendance_doc = attendance_obj.dict()
-    
-    await db.attendance.insert_one(attendance_doc)
-    return AttendanceResponse(**attendance_doc)
+async def create_attendance(
+    type: str = Form(...),
+    location: str = Form(None),
+    comment: str = Form(None),
+    photo: UploadFile = File(None),
+    current_user: User = Depends(get_current_user)
+):
+    try:
+        # Parse location data if provided
+        location_data = None
+        if location:
+            try:
+                location_data = json.loads(location)
+            except json.JSONDecodeError:
+                pass
+        
+        # Explicitly set timestamp in Taipei timezone
+        attendance_timestamp = datetime.now(TAIPEI_TZ)
+        
+        # Initialize attendance data
+        attendance_dict = {
+            "user_id": current_user.id,
+            "user_name": current_user.full_name,
+            "type": type,
+            "timestamp": attendance_timestamp,
+            "location": location_data,
+            "comment": comment if comment and comment.strip() else None,
+            "photo_url": None
+        }
+        
+        # Calculate late/undertime status
+        status_info = await calculate_attendance_status(
+            current_user.id, 
+            type, 
+            attendance_timestamp
+        )
+        attendance_dict["status"] = status_info.get("status")
+        attendance_dict["status_message"] = status_info.get("message")
+        
+        # Handle photo upload if provided
+        if photo and photo.filename:
+            try:
+                # Read photo data
+                photo_data = await photo.read()
+                
+                # Generate filename
+                timestamp_str = attendance_timestamp.strftime("%Y%m%d_%H%M%S")
+                filename = f"attendance_{current_user.employee_id or current_user.id}_{timestamp_str}_{type}.jpg"
+                
+                # Upload to Google Drive
+                upload_result = await google_drive_service.upload_attendance_photo(
+                    photo_data=photo_data,
+                    filename=filename,
+                    employee_id=current_user.employee_id or current_user.id,
+                    timestamp=attendance_timestamp.isoformat(),
+                    attendance_type=type
+                )
+                
+                if upload_result:
+                    attendance_dict["photo_url"] = upload_result.get("shareable_url")
+                    logging.info(f"Photo uploaded successfully for {current_user.full_name}: {upload_result.get('filename')}")
+                else:
+                    logging.warning(f"Photo upload failed for {current_user.full_name}")
+                    
+            except Exception as e:
+                logging.error(f"Photo upload error for {current_user.full_name}: {str(e)}")
+                # Continue with attendance creation even if photo upload fails
+        
+        # Create attendance record
+        attendance_obj = AttendanceRecord(**attendance_dict)
+        attendance_doc = attendance_obj.dict()
+        
+        await db.attendance.insert_one(attendance_doc)
+        
+        # Log successful attendance creation
+        photo_status = "with photo" if attendance_dict.get("photo_url") else "without photo"
+        logging.info(f"Attendance created for {current_user.full_name}: {type} {photo_status}")
+        
+        return AttendanceResponse(**attendance_doc)
+        
+    except Exception as e:
+        logging.error(f"Attendance creation failed for {current_user.full_name}: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to create attendance record: {str(e)}"
+        )
 
 @api_router.get("/attendance", response_model=List[AttendanceResponse])
 async def get_attendance(current_user: User = Depends(get_current_user)):

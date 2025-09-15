@@ -102,6 +102,42 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   });
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
   const [selectedPhotoRecord, setSelectedPhotoRecord] = useState(null);
+  
+  // Payroll States
+  const [payrollEmployees, setPayrollEmployees] = useState([]);
+  const [searchEmployeeQuery, setSearchEmployeeQuery] = useState('');
+  const [selectedHRISEmployee, setSelectedHRISEmployee] = useState(null);
+  const [payrollData, setPayrollData] = useState({
+    employee_id: '',
+    salary: '',
+    is_minimum_wage: false,
+    leave_credits: '',
+    allowances: {
+      mf: '',
+      gas_allowance: '',
+      load_allowance: '',
+      housing_allowance: ''
+    },
+    deductions: {
+      sss: false,
+      phic: false,
+      hdmf: false
+    }
+  });
+  const [payrollAttendanceFilters, setPayrollAttendanceFilters] = useState({
+    name: '',
+    start_date: '',
+    end_date: '',
+    type: 'all',
+    branch: 'all'
+  });
+  const [payslipFilters, setPayslipFilters] = useState({
+    employee_query: '',
+    segment: 'mf' // 'mf' or 'payroll'
+  });
+  const [selectedPayslipEmployee, setSelectedPayslipEmployee] = useState(null);
+  const [payslipIncomes, setPayslipIncomes] = useState([]);
+  const [payslipDeductions, setPayslipDeductions] = useState([]);
 
   useEffect(() => {
     fetchEmployees();

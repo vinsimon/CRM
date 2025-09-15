@@ -603,7 +603,17 @@ async def create_attendance(attendance_data: AttendanceCreate, current_user: Use
     attendance_dict["user_id"] = current_user.id
     attendance_dict["user_name"] = current_user.full_name
     # Explicitly set timestamp in Taipei timezone
-    attendance_dict["timestamp"] = datetime.now(TAIPEI_TZ)
+    attendance_timestamp = datetime.now(TAIPEI_TZ)
+    attendance_dict["timestamp"] = attendance_timestamp
+    
+    # Calculate late/undertime status
+    status_info = await calculate_attendance_status(
+        current_user.id, 
+        attendance_data.type, 
+        attendance_timestamp
+    )
+    attendance_dict["status"] = status_info.get("status")
+    attendance_dict["status_message"] = status_info.get("message")
     
     attendance_obj = AttendanceRecord(**attendance_dict)
     attendance_doc = attendance_obj.dict()

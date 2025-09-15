@@ -94,6 +94,23 @@ const LoginPage = ({ onLogin, axiosInstance }) => {
     }
   };
 
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    setIsResettingPassword(true);
+    
+    try {
+      await axiosInstance.post('/auth/forgot-password', { email: resetEmail });
+      toast.success('Password reset link sent! Please check your email.');
+      setShowForgotPasswordDialog(false);
+      setResetEmail('');
+    } catch (error) {
+      console.error('Forgot password error:', error);
+      toast.error(error.response?.data?.detail || 'Failed to send reset email. Please try again.');
+    } finally {
+      setIsResettingPassword(false);
+    }
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-blue-50 px-4">
       {/* Background Elements */}

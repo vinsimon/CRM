@@ -37,8 +37,6 @@ import {
   CalendarCheck,
   Building2,
   ChevronDown,
-  ChevronRight,
-  ChevronDown,
   ChevronRight
 } from 'lucide-react';
 import { toast } from 'sonner';

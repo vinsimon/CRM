@@ -569,6 +569,17 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
           )}
         </div>
       </main>
+
+      {/* Camera Capture Modal */}
+      <CameraCapture 
+        isOpen={isCameraOpen}
+        onClose={() => {
+          setIsCameraOpen(false);
+          setPendingAttendanceType(null);
+        }}
+        onCapture={handlePhotoCapture}
+        attendanceType={pendingAttendanceType}
+      />
     </div>
   );
 };

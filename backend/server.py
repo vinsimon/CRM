@@ -106,6 +106,8 @@ class AttendanceRecord(BaseModel):
     timestamp: datetime = Field(default_factory=lambda: datetime.now(TAIPEI_TZ))
     location: Optional[dict] = None  # {"latitude": float, "longitude": float, "address": str}
     comment: Optional[str] = None  # Field comment for employees
+    status: Optional[str] = None  # "on_time", "late", "undertime", "no_schedule"
+    status_message: Optional[str] = None  # Detailed status message
     
 class AttendanceCreate(BaseModel):
     type: str

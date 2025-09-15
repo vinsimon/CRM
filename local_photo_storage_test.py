@@ -263,7 +263,7 @@ class LocalPhotoStorageTester:
         }
         
         success, response = self.make_request(
-            'POST', 'attendance', data=form_data, token=self.employee_token
+            'POST', 'attendance', data=form_data, token=self.employee_token, form_data=True
         )
         
         if success:

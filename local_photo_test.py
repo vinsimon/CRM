@@ -520,7 +520,10 @@ class LocalPhotoStorageTester:
                 message = f"Error handling issue: unexpected photo URLs - {photo_url1}, {photo_url2}"
                 success = False
         else:
-            message = f"Error handling failed: attendance creation should succeed even without valid photos"
+            # Debug information
+            debug_info = f"Test1 success: {success1}, response: {response1.get('detail', 'No detail')}"
+            debug_info += f" | Test2 success: {success2}, response: {response2.get('detail', 'No detail')}"
+            message = f"Error handling failed: attendance creation should succeed even without valid photos. Debug: {debug_info}"
             success = False
         
         return self.log_test("Error Handling Throughout Photo Pipeline", success, message, {

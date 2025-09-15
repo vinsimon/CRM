@@ -167,6 +167,82 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 
+async def send_password_reset_email(to_email: str, reset_token: str):
+    """Send password reset email with reset link"""
+    try:
+        # Create the reset link (you might want to use your actual frontend URL)
+        reset_link = f"http://localhost:3000/reset-password?token={reset_token}"
+        
+        # Create email content
+        subject = "Password Reset Request - iSource Suites"
+        
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="utf-8">
+            <title>Password Reset Request</title>
+        </head>
+        <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+            <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <h1 style="color: #4F46E5;">iSource Suites</h1>
+                </div>
+                
+                <h2>Password Reset Request</h2>
+                
+                <p>Hello,</p>
+                
+                <p>We received a request to reset your password for your iSource Suites account. If you made this request, please click the link below to set a new password:</p>
+                
+                <div style="text-align: center; margin: 30px 0;">
+                    <a href="{reset_link}" 
+                       style="background-color: #4F46E5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">
+                        Reset Password
+                    </a>
+                </div>
+                
+                <p>This link will expire in 1 hour for your security.</p>
+                
+                <p>If you didn't request a password reset, please ignore this email. Your password will remain unchanged.</p>
+                
+                <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+                
+                <p style="font-size: 12px; color: #666;">
+                    This is an automated message from iSource Suites System. Please do not reply to this email.
+                </p>
+            </div>
+        </body>
+        </html>
+        """
+        
+        # Create message
+        msg = MIMEMultipart('alternative')
+        msg['Subject'] = subject
+        msg['From'] = f"{SMTP_FROM_NAME} <{SMTP_FROM_EMAIL}>"
+        msg['To'] = to_email
+        
+        # Add HTML content
+        html_part = MIMEText(html_content, 'html')
+        msg.attach(html_part)
+        
+        # Send email
+        await aiosmtplib.send(
+            msg,
+            hostname=SMTP_HOST,
+            port=SMTP_PORT,
+            use_tls=True,
+            username=SMTP_USERNAME,
+            password=SMTP_PASSWORD,
+        )
+        
+        logging.info(f"Password reset email sent successfully to {to_email}")
+        return True
+        
+    except Exception as e:
+        logging.error(f"Failed to send password reset email to {to_email}: {str(e)}")
+        return False
+
 async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,

@@ -474,6 +474,7 @@ class LocalPhotoStorageTester:
             return self.log_test("Error Handling Throughout Photo Pipeline", False, "No employee token available")
 
         # Test 1: Attendance creation without photo (should work)
+        # Use multipart form data but without photo file
         form_data_no_photo = {
             'type': 'time_in',
             'location': json.dumps({
@@ -485,7 +486,7 @@ class LocalPhotoStorageTester:
         }
         
         success1, response1 = self.make_request(
-            'POST', 'attendance', form_data_no_photo, self.employee_token
+            'POST', 'attendance', form_data_no_photo, self.employee_token, files={}
         )
         
         # Test 2: Attendance creation with invalid file (should still create attendance)

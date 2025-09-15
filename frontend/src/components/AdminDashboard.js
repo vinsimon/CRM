@@ -196,6 +196,10 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
       });
     }
 
+    if (reportFilters.status && reportFilters.status !== 'all') {
+      filtered = filtered.filter(record => record.status === reportFilters.status);
+    }
+
     setFilteredAttendance(filtered);
   };
 

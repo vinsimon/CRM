@@ -894,6 +894,24 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                       )}
                     </td>
                     <td className="p-4">
+                      {record.photo_url ? (
+                        <div className="flex items-center space-x-2">
+                          <img 
+                            src={record.photo_url} 
+                            alt="Attendance" 
+                            className="w-8 h-8 rounded-full object-cover cursor-pointer hover:opacity-80 transition-opacity"
+                            onClick={() => {
+                              // Open photo in modal - will implement this
+                              window.open(record.photo_url, '_blank');
+                            }}
+                          />
+                          <span className="text-xs text-green-600">✓</span>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-gray-400">No Photo</span>
+                      )}
+                    </td>
+                    <td className="p-4">
                       <div className="flex space-x-2">
                         <Button
                           size="sm"

@@ -493,6 +493,27 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     );
   };
 
+  // Get employees organized by branches for HRIS Attendance view
+  const getEmployeesByBranch = () => {
+    const activeEmployees = employees.filter(emp => emp.is_active);
+    const branches = {};
+    
+    activeEmployees.forEach(employee => {
+      const branch = employee.branch || 'No Branch';
+      if (!branches[branch]) {
+        branches[branch] = [];
+      }
+      branches[branch].push(employee);
+    });
+    
+    // Sort branches alphabetically and employees within each branch
+    Object.keys(branches).forEach(branch => {
+      branches[branch].sort((a, b) => a.full_name.localeCompare(b.full_name));
+    });
+    
+    return branches;
+  };
+
   // Export Functions
   const exportToCSV = () => {
     setIsExporting(true);

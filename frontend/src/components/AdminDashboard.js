@@ -86,19 +86,15 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const [isEditAttendanceDialogOpen, setIsEditAttendanceDialogOpen] = useState(false);
   const [selectedAttendance, setSelectedAttendance] = useState(null);
 
-  // Schedule states
-  const [isCreateScheduleDialogOpen, setIsCreateScheduleDialogOpen] = useState(false);
-  const [newSchedule, setNewSchedule] = useState({
-    user_id: '',
-    days: {
-      monday: { enabled: false, start_time: '09:00', end_time: '17:00' },
-      tuesday: { enabled: false, start_time: '09:00', end_time: '17:00' },
-      wednesday: { enabled: false, start_time: '09:00', end_time: '17:00' },
-      thursday: { enabled: false, start_time: '09:00', end_time: '17:00' },
-      friday: { enabled: false, start_time: '09:00', end_time: '17:00' },
-      saturday: { enabled: false, start_time: '09:00', end_time: '17:00' },
-      sunday: { enabled: false, start_time: '09:00', end_time: '17:00' }
-    }
+  // Branch Schedule states
+  const [branchSchedules, setBranchSchedules] = useState([]);
+  const [isCreateBranchScheduleDialogOpen, setIsCreateBranchScheduleDialogOpen] = useState(false);
+  const [isEditBranchScheduleDialogOpen, setIsEditBranchScheduleDialogOpen] = useState(false);
+  const [selectedBranchSchedule, setSelectedBranchSchedule] = useState(null);
+  const [newBranchSchedule, setNewBranchSchedule] = useState({
+    branch_name: '',
+    start_time: '09:00',
+    end_time: '17:00'
   });
 
   useEffect(() => {

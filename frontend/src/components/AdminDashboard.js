@@ -904,8 +904,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                             alt="Attendance" 
                             className="w-8 h-8 rounded-full object-cover cursor-pointer hover:opacity-80 transition-opacity"
                             onClick={() => {
-                              // Open photo in modal - will implement this
-                              window.open(record.photo_url, '_blank');
+                              setSelectedPhotoRecord(record);
+                              setIsPhotoModalOpen(true);
                             }}
                           />
                           <span className="text-xs text-green-600">✓</span>

@@ -216,7 +216,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Test HRIS side menu system implementation"
+    - "Test forgot password email functionality"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"

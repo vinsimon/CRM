@@ -2575,6 +2575,28 @@ def main():
             print(f"❌ {auth_tester.tests_run - auth_tester.tests_passed} authentication tests FAILED!")
             
         return 0 if success else 1
+    elif len(sys.argv) > 1 and sys.argv[1] == "password":
+        # Run only password reset tests
+        password_tester = PasswordResetTester()
+        
+        print("🔐 PASSWORD RESET FUNCTIONALITY TESTING")
+        print("=" * 80)
+        print("Testing forgot password email functionality...")
+        print("Testing reset password endpoint with tokens...")
+        print("Testing SMTP configuration...")
+        print("=" * 80)
+        
+        success = password_tester.run_password_reset_tests()
+        
+        print("\n" + "=" * 80)
+        print(f"🏁 Password Reset Tests Complete: {password_tester.tests_passed}/{password_tester.tests_run} passed")
+        
+        if success:
+            print("✅ Password reset functionality is working correctly!")
+        else:
+            print(f"❌ {password_tester.tests_run - password_tester.tests_passed} password reset tests FAILED!")
+            
+        return 0 if success else 1
     else:
         # Run authentication tests first, then full system tests
         auth_tester = AuthenticationTester()

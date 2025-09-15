@@ -453,8 +453,8 @@ const EmployeeDashboard = ({ user, onLogout, axiosInstance }) => {
                     </div>
                   ) : (
                     <>
-                      <Clock className="h-5 w-5 mr-2" />
-                      {canTimeIn() ? 'Clock In' : 'Already Clocked In'}
+                      <Camera className="h-5 w-5 mr-2" />
+                      {canTimeIn() ? 'Clock In with Photo' : 'Already Clocked In'}
                     </>
                   )}
                 </Button>

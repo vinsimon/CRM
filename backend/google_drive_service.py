@@ -17,6 +17,7 @@ class GoogleDriveService:
     def __init__(self):
         self.service = None
         self.folder_id = os.getenv('GOOGLE_DRIVE_FOLDER_ID', '1EWVVjQqcvJ1LVwPoYLIDSHAw9128PR-t')
+        logger.info(f"Google Drive service initialized with folder ID: {self.folder_id}")
         self._initialize_service()
     
     def _initialize_service(self):

@@ -478,7 +478,7 @@ async def get_dashboard_stats(admin_user: User = Depends(get_admin_user)):
     # Get all attendance records for today
     today_attendance = await db.attendance.find({
         "timestamp": {"$gte": today_start, "$lte": today_end}
-    }).to_list(1000)
+    }).to_list(None)
     
     # Count unique employees who have clocked in today (only active employees)
     employees_with_time_in = set()

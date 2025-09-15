@@ -372,8 +372,7 @@ metadata:
 
 test_plan:
   current_focus: []
-  stuck_tasks:
-    - "Test local photo storage functionality - Static file serving and URL access"
+  stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 

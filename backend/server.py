@@ -178,6 +178,100 @@ class BranchScheduleResponse(BaseModel):
     updated_at: datetime
     is_active: bool
 
+# Payroll Models
+class PayrollEmployee(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    employee_id: str  # Reference to HRIS employee
+    full_name: str
+    email: str
+    branch: str
+    position: str
+    department: str
+    salary: float
+    is_minimum_wage: bool = False
+    leave_credits: int = 0
+    allowances: dict = Field(default_factory=lambda: {
+        "mf": 0.0,
+        "gas_allowance": 0.0,
+        "load_allowance": 0.0,
+        "housing_allowance": 0.0
+    })
+    deductions: dict = Field(default_factory=lambda: {
+        "sss": False,
+        "phic": False,
+        "hdmf": False
+    })
+    status: str = "active"  # active, inactive
+    created_at: datetime = Field(default_factory=lambda: datetime.now(TAIPEI_TZ))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(TAIPEI_TZ))
+
+class PayrollEmployeeCreate(BaseModel):
+    employee_id: str
+    salary: float
+    is_minimum_wage: bool = False
+    leave_credits: int = 0
+    allowances: dict = Field(default_factory=lambda: {
+        "mf": 0.0,
+        "gas_allowance": 0.0,
+        "load_allowance": 0.0,
+        "housing_allowance": 0.0
+    })
+    deductions: dict = Field(default_factory=lambda: {
+        "sss": False,
+        "phic": False,
+        "hdmf": False
+    })
+
+class PayrollEmployeeUpdate(BaseModel):
+    salary: Optional[float] = None
+    is_minimum_wage: Optional[bool] = None
+    leave_credits: Optional[int] = None
+    allowances: Optional[dict] = None
+    deductions: Optional[dict] = None
+    status: Optional[str] = None
+
+class PayrollEmployeeResponse(BaseModel):
+    id: str
+    employee_id: str
+    full_name: str
+    email: str
+    branch: str
+    position: str
+    department: str
+    salary: float
+    is_minimum_wage: bool
+    leave_credits: int
+    allowances: dict
+    deductions: dict
+    status: str
+    created_at: datetime
+    updated_at: datetime
+
+class PayslipItem(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    payroll_employee_id: str
+    item_type: str  # "income" or "deduction"
+    segment: str  # "mf" or "payroll"
+    description: str
+    amount: float
+    created_at: datetime = Field(default_factory=lambda: datetime.now(TAIPEI_TZ))
+
+class PayslipItemCreate(BaseModel):
+    payroll_employee_id: str
+    item_type: str
+    segment: str
+    description: str
+    amount: float
+
+class PayslipItemResponse(BaseModel):
+    id: str
+    payroll_employee_id: str
+    item_type: str
+    segment: str
+    description: str
+    amount: float
+    created_at: datetime
+
 class LoginRequest(BaseModel):
     email: str
     password: str

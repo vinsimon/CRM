@@ -141,6 +141,34 @@ class ScheduleResponse(BaseModel):
     created_at: datetime
     is_active: bool
 
+# Branch Schedule Models
+class BranchSchedule(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    branch_name: str
+    start_time: str  # Format: "HH:MM" (24-hour format)
+    end_time: str    # Format: "HH:MM" (24-hour format)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(TAIPEI_TZ))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(TAIPEI_TZ))
+    is_active: bool = True
+
+class BranchScheduleCreate(BaseModel):
+    branch_name: str
+    start_time: str
+    end_time: str
+
+class BranchScheduleUpdate(BaseModel):
+    start_time: str
+    end_time: str
+
+class BranchScheduleResponse(BaseModel):
+    id: str
+    branch_name: str
+    start_time: str
+    end_time: str
+    created_at: datetime
+    updated_at: datetime
+    is_active: bool
+
 class LoginRequest(BaseModel):
     email: str
     password: str

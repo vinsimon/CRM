@@ -446,29 +446,54 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     }
   };
 
-  // Schedule Operations
-  const handleCreateSchedule = async (e) => {
+  // Branch Schedule Operations
+  const handleCreateBranchSchedule = async (e) => {
     e.preventDefault();
     try {
-      await axiosInstance.post('/schedules', newSchedule);
-      toast.success('Schedule created successfully!');
-      setIsCreateScheduleDialogOpen(false);
-      setNewSchedule({
-        user_id: '',
-        days: {
-          monday: { enabled: false, start_time: '09:00', end_time: '17:00' },
-          tuesday: { enabled: false, start_time: '09:00', end_time: '17:00' },
-          wednesday: { enabled: false, start_time: '09:00', end_time: '17:00' },
-          thursday: { enabled: false, start_time: '09:00', end_time: '17:00' },
-          friday: { enabled: false, start_time: '09:00', end_time: '17:00' },
-          saturday: { enabled: false, start_time: '09:00', end_time: '17:00' },
-          sunday: { enabled: false, start_time: '09:00', end_time: '17:00' }
-        }
+      await axiosInstance.post('/schedules', newBranchSchedule);
+      toast.success('Branch schedule created successfully!');
+      setIsCreateBranchScheduleDialogOpen(false);
+      setNewBranchSchedule({
+        branch_name: '',
+        start_time: '09:00',
+        end_time: '17:00'
       });
-      fetchSchedules();
+      fetchBranchSchedules();
     } catch (error) {
-      console.error('Error creating schedule:', error);
-      toast.error(error.response?.data?.detail || 'Failed to create schedule');
+      console.error('Error creating branch schedule:', error);
+      toast.error(error.response?.data?.detail || 'Failed to create branch schedule');
+    }
+  };
+
+  const handleUpdateBranchSchedule = async (e) => {
+    e.preventDefault();
+    try {
+      await axiosInstance.put(`/schedules/${selectedBranchSchedule.id}`, {
+        start_time: selectedBranchSchedule.start_time,
+        end_time: selectedBranchSchedule.end_time
+      });
+      toast.success('Branch schedule updated successfully!');
+      setIsEditBranchScheduleDialogOpen(false);
+      setSelectedBranchSchedule(null);
+      fetchBranchSchedules();
+    } catch (error) {
+      console.error('Error updating branch schedule:', error);
+      toast.error(error.response?.data?.detail || 'Failed to update branch schedule');
+    }
+  };
+
+  const handleDeleteBranchSchedule = async (scheduleId, branchName) => {
+    const confirmMessage = `Are you sure you want to delete the schedule for ${branchName}?\n\nThis will affect all employees in this branch.`;
+    
+    if (window.confirm(confirmMessage)) {
+      try {
+        await axiosInstance.delete(`/schedules/${scheduleId}`);
+        toast.success('Branch schedule deleted successfully!');
+        fetchBranchSchedules();
+      } catch (error) {
+        console.error('Error deleting branch schedule:', error);
+        toast.error(error.response?.data?.detail || 'Failed to delete branch schedule');
+      }
     }
   };
 

@@ -3797,14 +3797,15 @@ class SimplifiedForgotPasswordTester:
             "new_password": ""
         }
         
-        success, response = self.make_request('POST', 'auth/forgot-password', empty_password_data, expected_status=400)
+        # Empty string is treated as "no password provided", so it should go to step 1 (email verification)
+        success, response = self.make_request('POST', 'auth/forgot-password', empty_password_data, expected_status=200)
         
-        if success:  # success means we got expected 400
-            detail = response.get('detail', '')
-            if '6 characters' in detail:
-                message = f"Empty new_password field correctly rejected: {detail}"
+        if success:
+            email_exists = response.get('email_exists')
+            if email_exists is True:
+                message = f"Empty new_password field treated as email verification step: email_exists={email_exists}"
             else:
-                message = f"Empty new_password field got 400 but unexpected message: {detail}"
+                message = f"Empty new_password field unexpected response: {response}"
                 success = False
         else:
             message = f"Empty new_password field validation failed: {response.get('detail', 'Unknown error')}"

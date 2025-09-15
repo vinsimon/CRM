@@ -32,6 +32,7 @@ import {
   Settings
 } from 'lucide-react';
 import { toast } from 'sonner';
+import PhotoModal from './PhotoModal';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { format, parseISO, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from 'date-fns';

@@ -333,15 +333,18 @@ frontend:
 
   - task: "Test local photo storage functionality - Static file serving and URL access"
     implemented: true
-    working: "NA"
+    working: false
     file: "server.py"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Need to test that photos can be accessed via the static file serving endpoint /uploads/photos/, verify photo URLs are accessible and return valid images, and confirm backend serves photos correctly via /uploads/ endpoint."
+      - working: false
+        agent: "testing"
+        comment: "STATIC FILE SERVING AND URL ACCESS TESTING COMPLETED WITH ISSUES: ❌ Photo URLs are accessible but return HTML content (text/html; charset=utf-8) instead of image content. ❌ Static file serving endpoint /uploads/ returns 1196 bytes of HTML instead of actual image files. ✅ Photo files are created correctly as binary JPEG files (verified file headers start with 0xff). ✅ Photo URLs are generated in correct format. ISSUE: This appears to be a deployment environment configuration issue where the reverse proxy (nginx/ingress) is not properly configured to serve static files from /uploads/ path. The backend FastAPI static file mount is working but being overridden by the deployment infrastructure."
 
   - task: "Test local photo storage functionality - Integration and fallback handling"
     implemented: true

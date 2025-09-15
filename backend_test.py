@@ -2427,6 +2427,7 @@ class PasswordResetTester:
     def test_reset_password_wrong_token_type(self):
         """Test reset password with wrong token type (not password_reset)"""
         # Create a regular access token instead of password reset token
+        from datetime import datetime, timedelta, timezone
         SECRET_KEY = "your-super-secret-jwt-key-change-in-production-2024"
         
         payload = {

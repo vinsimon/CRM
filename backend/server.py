@@ -108,6 +108,7 @@ class AttendanceRecord(BaseModel):
     comment: Optional[str] = None  # Field comment for employees
     status: Optional[str] = None  # "on_time", "late", "undertime", "no_schedule"
     status_message: Optional[str] = None  # Detailed status message
+    photo_url: Optional[str] = None  # Google Drive shareable URL for attendance photo
     
 class AttendanceCreate(BaseModel):
     type: str

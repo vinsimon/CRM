@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
 import { Label } from './ui/label';
-import { Eye, EyeOff, Building, Clock, MapPin } from 'lucide-react';
+import { Eye, EyeOff, Building, Clock, MapPin, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 
 const LoginPage = ({ onLogin, axiosInstance }) => {

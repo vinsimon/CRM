@@ -847,21 +847,107 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-indigo-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <img 
-                src="https://customer-assets.emergentagent.com/job_attendance-gps/artifacts/4z15s1ak_ISOURCE%20FINAL_LOGO.jpg"
-                alt="iSOURCE Logo"
-                className="h-8 w-auto object-contain"
-              />
-              <div>
-                <h1 className="text-xl font-semibold text-gray-900">Admin Dashboard</h1>
-                <p className="text-sm text-gray-500">Welcome back, {user.full_name}</p>
+    <div className="flex h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+      {/* HRIS Side Menu */}
+      <div className="w-64 bg-white shadow-xl border-r border-gray-200">
+        <div className="p-4 border-b border-gray-200">
+          <div className="flex items-center gap-3">
+            <img 
+              src="https://customer-assets.emergentagent.com/job_attendance-gps/artifacts/4z15s1ak_ISOURCE%20FINAL_LOGO.jpg"
+              alt="iSOURCE Logo"
+              className="h-8 w-auto object-contain"
+            />
+            <div>
+              <h1 className="text-lg font-semibold text-gray-900">HRIS</h1>
+              <p className="text-xs text-gray-500">Human Resource System</p>
+            </div>
+          </div>
+        </div>
+
+        <nav className="p-4 space-y-2">
+          {/* Dashboard */}
+          <button
+            onClick={() => setActiveMenuItem('dashboard')}
+            className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left transition-colors ${
+              activeMenuItem === 'dashboard' 
+                ? 'bg-indigo-100 text-indigo-700 border-l-4 border-indigo-500' 
+                : 'text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            <Home className="h-4 w-4" />
+            Dashboard
+          </button>
+
+          {/* HRIS Dropdown */}
+          <div>
+            <button
+              onClick={() => setIsHRISOpen(!isHRISOpen)}
+              className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left transition-colors text-gray-700 hover:bg-gray-100"
+            >
+              <div className="flex items-center gap-3">
+                <Building2 className="h-4 w-4" />
+                HRIS
               </div>
+              {isHRISOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            </button>
+            
+            {isHRISOpen && (
+              <div className="ml-6 mt-2 space-y-1">
+                <button
+                  onClick={() => setActiveMenuItem('attendance')}
+                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                    activeMenuItem === 'attendance' 
+                      ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
+                      : 'text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  <UserCheck className="h-3 w-3" />
+                  Attendance
+                </button>
+                <button
+                  onClick={() => setActiveMenuItem('reports')}
+                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                    activeMenuItem === 'reports' 
+                      ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
+                      : 'text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  <BarChart3 className="h-3 w-3" />
+                  Reports
+                </button>
+                <button
+                  onClick={() => setActiveMenuItem('schedules')}
+                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                    activeMenuItem === 'schedules' 
+                      ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
+                      : 'text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  <CalendarCheck className="h-3 w-3" />
+                  Schedules
+                </button>
+                <button
+                  onClick={() => setActiveMenuItem('employees')}
+                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                    activeMenuItem === 'employees' 
+                      ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
+                      : 'text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  <Users className="h-3 w-3" />
+                  Employees
+                </button>
+              </div>
+            )}
+          </div>
+        </nav>
+
+        {/* User Info & Logout */}
+        <div className="absolute bottom-0 left-0 right-0 w-64 p-4 border-t border-gray-200 bg-white">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-900">{user.full_name}</p>
+              <p className="text-xs text-gray-500">Administrator</p>
             </div>
             <Button
               onClick={onLogout}
@@ -869,14 +955,40 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
               size="sm"
               className="text-gray-600 hover:text-gray-900"
             >
-              <LogOut className="h-4 w-4 mr-2" />
-              Logout
+              <LogOut className="h-4 w-4" />
             </Button>
           </div>
         </div>
-      </header>
+      </div>
 
-      <main className="max-w-7xl mx-auto px-4 py-8">
+      {/* Main Content Area */}
+      <div className="flex-1 overflow-auto">
+        {/* Header */}
+        <header className="bg-white shadow-sm border-b border-gray-200 px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">
+                {activeMenuItem === 'dashboard' && 'Attendance Monitoring Dashboard'}
+                {activeMenuItem === 'attendance' && 'Attendance by Branch'}
+                {activeMenuItem === 'reports' && 'Attendance Reports'}
+                {activeMenuItem === 'schedules' && 'Employee Schedules'}
+                {activeMenuItem === 'employees' && 'Employee Management'}
+              </h1>
+              <p className="text-sm text-gray-500 mt-1">
+                {activeMenuItem === 'dashboard' && 'Real-time attendance monitoring and analytics'}
+                {activeMenuItem === 'attendance' && 'View active employees organized by branch'}
+                {activeMenuItem === 'reports' && 'Generate and export attendance reports'}
+                {activeMenuItem === 'schedules' && 'Manage employee work schedules'}
+                {activeMenuItem === 'employees' && 'Manage employee accounts and information'}
+              </p>
+            </div>
+          </div>
+        </header>
+
+        {/* Content */}
+        <main className="p-6">{renderContent()}</main>
+      </div>
+    </div>
         <Tabs defaultValue="dashboard" className="space-y-6">
           <TabsList className="grid w-full grid-cols-4 lg:w-fit lg:grid-cols-4">
             <TabsTrigger value="dashboard" className="flex items-center space-x-2">

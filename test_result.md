@@ -300,10 +300,9 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Test enhanced attendance system - Email functionality"
-    - "Test enhanced attendance system - Branch-based scheduling"
-    - "Test enhanced attendance system - Late/Undertime tracking"
-    - "Test enhanced attendance system - Updated attendance records"
+    - "Test enhanced attendance system - Camera functionality and photo uploads"
+    - "Test enhanced attendance system - Late/Undertime status filtering with camera integration"
+    - "Test enhanced attendance system - Backend stability with camera features"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"

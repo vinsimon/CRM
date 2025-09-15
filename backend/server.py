@@ -955,6 +955,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Serve uploaded photos as static files
+app.mount("/uploads", StaticFiles(directory="/app/uploads"), name="uploads")
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,

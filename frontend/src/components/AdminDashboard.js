@@ -861,6 +861,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                   <th className="text-left p-4 font-medium text-gray-900">Employee</th>
                   <th className="text-left p-4 font-medium text-gray-900">Type</th>
                   <th className="text-left p-4 font-medium text-gray-900">Status</th>
+                  <th className="text-left p-4 font-medium text-gray-900">Photo</th>
                   <th className="text-left p-4 font-medium text-gray-900">Actions</th>
                 </tr>
               </thead>

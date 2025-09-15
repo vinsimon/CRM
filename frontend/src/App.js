@@ -6,6 +6,7 @@ import { Toaster } from "./components/ui/sonner";
 import LoginPage from "./components/LoginPage";
 import EmployeeDashboard from "./components/EmployeeDashboard";
 import AdminDashboard from "./components/AdminDashboard";
+import ResetPassword from "./components/ResetPassword";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;

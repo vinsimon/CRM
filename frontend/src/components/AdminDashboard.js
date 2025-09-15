@@ -1583,6 +1583,21 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
               </div>
             )}
           </div>
+
+          {/* Settings Menu */}
+          <div className="border-t border-gray-200 pt-4">
+            <button
+              onClick={() => setActiveMenuItem('settings')}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left transition-colors ${
+                activeMenuItem === 'settings' 
+                  ? 'bg-indigo-100 text-indigo-700 border-l-4 border-indigo-500' 
+                  : 'text-gray-700 hover:bg-gray-100'
+              }`}
+            >
+              <Settings className="h-4 w-4" />
+              Settings
+            </button>
+          </div>
         </nav>
 
         {/* User Info & Logout */}

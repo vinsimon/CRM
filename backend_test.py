@@ -3,6 +3,304 @@ import sys
 import json
 from datetime import datetime
 
+class AuthenticationTester:
+    def __init__(self, base_url="https://chronostaff-1.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.admin_token = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name, success, message="", response_data=None):
+        """Log test results"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            status = "✅ PASS"
+        else:
+            status = "❌ FAIL"
+        
+        result = f"{status} - {name}: {message}"
+        print(result)
+        self.test_results.append({
+            "name": name,
+            "success": success,
+            "message": message,
+            "response_data": response_data
+        })
+        return success
+
+    def make_request(self, method, endpoint, data=None, token=None, expected_status=200):
+        """Make HTTP request with error handling"""
+        url = f"{self.api_url}/{endpoint}"
+        headers = {'Content-Type': 'application/json'}
+        
+        if token:
+            headers['Authorization'] = f'Bearer {token}'
+
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, timeout=10)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=headers, timeout=10)
+            else:
+                return False, {"error": "Invalid HTTP method"}
+
+            success = response.status_code == expected_status
+            try:
+                response_data = response.json()
+            except:
+                response_data = {"status_code": response.status_code, "text": response.text}
+
+            return success, response_data
+
+        except requests.exceptions.RequestException as e:
+            return False, {"error": str(e)}
+
+    def test_check_existing_admin_accounts(self):
+        """Test if any admin accounts exist in the database"""
+        # First try to initialize admin to ensure at least one exists
+        init_success, init_response = self.make_request('POST', 'init/admin', expected_status=200)
+        
+        # Try to login with the default admin credentials
+        login_data = {
+            "email": "admin@company.com",
+            "password": "admin123"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+        
+        if success and 'access_token' in response:
+            self.admin_token = response['access_token']
+            user_data = response.get('user', {})
+            message = f"Default admin exists and login successful. Email: {user_data.get('email')}, Role: {user_data.get('role')}, Name: {user_data.get('full_name')}"
+        else:
+            message = f"Default admin login failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Check Existing Admin Accounts", success, message, response)
+
+    def test_login_with_user_provided_credentials(self):
+        """Test login with the credentials user mentioned: admin@example.com / admin123"""
+        login_data = {
+            "email": "admin@example.com",
+            "password": "admin123"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=401)
+        
+        # We expect this to fail with 401 since this email doesn't exist
+        if success:  # success means we got the expected 401
+            message = f"Expected 401 for non-existent admin@example.com: {response.get('detail', 'Incorrect email or password')}"
+        else:
+            message = f"Unexpected response for admin@example.com login: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Login with User Provided Credentials", success, message, response)
+
+    def test_create_admin_with_user_credentials(self):
+        """Test creating admin account with user's preferred credentials"""
+        if not self.admin_token:
+            return self.log_test("Create Admin with User Credentials", False, "No admin token available")
+
+        admin_data = {
+            "email": "admin@example.com",
+            "password": "admin123",
+            "full_name": "Example Admin",
+            "role": "admin"
+        }
+        
+        success, response = self.make_request(
+            'POST', 'employees', admin_data, self.admin_token, expected_status=200
+        )
+        
+        if success:
+            message = f"Admin created successfully with user's preferred credentials: {response.get('email')} / admin123"
+        else:
+            if 'already registered' in response.get('detail', ''):
+                message = f"Admin with email already exists: {response.get('detail')}"
+                success = True  # This is actually fine
+            else:
+                message = f"Admin creation failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Create Admin with User Credentials", success, message, response)
+
+    def test_login_with_newly_created_admin(self):
+        """Test login with newly created admin credentials"""
+        login_data = {
+            "email": "admin@example.com",
+            "password": "admin123"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+        
+        if success and 'access_token' in response:
+            user_data = response.get('user', {})
+            message = f"Newly created admin login successful. Role: {user_data.get('role')}, Name: {user_data.get('full_name')}"
+        else:
+            message = f"Newly created admin login failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Login with Newly Created Admin", success, message, response)
+
+    def test_jwt_token_validation(self):
+        """Test JWT token validation with protected endpoints"""
+        if not self.admin_token:
+            return self.log_test("JWT Token Validation", False, "No admin token available")
+
+        # Test accessing protected endpoint with valid token
+        success, response = self.make_request('GET', 'auth/me', token=self.admin_token)
+        
+        if success:
+            message = f"JWT token validation successful. User: {response.get('full_name')} ({response.get('role')})"
+        else:
+            message = f"JWT token validation failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("JWT Token Validation", success, message, response)
+
+    def test_invalid_jwt_token(self):
+        """Test accessing protected endpoint with invalid token"""
+        invalid_token = "invalid.jwt.token"
+        
+        success, response = self.make_request('GET', 'auth/me', token=invalid_token, expected_status=401)
+        
+        if success:  # success means we got expected 401
+            message = f"Invalid token correctly rejected: {response.get('detail', 'Could not validate credentials')}"
+        else:
+            message = f"Invalid token handling failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Invalid JWT Token", success, message, response)
+
+    def test_no_token_access(self):
+        """Test accessing protected endpoint without token"""
+        success, response = self.make_request('GET', 'auth/me', expected_status=403)
+        
+        if success:  # success means we got expected 403
+            message = f"No token correctly rejected: {response.get('detail', 'Not authenticated')}"
+        else:
+            message = f"No token handling failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("No Token Access", success, message, response)
+
+    def test_admin_only_endpoints(self):
+        """Test admin-only endpoints with admin token"""
+        if not self.admin_token:
+            return self.log_test("Admin Only Endpoints", False, "No admin token available")
+
+        # Test dashboard stats endpoint (admin only)
+        stats_success, stats_response = self.make_request('GET', 'dashboard/stats', token=self.admin_token)
+        
+        # Test employees list endpoint (admin only)
+        emp_success, emp_response = self.make_request('GET', 'employees', token=self.admin_token)
+        
+        # Test admins list endpoint (admin only)
+        admin_success, admin_response = self.make_request('GET', 'admins', token=self.admin_token)
+        
+        all_success = stats_success and emp_success and admin_success
+        
+        if all_success:
+            message = f"All admin endpoints accessible: Dashboard stats ✓, Employees list ✓, Admins list ✓"
+        else:
+            failed = []
+            if not stats_success: failed.append("Dashboard stats")
+            if not emp_success: failed.append("Employees list")
+            if not admin_success: failed.append("Admins list")
+            message = f"Some admin endpoints failed: {', '.join(failed)}"
+        
+        return self.log_test("Admin Only Endpoints", all_success, message, {
+            "dashboard_stats": stats_success,
+            "employees": emp_success,
+            "admins": admin_success
+        })
+
+    def test_password_reset_flow(self):
+        """Test password reset functionality"""
+        # Test forgot password endpoint
+        forgot_data = {"email": "admin@company.com"}
+        
+        forgot_success, forgot_response = self.make_request('POST', 'auth/forgot-password', forgot_data)
+        
+        if forgot_success:
+            message = f"Forgot password endpoint working: {forgot_response.get('message', 'Success')}"
+        else:
+            message = f"Forgot password failed: {forgot_response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Password Reset Flow", forgot_success, message, forgot_response)
+
+    def test_different_login_scenarios(self):
+        """Test various login scenarios"""
+        scenarios = [
+            {
+                "name": "Empty email",
+                "data": {"email": "", "password": "admin123"},
+                "expected": 422
+            },
+            {
+                "name": "Empty password", 
+                "data": {"email": "admin@company.com", "password": ""},
+                "expected": 401
+            },
+            {
+                "name": "Wrong password",
+                "data": {"email": "admin@company.com", "password": "wrongpassword"},
+                "expected": 401
+            },
+            {
+                "name": "Non-existent email",
+                "data": {"email": "nonexistent@company.com", "password": "admin123"},
+                "expected": 401
+            }
+        ]
+        
+        results = []
+        for scenario in scenarios:
+            success, response = self.make_request(
+                'POST', 'auth/login', scenario["data"], expected_status=scenario["expected"]
+            )
+            results.append(success)
+        
+        all_success = all(results)
+        passed_count = sum(results)
+        
+        message = f"Login scenarios: {passed_count}/{len(scenarios)} passed correctly"
+        
+        return self.log_test("Different Login Scenarios", all_success, message, {"passed": passed_count, "total": len(scenarios)})
+
+    def run_authentication_tests(self):
+        """Run all authentication tests"""
+        print("🔐 Starting Authentication System Tests")
+        print("=" * 60)
+        
+        # Core authentication tests
+        self.test_check_existing_admin_accounts()
+        self.test_login_with_user_provided_credentials()
+        self.test_create_admin_with_user_credentials()
+        self.test_login_with_newly_created_admin()
+        
+        # JWT and security tests
+        self.test_jwt_token_validation()
+        self.test_invalid_jwt_token()
+        self.test_no_token_access()
+        
+        # Authorization tests
+        self.test_admin_only_endpoints()
+        
+        # Additional functionality tests
+        self.test_password_reset_flow()
+        self.test_different_login_scenarios()
+        
+        print("=" * 60)
+        print(f"🏁 Authentication Tests Complete: {self.tests_passed}/{self.tests_run} passed")
+        
+        if self.tests_passed == self.tests_run:
+            print("✅ All authentication tests PASSED!")
+        else:
+            print(f"❌ {self.tests_run - self.tests_passed} authentication tests FAILED!")
+            
+        return self.tests_passed == self.tests_run
+
 class AttendanceGPSAPITester:
     def __init__(self, base_url="https://chronostaff-1.preview.emergentagent.com"):
         self.base_url = base_url

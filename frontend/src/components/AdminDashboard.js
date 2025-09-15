@@ -995,7 +995,10 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
 export default AdminDashboard;
 
           {/* Dashboard Tab */}
-          <TabsContent value="dashboard" className="space-y-6">
+  );
+};
+
+export default AdminDashboard;
             {/* Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <Card className="glass shadow-lg border-0 card-hover fade-in">

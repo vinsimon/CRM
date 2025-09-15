@@ -279,7 +279,7 @@ const LoginPage = ({ onLogin, axiosInstance }) => {
               </Button>
 
               {/* Forgot Password Dialog */}
-              <Dialog open={showForgotPasswordDialog} onOpenChange={setShowForgotPasswordDialog}>
+              <Dialog open={showForgotPasswordDialog} onOpenChange={handleResetDialogClose}>
                 <DialogTrigger asChild>
                   <Button 
                     type="button" 
@@ -293,53 +293,122 @@ const LoginPage = ({ onLogin, axiosInstance }) => {
                   <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                       <Mail className="h-5 w-5 text-indigo-600" />
-                      Reset Password
+                      Reset Password {resetStep === 2 && '- Step 2'}
                     </DialogTitle>
                   </DialogHeader>
                   <form onSubmit={handleForgotPassword} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="reset-email" className="text-sm font-medium text-gray-700">
-                        Email Address
-                      </Label>
-                      <Input
-                        id="reset-email"
-                        type="email"
-                        placeholder="Enter your registered email address"
-                        value={resetEmail}
-                        onChange={(e) => setResetEmail(e.target.value)}
-                        className="focus-ring"
-                        required
-                        disabled={isResettingPassword}
-                      />
-                      <p className="text-xs text-gray-500 mt-1">
-                        We'll send you a link to reset your password
-                      </p>
-                    </div>
+                    {resetStep === 1 ? (
+                      // Step 1: Email Input
+                      <div className="space-y-2">
+                        <Label htmlFor="reset-email" className="text-sm font-medium text-gray-700">
+                          Email Address
+                        </Label>
+                        <Input
+                          id="reset-email"
+                          type="email"
+                          placeholder="Enter your registered email address"
+                          value={resetEmail}
+                          onChange={(e) => setResetEmail(e.target.value)}
+                          className="focus-ring"
+                          required
+                          disabled={isResettingPassword}
+                        />
+                        <p className="text-xs text-gray-500 mt-1">
+                          Enter your email to verify it's registered in our system
+                        </p>
+                      </div>
+                    ) : (
+                      // Step 2: Password Input
+                      <div className="space-y-4">
+                        <div className="text-sm text-gray-600 bg-green-50 p-3 rounded-lg">
+                          Email <strong>{resetEmail}</strong> found! Please enter your new password.
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <Label htmlFor="new-password">New Password</Label>
+                          <div className="relative">
+                            <Input
+                              id="new-password"
+                              type={showNewPassword ? "text" : "password"}
+                              value={newPassword}
+                              onChange={(e) => setNewPassword(e.target.value)}
+                              placeholder="Enter your new password"
+                              required
+                              disabled={isResettingPassword}
+                              className="pr-10"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowNewPassword(!showNewPassword)}
+                              className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                            >
+                              {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="confirm-password">Confirm New Password</Label>
+                          <div className="relative">
+                            <Input
+                              id="confirm-password"
+                              type={showConfirmPassword ? "text" : "password"}
+                              value={confirmPassword}
+                              onChange={(e) => setConfirmPassword(e.target.value)}
+                              placeholder="Confirm your new password"
+                              required
+                              disabled={isResettingPassword}
+                              className="pr-10"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                              className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                            >
+                              {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </button>
+                          </div>
+                        </div>
+                        
+                        <p className="text-xs text-gray-500">
+                          Password must be at least 6 characters long
+                        </p>
+                      </div>
+                    )}
+                    
                     <div className="flex gap-2 pt-2">
                       <Button
                         type="button"
                         variant="outline"
-                        onClick={() => {
-                          setShowForgotPasswordDialog(false);
-                          setResetEmail('');
-                        }}
+                        onClick={handleResetDialogClose}
                         className="flex-1"
                         disabled={isResettingPassword}
                       >
                         Cancel
                       </Button>
+                      {resetStep === 2 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setResetStep(1)}
+                          className="flex-1"
+                          disabled={isResettingPassword}
+                        >
+                          Back
+                        </Button>
+                      )}
                       <Button
                         type="submit"
                         className="flex-1 bg-indigo-600 hover:bg-indigo-700"
                         disabled={isResettingPassword}
                       >
                         {isResettingPassword ? (
-                          <div className="flex items-center justify-center">
-                            <div className="loading-spinner mr-2"></div>
-                            Sending...
+                          <div className="flex items-center gap-2">
+                            <div className="loading-spinner"></div>
+                            {resetStep === 1 ? 'Checking...' : 'Resetting...'}
                           </div>
                         ) : (
-                          'Send Reset Link'
+                          resetStep === 1 ? 'Verify Email' : 'Reset Password'
                         )}
                       </Button>
                     </div>

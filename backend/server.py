@@ -736,7 +736,7 @@ async def delete_admin(admin_id: str, super_admin_user: User = Depends(get_super
     return {"message": "Admin deleted successfully"}
 
 @api_router.put("/employees/{employee_id}", response_model=UserResponse)
-async def update_employee(employee_id: str, user_data: UserUpdate, admin_user: User = Depends(get_admin_user)):
+async def update_employee(employee_id: str, user_data: UserUpdate, admin_user: User = Depends(get_hris_admin_user)):
     update_dict = user_data.dict(exclude_unset=True)  # Only include fields that were actually set
     
     # Handle password update if provided

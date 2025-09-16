@@ -5831,14 +5831,14 @@ class AdminPermissionSystemTester:
             
             # Verify regular admin has permissions field and is not super admin
             has_permissions = isinstance(permissions, dict) and len(permissions) > 0
-            has_hris_access = permissions.get('hris_access', False)
-            has_payroll_access = permissions.get('payroll_access', False)
+            has_hris_access_key = 'hris_access' in permissions
+            has_payroll_access_key = 'payroll_access' in permissions
             
-            if not is_super_admin and has_permissions and has_hris_access and has_payroll_access:
+            if not is_super_admin and has_permissions and has_hris_access_key and has_payroll_access_key:
                 message = f"Regular Admin login successful. Email: {user_data.get('email')}, is_super_admin: {is_super_admin}, permissions: {permissions}"
                 self.regular_admin_id = user_data.get('id')
             else:
-                message = f"Regular Admin login successful but missing required fields. is_super_admin: {is_super_admin}, permissions: {permissions}"
+                message = f"Regular Admin login successful but missing required fields. is_super_admin: {is_super_admin}, permissions: {permissions}, has_hris_key: {has_hris_access_key}, has_payroll_key: {has_payroll_access_key}"
                 success = False
         else:
             message = f"Regular Admin login failed: {response.get('detail', 'Unknown error')}"

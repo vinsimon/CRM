@@ -7583,6 +7583,334 @@ class PermissionEnforcementTester:
             
         return self.tests_passed == self.tests_run
 
+class HRISPermissionTester:
+    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.super_admin_token = None
+        self.regular_admin_token = None
+        self.regular_admin_id = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name, success, message="", response_data=None):
+        """Log test results"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            status = "✅ PASS"
+        else:
+            status = "❌ FAIL"
+        
+        result = f"{status} - {name}: {message}"
+        print(result)
+        self.test_results.append({
+            "name": name,
+            "success": success,
+            "message": message,
+            "response_data": response_data
+        })
+        return success
+
+    def make_request(self, method, endpoint, data=None, token=None, expected_status=200):
+        """Make HTTP request with error handling"""
+        url = f"{self.api_url}/{endpoint}"
+        headers = {'Content-Type': 'application/json'}
+        
+        if token:
+            headers['Authorization'] = f'Bearer {token}'
+
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, timeout=10)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=headers, timeout=10)
+            else:
+                return False, {"error": "Invalid HTTP method"}
+
+            success = response.status_code == expected_status
+            try:
+                response_data = response.json()
+            except:
+                response_data = {"status_code": response.status_code, "text": response.text}
+
+            return success, response_data
+
+        except requests.exceptions.RequestException as e:
+            return False, {"error": str(e)}
+
+    def test_super_admin_login(self):
+        """Step 1: Login as Super Admin with vinsimon23@gmail.com / rEdzErO23"""
+        login_data = {
+            "email": "vinsimon23@gmail.com",
+            "password": "rEdzErO23"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+        
+        if success and 'access_token' in response:
+            self.super_admin_token = response['access_token']
+            user_data = response.get('user', {})
+            is_super_admin = user_data.get('is_super_admin', False)
+            
+            if is_super_admin:
+                message = f"Super admin login successful. Email: {user_data.get('email')}, is_super_admin: {is_super_admin}"
+            else:
+                message = f"Super admin login successful but is_super_admin field is False: {user_data}"
+                success = False
+        else:
+            message = f"Super admin login failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Super Admin Login", success, message, response)
+
+    def test_find_regular_admin_id(self):
+        """Step 2: Find Regular Admin ID for admin@example.com via GET /api/admins"""
+        if not self.super_admin_token:
+            return self.log_test("Find Regular Admin ID", False, "No super admin token available")
+
+        success, response = self.make_request('GET', 'admins', token=self.super_admin_token)
+        
+        if success:
+            admins = response if isinstance(response, list) else []
+            regular_admin = None
+            
+            for admin in admins:
+                if admin.get('email') == 'admin@example.com':
+                    regular_admin = admin
+                    self.regular_admin_id = admin.get('id')
+                    break
+            
+            if regular_admin:
+                permissions = regular_admin.get('permissions', {})
+                hris_access = permissions.get('hris_access', 'Not set')
+                payroll_access = permissions.get('payroll_access', 'Not set')
+                message = f"Found regular admin: ID={self.regular_admin_id}, Email={regular_admin.get('email')}, HRIS Access={hris_access}, Payroll Access={payroll_access}"
+            else:
+                message = f"Regular admin admin@example.com not found in {len(admins)} admins"
+                success = False
+        else:
+            message = f"Failed to get admins list: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Find Regular Admin ID", success, message, response)
+
+    def test_enable_hris_access(self):
+        """Step 3: Enable HRIS Access using PUT /api/admins/{id}/permissions to set hris_access=true"""
+        if not self.super_admin_token or not self.regular_admin_id:
+            return self.log_test("Enable HRIS Access", False, "No super admin token or regular admin ID available")
+
+        permissions_data = {
+            "hris_access": True,
+            "payroll_access": True  # Keep payroll_access=true as requested
+        }
+        
+        success, response = self.make_request(
+            'PUT', f'admins/{self.regular_admin_id}/permissions', 
+            permissions_data, self.super_admin_token
+        )
+        
+        if success:
+            updated_permissions = response.get('permissions', {})
+            hris_access = updated_permissions.get('hris_access', False)
+            payroll_access = updated_permissions.get('payroll_access', False)
+            
+            if hris_access and payroll_access:
+                message = f"HRIS access enabled successfully. HRIS Access: {hris_access}, Payroll Access: {payroll_access}"
+            else:
+                message = f"Permission update completed but values incorrect. HRIS Access: {hris_access}, Payroll Access: {payroll_access}"
+                success = False
+        else:
+            message = f"Failed to enable HRIS access: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Enable HRIS Access", success, message, response)
+
+    def test_regular_admin_login(self):
+        """Step 4: Test Regular Admin Login with admin@example.com / admin123 and verify updated permissions"""
+        login_data = {
+            "email": "admin@example.com",
+            "password": "admin123"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+        
+        if success and 'access_token' in response:
+            self.regular_admin_token = response['access_token']
+            user_data = response.get('user', {})
+            permissions = user_data.get('permissions', {})
+            hris_access = permissions.get('hris_access', False)
+            payroll_access = permissions.get('payroll_access', False)
+            
+            if hris_access and payroll_access:
+                message = f"Regular admin login successful with updated permissions. HRIS Access: {hris_access}, Payroll Access: {payroll_access}"
+            else:
+                message = f"Regular admin login successful but permissions not updated. HRIS Access: {hris_access}, Payroll Access: {payroll_access}"
+                success = False
+        else:
+            message = f"Regular admin login failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Regular Admin Login with Updated Permissions", success, message, response)
+
+    def test_employee_access_with_regular_admin(self):
+        """Step 5: Test Employee Access with GET /api/employees using regular admin token"""
+        if not self.regular_admin_token:
+            return self.log_test("Employee Access with Regular Admin", False, "No regular admin token available")
+
+        success, response = self.make_request('GET', 'employees', token=self.regular_admin_token)
+        
+        if success:
+            employees_count = len(response) if isinstance(response, list) else 0
+            message = f"Regular admin can now access employee data successfully. Retrieved {employees_count} employees"
+        else:
+            status_code = response.get('status_code', 'unknown')
+            detail = response.get('detail', 'Unknown error')
+            
+            if status_code == 403:
+                message = f"Regular admin still forbidden from accessing employees (403): {detail}"
+            else:
+                message = f"Employee access failed with status {status_code}: {detail}"
+        
+        return self.log_test("Employee Access with Regular Admin", success, message, response)
+
+    def test_verify_permission_update(self):
+        """Step 6: Verify Permission Update - confirm admin@example.com has hris_access=true"""
+        if not self.super_admin_token or not self.regular_admin_id:
+            return self.log_test("Verify Permission Update", False, "No super admin token or regular admin ID available")
+
+        success, response = self.make_request('GET', 'admins', token=self.super_admin_token)
+        
+        if success:
+            admins = response if isinstance(response, list) else []
+            regular_admin = None
+            
+            for admin in admins:
+                if admin.get('id') == self.regular_admin_id:
+                    regular_admin = admin
+                    break
+            
+            if regular_admin:
+                permissions = regular_admin.get('permissions', {})
+                hris_access = permissions.get('hris_access', False)
+                payroll_access = permissions.get('payroll_access', False)
+                
+                if hris_access and payroll_access:
+                    message = f"Permission verification successful. admin@example.com has HRIS Access: {hris_access}, Payroll Access: {payroll_access}"
+                else:
+                    message = f"Permission verification failed. admin@example.com has HRIS Access: {hris_access}, Payroll Access: {payroll_access}"
+                    success = False
+            else:
+                message = f"Regular admin not found during verification"
+                success = False
+        else:
+            message = f"Failed to verify permissions: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Verify Permission Update", success, message, response)
+
+    def test_comprehensive_employee_operations(self):
+        """Additional Test: Verify regular admin can perform all employee operations"""
+        if not self.regular_admin_token:
+            return self.log_test("Comprehensive Employee Operations", False, "No regular admin token available")
+
+        operations_results = []
+        
+        # Test 1: GET /api/employees
+        get_success, get_response = self.make_request('GET', 'employees', token=self.regular_admin_token)
+        operations_results.append(("GET employees", get_success))
+        
+        # Test 2: POST /api/employees (create new employee)
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        employee_data = {
+            "email": f"test.hris.{timestamp}@company.com",
+            "password": "password123",
+            "full_name": "HRIS Test Employee",
+            "role": "employee",
+            "employee_id": f"HRIS{timestamp}",
+            "branch": "Test Branch",
+            "position": "Test Position",
+            "department": "Test Department"
+        }
+        
+        post_success, post_response = self.make_request('POST', 'employees', employee_data, self.regular_admin_token)
+        operations_results.append(("POST employees", post_success))
+        
+        # Test 3: PUT /api/employees/{id} (update employee) - if POST was successful
+        if post_success and post_response.get('id'):
+            employee_id = post_response.get('id')
+            update_data = {
+                "full_name": "Updated HRIS Test Employee"
+            }
+            put_success, put_response = self.make_request('PUT', f'employees/{employee_id}', update_data, self.regular_admin_token)
+            operations_results.append(("PUT employees", put_success))
+            
+            # Test 4: DELETE /api/employees/{id} (delete employee)
+            delete_success, delete_response = self.make_request('DELETE', f'employees/{employee_id}', token=self.regular_admin_token)
+            operations_results.append(("DELETE employees", delete_success))
+        
+        # Analyze results
+        successful_operations = [op for op, success in operations_results if success]
+        failed_operations = [op for op, success in operations_results if not success]
+        
+        all_success = len(failed_operations) == 0
+        
+        if all_success:
+            message = f"All employee operations successful: {', '.join(successful_operations)}"
+        else:
+            message = f"Some operations failed. Successful: {successful_operations}, Failed: {failed_operations}"
+        
+        return self.log_test("Comprehensive Employee Operations", all_success, message, {
+            "successful": successful_operations,
+            "failed": failed_operations
+        })
+
+    def run_hris_permission_tests(self):
+        """Run all HRIS permission tests as requested by user"""
+        print("🔐 Starting HRIS Permission Access Tests")
+        print("=" * 70)
+        print("Testing scenario: Enable HRIS access for regular admin and verify employee list access")
+        print("-" * 70)
+        
+        # Step 1: Login as Super Admin
+        print("\n📋 Step 1: Login as Super Admin")
+        self.test_super_admin_login()
+        
+        # Step 2: Find Regular Admin ID
+        print("\n📋 Step 2: Find Regular Admin ID for admin@example.com")
+        self.test_find_regular_admin_id()
+        
+        # Step 3: Enable HRIS Access
+        print("\n📋 Step 3: Enable HRIS Access for admin@example.com")
+        self.test_enable_hris_access()
+        
+        # Step 4: Test Regular Admin Login
+        print("\n📋 Step 4: Test Regular Admin Login with Updated Permissions")
+        self.test_regular_admin_login()
+        
+        # Step 5: Test Employee Access
+        print("\n📋 Step 5: Test Employee Access with Regular Admin Token")
+        self.test_employee_access_with_regular_admin()
+        
+        # Step 6: Verify Permission Update
+        print("\n📋 Step 6: Verify Permission Update in Database")
+        self.test_verify_permission_update()
+        
+        # Additional comprehensive test
+        print("\n📋 Additional: Test Comprehensive Employee Operations")
+        self.test_comprehensive_employee_operations()
+        
+        print("=" * 70)
+        print(f"🏁 HRIS Permission Tests Complete: {self.tests_passed}/{self.tests_run} passed")
+        
+        if self.tests_passed == self.tests_run:
+            print("✅ All HRIS permission tests PASSED!")
+            print("✅ Regular admin can now successfully access employee data after enabling HRIS access!")
+        else:
+            print(f"❌ {self.tests_run - self.tests_passed} HRIS permission tests FAILED!")
+            
+        return self.tests_passed == self.tests_run
+
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         test_type = sys.argv[1].lower()

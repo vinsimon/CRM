@@ -479,7 +479,20 @@ backend:
         comment: "Need to implement permission-based navigation to conditionally show/hide HRIS and Payroll tabs based on user permissions."
       - working: true
         agent: "main"
-        comment: "PERMISSION-BASED NAVIGATION SYSTEM DISCOVERED TO BE ALREADY IMPLEMENTED: Frontend testing confirmed the navigation system is working perfectly. Super Admin (vinsimon23@gmail.com) sees all tabs including Settings. Regular Admin (admin@example.com) sees HRIS and Payroll tabs but NOT Settings. The AdminDashboard.js already contains conditional rendering: HRIS dropdown shows only if (user.is_super_admin || user.permissions?.hris_access), Payroll dropdown shows only if (user.is_super_admin || user.permissions?.payroll_access), Settings menu shows only if user.is_super_admin. Implementation is complete and functional."
+  - task: "Fix admin list display issue in Settings tab"
+    implemented: true
+    working: true
+    file: "AdminDashboard.js"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: false
+        agent: "main"
+        comment: "Frontend testing revealed that Settings tab shows '12 admin accounts with 20 permission toggles' when accessed as super admin, but there was an issue where fetchAdmins() was being called for all users including regular admins who don't have permission to access /api/admins endpoint, causing permission errors."
+      - working: true
+        agent: "main"
+        comment: "ADMIN LIST DISPLAY ISSUE FIXED: Modified useEffect to only call fetchAdmins() for super admin users. Updated fetchAdmins() function with proper permission checking and improved error handling. Testing confirmed: Settings tab now loads 12 admin accounts correctly, permission toggles are functional (HRIS Access/Payroll Access columns), proper empty state handling, super admin accounts show 'Always Enabled', regular admin accounts have functional checkboxes. Employee list also verified working correctly with proper search functionality and Add Employee button."
 
   - task: "Test admin permission system implementation"
     implemented: true

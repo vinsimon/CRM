@@ -1257,8 +1257,11 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                   <th className="text-left p-4 font-medium text-gray-900">Date</th>
                   <th className="text-left p-4 font-medium text-gray-900">Time</th>
                   <th className="text-left p-4 font-medium text-gray-900">Employee</th>
+                  <th className="text-left p-4 font-medium text-gray-900">Branch</th>
                   <th className="text-left p-4 font-medium text-gray-900">Type</th>
                   <th className="text-left p-4 font-medium text-gray-900">Status</th>
+                  <th className="text-left p-4 font-medium text-gray-900">Location</th>
+                  <th className="text-left p-4 font-medium text-gray-900">Comments</th>
                   <th className="text-left p-4 font-medium text-gray-900">Photo</th>
                   <th className="text-left p-4 font-medium text-gray-900">Actions</th>
                 </tr>
@@ -1269,6 +1272,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                     <td className="p-4">{formatDateFromBackend(record.timestamp)}</td>
                     <td className="p-4">{formatTimestampFromBackend(record.timestamp)}</td>
                     <td className="p-4">{record.user_name}</td>
+                    <td className="p-4">{record.user_branch || 'N/A'}</td>
                     <td className="p-4">
                       <span className={`px-2 py-1 rounded text-xs font-medium ${
                         record.type === 'time_in' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
@@ -1289,6 +1293,42 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                            record.status === 'undertime' ? 'UNDERTIME' :
                            record.status?.toUpperCase() || 'N/A'}
                         </span>
+                      )}
+                    </td>
+                    <td className="p-4 max-w-xs">
+                      {record.location ? (
+                        <div className="text-xs">
+                          <div className="font-medium">{record.location.address || 'Unknown Address'}</div>
+                          {record.location.latitude && record.location.longitude && (
+                            <div className="text-gray-500">
+                              {record.location.latitude.toFixed(4)}, {record.location.longitude.toFixed(4)}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-gray-400">No Location</span>
+                      )}
+                    </td>
+                    <td className="p-4 max-w-xs">
+                      {record.comment ? (
+                        <div>
+                          <div className="text-xs text-gray-700 truncate">
+                            {record.comment.length > 50 ? `${record.comment.substring(0, 50)}...` : record.comment}
+                          </div>
+                          {record.comment.length > 50 && (
+                            <button
+                              onClick={() => {
+                                setSelectedCommentRecord(record);
+                                setIsCommentModalOpen(true);
+                              }}
+                              className="text-xs text-blue-600 hover:text-blue-800 underline mt-1"
+                            >
+                              View Full Comment
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-gray-400">No Comments</span>
                       )}
                     </td>
                     <td className="p-4">

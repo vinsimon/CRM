@@ -3102,79 +3102,81 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         </div>
 
         <nav className="p-4 space-y-2">
-          {/* HRIS Dropdown */}
-          <div>
-            <button
-              onClick={() => setIsHRISOpen(!isHRISOpen)}
-              className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left transition-colors text-gray-700 hover:bg-gray-100"
-            >
-              <div className="flex items-center gap-3">
-                <Building2 className="h-4 w-4" />
-                HRIS
-              </div>
-              {isHRISOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-            </button>
-            
-            {isHRISOpen && (
-              <div className="ml-6 mt-2 space-y-1">
-                <button
-                  onClick={() => setActiveMenuItem('dashboard')}
-                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
-                    activeMenuItem === 'dashboard' 
-                      ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`}
-                >
-                  <Home className="h-3 w-3" />
-                  Dashboard
-                </button>
-                <button
-                  onClick={() => setActiveMenuItem('attendance')}
-                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
-                    activeMenuItem === 'attendance' 
-                      ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`}
-                >
-                  <UserCheck className="h-3 w-3" />
-                  Attendance
-                </button>
-                <button
-                  onClick={() => setActiveMenuItem('reports')}
-                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
-                    activeMenuItem === 'reports' 
-                      ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`}
-                >
-                  <BarChart3 className="h-3 w-3" />
-                  Reports
-                </button>
-                <button
-                  onClick={() => setActiveMenuItem('schedules')}
-                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
-                    activeMenuItem === 'schedules' 
-                      ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`}
-                >
-                  <CalendarCheck className="h-3 w-3" />
-                  Schedules
-                </button>
-                <button
-                  onClick={() => setActiveMenuItem('employees')}
-                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
-                    activeMenuItem === 'employees' 
-                      ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`}
-                >
-                  <Users className="h-3 w-3" />
-                  Employees
-                </button>
-              </div>
-            )}
-          </div>
+          {/* HRIS Dropdown - Show only if user has HRIS access or is super admin */}
+          {(user.is_super_admin || user.permissions?.hris_access) && (
+            <div>
+              <button
+                onClick={() => setIsHRISOpen(!isHRISOpen)}
+                className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left transition-colors text-gray-700 hover:bg-gray-100"
+              >
+                <div className="flex items-center gap-3">
+                  <Building2 className="h-4 w-4" />
+                  HRIS
+                </div>
+                {isHRISOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+              </button>
+              
+              {isHRISOpen && (
+                <div className="ml-6 mt-2 space-y-1">
+                  <button
+                    onClick={() => setActiveMenuItem('dashboard')}
+                    className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                      activeMenuItem === 'dashboard' 
+                        ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
+                        : 'text-gray-600 hover:bg-gray-50'
+                    }`}
+                  >
+                    <Home className="h-3 w-3" />
+                    Dashboard
+                  </button>
+                  <button
+                    onClick={() => setActiveMenuItem('attendance')}
+                    className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                      activeMenuItem === 'attendance' 
+                        ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
+                        : 'text-gray-600 hover:bg-gray-50'
+                    }`}
+                  >
+                    <UserCheck className="h-3 w-3" />
+                    Attendance
+                  </button>
+                  <button
+                    onClick={() => setActiveMenuItem('reports')}
+                    className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                      activeMenuItem === 'reports' 
+                        ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
+                        : 'text-gray-600 hover:bg-gray-50'
+                    }`}
+                  >
+                    <BarChart3 className="h-3 w-3" />
+                    Reports
+                  </button>
+                  <button
+                    onClick={() => setActiveMenuItem('schedules')}
+                    className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                      activeMenuItem === 'schedules' 
+                        ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
+                        : 'text-gray-600 hover:bg-gray-50'
+                    }`}
+                  >
+                    <CalendarCheck className="h-3 w-3" />
+                    Schedules
+                  </button>
+                  <button
+                    onClick={() => setActiveMenuItem('employees')}
+                    className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                      activeMenuItem === 'employees' 
+                        ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
+                        : 'text-gray-600 hover:bg-gray-50'
+                    }`}
+                  >
+                    <Users className="h-3 w-3" />
+                    Employees
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Payroll Dropdown */}
           <div className="mt-2">

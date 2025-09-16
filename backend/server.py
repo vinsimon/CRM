@@ -63,6 +63,10 @@ class User(BaseModel):
     full_name: str
     role: str  # "admin", "employee", or "super_admin"
     is_super_admin: bool = False  # New field for super admin privileges
+    permissions: dict = Field(default_factory=lambda: {
+        "hris_access": True,
+        "payroll_access": True
+    })  # New permissions field for tab access control
     employee_id: Optional[str] = None
     branch: Optional[str] = None
     position: Optional[str] = None  

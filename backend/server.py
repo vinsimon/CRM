@@ -762,7 +762,7 @@ async def update_employee(employee_id: str, user_data: UserUpdate, admin_user: U
     return UserResponse(**updated_user)
 
 @api_router.delete("/employees/{employee_id}")
-async def delete_employee(employee_id: str, admin_user: User = Depends(get_admin_user)):
+async def delete_employee(employee_id: str, admin_user: User = Depends(get_hris_admin_user)):
     result = await db.users.delete_one({"id": employee_id})
     if result.deleted_count == 0:
         raise HTTPException(

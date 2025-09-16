@@ -583,6 +583,15 @@ async def get_admins(super_admin_user: User = Depends(get_super_admin_user)):
                 {"_id": admin["_id"]},
                 {"$set": {"is_super_admin": False}}
             )
+        
+        # Handle migration for existing admins without permissions field
+        if 'permissions' not in admin:
+            admin['permissions'] = {"hris_access": True, "payroll_access": True}
+            # Update the database record to include the field
+            await db.users.update_one(
+                {"_id": admin["_id"]},
+                {"$set": {"permissions": {"hris_access": True, "payroll_access": True}}}
+            )
     
     return [UserResponse(**admin) for admin in admins]
 

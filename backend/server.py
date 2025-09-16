@@ -436,6 +436,15 @@ async def login(login_data: LoginRequest):
         data={"sub": user.email}, expires_delta=access_token_expires
     )
     
+    # Handle migration for existing users without is_super_admin field
+    if 'is_super_admin' not in user_doc:
+        user_doc['is_super_admin'] = False
+        # Update the database record to include the field
+        await db.users.update_one(
+            {"_id": user_doc["_id"]},
+            {"$set": {"is_super_admin": False}}
+        )
+    
     user_response = UserResponse(**user_doc)
     return {"access_token": access_token, "token_type": "bearer", "user": user_response}
 

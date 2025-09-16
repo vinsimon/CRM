@@ -1066,7 +1066,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
 
   // Reports Content (existing reports tab)
   const renderReports = () => (
-    <div className="flex flex-col h-full">
+    <div className="h-full flex flex-col">
       {/* Fixed Filter Section */}
       <div className="flex-shrink-0 mb-6">
         <Card className="glass shadow-lg border-0">
@@ -1243,19 +1243,20 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         </Card>
       </div>
 
-      {/* Scrollable Results Section */}
+      {/* Fixed Header + Scrollable Table */}
       <div className="flex-1 min-h-0">
         <Card className="glass shadow-lg border-0 h-full flex flex-col">
-          <CardHeader className="flex-shrink-0">
+          <CardHeader className="flex-shrink-0 pb-0">
             <CardTitle>Attendance Records</CardTitle>
             <CardDescription>
               Showing {filteredAttendance.length} of {attendance.length} records
             </CardDescription>
           </CardHeader>
           <CardContent className="flex-1 min-h-0 p-0">
-            <div className="h-full overflow-auto">
-              <table className="w-full border-collapse">
-                <thead className="sticky top-0 bg-white z-10">
+            {/* Fixed Table Header */}
+            <div className="border-b bg-gray-50">
+              <table className="w-full">
+                <thead>
                   <tr className="border-b border-gray-200">
                     <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Date</th>
                     <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Time</th>
@@ -1269,6 +1270,12 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                     <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Actions</th>
                   </tr>
                 </thead>
+              </table>
+            </div>
+            
+            {/* Scrollable Table Body */}
+            <div className="flex-1 overflow-auto">
+              <table className="w-full border-collapse">
                 <tbody>
                   {filteredAttendance.map((record) => (
                     <tr key={record.id} className="border-b border-gray-100 hover:bg-gray-50">

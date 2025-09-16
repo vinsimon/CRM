@@ -1362,7 +1362,7 @@ async def update_payroll_employee(employee_id: str, payroll_data: PayrollEmploye
     return PayrollEmployeeResponse(**updated_employee)
 
 @api_router.delete("/payroll/employees/{employee_id}")
-async def delete_payroll_employee(employee_id: str, admin_user: User = Depends(get_admin_user)):
+async def delete_payroll_employee(employee_id: str, admin_user: User = Depends(get_payroll_admin_user)):
     """Delete payroll employee"""
     result = await db.payroll_employees.delete_one({"id": employee_id})
     if result.deleted_count == 0:

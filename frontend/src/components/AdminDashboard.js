@@ -372,12 +372,23 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   };
 
   const fetchAdmins = async () => {
+    // Only super admins can fetch admin list
+    if (!user.is_super_admin) {
+      console.log('Admin list fetch skipped - user is not super admin');
+      return;
+    }
+    
     try {
       const response = await axiosInstance.get('/admins');
       setAdmins(response.data);
+      console.log(`Loaded ${response.data.length} admin accounts`);
     } catch (error) {
       console.error('Error fetching admins:', error);
-      toast.error('Failed to fetch admins');
+      if (error.response?.status === 403) {
+        console.error('Access denied: Only super admins can view admin list');
+      } else {
+        toast.error('Failed to fetch admin accounts');
+      }
     }
   };
 

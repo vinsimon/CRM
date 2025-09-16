@@ -1066,318 +1066,322 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
 
   // Reports Content (existing reports tab)
   const renderReports = () => (
-    <div className="space-y-6">
-      {/* Filter Section */}
-      <Card className="glass shadow-lg border-0">
-        <CardHeader>
-          <CardTitle>Filter Reports</CardTitle>
-          <CardDescription>Filter attendance records by date, employee, and type</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div>
-              <Label>From Date</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className={cn(
-                      "w-full justify-start text-left font-normal",
-                      !reportFilters.startDate && "text-muted-foreground"
-                    )}
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {reportFilters.startDate ? 
-                      format(new Date(reportFilters.startDate), "MMM dd, yyyy") : 
-                      "Pick start date"
-                    }
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <CalendarComponent
-                    mode="single"
-                    selected={reportFilters.startDate ? new Date(reportFilters.startDate) : undefined}
-                    onSelect={(date) => {
-                      const dateStr = date ? format(date, 'yyyy-MM-dd') : '';
-                      setReportFilters({...reportFilters, startDate: dateStr});
-                    }}
-                    disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
+    <div className="flex flex-col h-full">
+      {/* Fixed Filter Section */}
+      <div className="flex-shrink-0 mb-6">
+        <Card className="glass shadow-lg border-0">
+          <CardHeader>
+            <CardTitle>Filter Reports</CardTitle>
+            <CardDescription>Filter attendance records by date, employee, and type</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <Label>From Date</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start text-left font-normal",
+                        !reportFilters.startDate && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {reportFilters.startDate ? 
+                        format(new Date(reportFilters.startDate), "MMM dd, yyyy") : 
+                        "Pick start date"
+                      }
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <CalendarComponent
+                      mode="single"
+                      selected={reportFilters.startDate ? new Date(reportFilters.startDate) : undefined}
+                      onSelect={(date) => {
+                        const dateStr = date ? format(date, 'yyyy-MM-dd') : '';
+                        setReportFilters({...reportFilters, startDate: dateStr});
+                      }}
+                      disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              <div>
+                <Label>To Date</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start text-left font-normal",
+                        !reportFilters.endDate && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {reportFilters.endDate ? 
+                        format(new Date(reportFilters.endDate), "MMM dd, yyyy") : 
+                        "Pick end date"
+                      }
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <CalendarComponent
+                      mode="single"
+                      selected={reportFilters.endDate ? new Date(reportFilters.endDate) : undefined}
+                      onSelect={(date) => {
+                        const dateStr = date ? format(date, 'yyyy-MM-dd') : '';
+                        setReportFilters({...reportFilters, endDate: dateStr});
+                      }}
+                      disabled={(date) => 
+                        date > new Date() || 
+                        date < new Date("1900-01-01") ||
+                        (reportFilters.startDate && date < new Date(reportFilters.startDate))
+                      }
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              <div>
+                <Label>Branch</Label>
+                <Select
+                  value={reportFilters.branch}
+                  onValueChange={(value) => setReportFilters({...reportFilters, branch: value})}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select branch" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Branches</SelectItem>
+                    {getUniqueBranches().map(branch => (
+                      <SelectItem key={branch} value={branch}>
+                        {branch}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label>Employee Name</Label>
+                <Input
+                  type="text"
+                  placeholder="Enter employee name (leave empty for all employees)"
+                  value={reportFilters.employeeId === 'all' ? '' : reportFilters.employeeId}
+                  onChange={(e) => setReportFilters({
+                    ...reportFilters, 
+                    employeeId: e.target.value.trim() === '' ? 'all' : e.target.value
+                  })}
+                  className="w-full"
+                />
+              </div>
+
+              <div>
+                <Label>Status Filter</Label>
+                <Select
+                  value={reportFilters.status || 'all'}
+                  onValueChange={(value) => setReportFilters({...reportFilters, status: value})}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    <SelectItem value="on_time">On Time</SelectItem>
+                    <SelectItem value="late">Late</SelectItem>
+                    <SelectItem value="undertime">Undertime</SelectItem>
+                    <SelectItem value="no_schedule">No Schedule</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
-            <div>
-              <Label>To Date</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className={cn(
-                      "w-full justify-start text-left font-normal",
-                      !reportFilters.endDate && "text-muted-foreground"
-                    )}
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {reportFilters.endDate ? 
-                      format(new Date(reportFilters.endDate), "MMM dd, yyyy") : 
-                      "Pick end date"
-                    }
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <CalendarComponent
-                    mode="single"
-                    selected={reportFilters.endDate ? new Date(reportFilters.endDate) : undefined}
-                    onSelect={(date) => {
-                      const dateStr = date ? format(date, 'yyyy-MM-dd') : '';
-                      setReportFilters({...reportFilters, endDate: dateStr});
-                    }}
-                    disabled={(date) => 
-                      date > new Date() || 
-                      date < new Date("1900-01-01") ||
-                      (reportFilters.startDate && date < new Date(reportFilters.startDate))
-                    }
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            <div>
-              <Label>Branch</Label>
-              <Select
-                value={reportFilters.branch}
-                onValueChange={(value) => setReportFilters({...reportFilters, branch: value})}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select branch" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Branches</SelectItem>
-                  {getUniqueBranches().map(branch => (
-                    <SelectItem key={branch} value={branch}>
-                      {branch}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label>Employee Name</Label>
-              <Input
-                type="text"
-                placeholder="Enter employee name (leave empty for all employees)"
-                value={reportFilters.employeeId === 'all' ? '' : reportFilters.employeeId}
-                onChange={(e) => setReportFilters({
-                  ...reportFilters, 
-                  employeeId: e.target.value.trim() === '' ? 'all' : e.target.value
+            <div className="flex gap-2 mt-4">
+              <Button
+                onClick={() => setReportFilters({
+                  startDate: '',
+                  endDate: '',
+                  employeeId: 'all',
+                  attendanceType: 'all',
+                  branch: 'all',
+                  status: 'all'
                 })}
-                className="w-full"
-              />
-            </div>
-
-            <div>
-              <Label>Status Filter</Label>
-              <Select
-                value={reportFilters.status || 'all'}
-                onValueChange={(value) => setReportFilters({...reportFilters, status: value})}
+                variant="outline"
               >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="on_time">On Time</SelectItem>
-                  <SelectItem value="late">Late</SelectItem>
-                  <SelectItem value="undertime">Undertime</SelectItem>
-                  <SelectItem value="no_schedule">No Schedule</SelectItem>
-                </SelectContent>
-              </Select>
+                Clear Filters
+              </Button>
+              <Button 
+                onClick={printReport}
+                variant="outline"
+                disabled={filteredAttendance.length === 0}
+              >
+                <Printer className="h-4 w-4 mr-2" />
+                Print
+              </Button>
+              <Button 
+                onClick={exportToPDF}
+                variant="outline"
+                disabled={filteredAttendance.length === 0 || isExporting}
+              >
+                <Download className="h-4 w-4 mr-2" />
+                {isExporting ? 'Exporting...' : 'Download PDF'}
+              </Button>
+              <Button 
+                onClick={exportToCSV}
+                variant="outline"
+                disabled={filteredAttendance.length === 0}
+              >
+                <FileDown className="h-4 w-4 mr-2" />
+                Export CSV
+              </Button>
             </div>
-          </div>
+          </CardContent>
+        </Card>
+      </div>
 
-          <div className="flex gap-2 mt-4">
-            <Button
-              onClick={() => setReportFilters({
-                startDate: '',
-                endDate: '',
-                employeeId: 'all',
-                attendanceType: 'all',
-                branch: 'all',
-                status: 'all'
-              })}
-              variant="outline"
-            >
-              Clear Filters
-            </Button>
-            <Button 
-              onClick={printReport}
-              variant="outline"
-              disabled={filteredAttendance.length === 0}
-            >
-              <Printer className="h-4 w-4 mr-2" />
-              Print
-            </Button>
-            <Button 
-              onClick={exportToPDF}
-              variant="outline"
-              disabled={filteredAttendance.length === 0 || isExporting}
-            >
-              <Download className="h-4 w-4 mr-2" />
-              {isExporting ? 'Exporting...' : 'Download PDF'}
-            </Button>
-            <Button 
-              onClick={exportToCSV}
-              variant="outline"
-              disabled={filteredAttendance.length === 0}
-            >
-              <FileDown className="h-4 w-4 mr-2" />
-              Export CSV
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Results Table */}
-      <Card className="glass shadow-lg border-0">
-        <CardHeader>
-          <CardTitle>Attendance Records</CardTitle>
-          <CardDescription>
-            Showing {filteredAttendance.length} of {attendance.length} records
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left p-4 font-medium text-gray-900">Date</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Time</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Employee</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Branch</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Type</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Status</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Location</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Comments</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Photo</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredAttendance.map((record) => (
-                  <tr key={record.id} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="p-4">{formatDateFromBackend(record.timestamp)}</td>
-                    <td className="p-4">{formatTimestampFromBackend(record.timestamp)}</td>
-                    <td className="p-4">{record.user_name}</td>
-                    <td className="p-4">{record.user_branch || 'N/A'}</td>
-                    <td className="p-4">
-                      <span className={`px-2 py-1 rounded text-xs font-medium ${
-                        record.type === 'time_in' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                      }`}>
-                        {record.type.replace('_', ' ').toUpperCase()}
-                      </span>
-                    </td>
-                    <td className="p-4">
-                      {record.status && (
-                        <span className={`px-2 py-1 rounded text-xs font-medium ${
-                          record.status === 'on_time' ? 'bg-green-100 text-green-800' :
-                          record.status === 'late' ? 'bg-orange-100 text-orange-800' :
-                          record.status === 'undertime' ? 'bg-yellow-100 text-yellow-800' :
-                          'bg-gray-100 text-gray-800'
-                        }`}>
-                          {record.status === 'on_time' ? 'ON TIME' :
-                           record.status === 'late' ? 'LATE' :
-                           record.status === 'undertime' ? 'UNDERTIME' :
-                           record.status?.toUpperCase() || 'N/A'}
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-4 max-w-xs">
-                      {record.location ? (
-                        <div className="text-xs">
-                          <div className="font-medium">{record.location.address || 'Unknown Address'}</div>
-                          {record.location.latitude && record.location.longitude && (
-                            <div className="text-gray-500">
-                              {record.location.latitude.toFixed(4)}, {record.location.longitude.toFixed(4)}
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-xs text-gray-400">No Location</span>
-                      )}
-                    </td>
-                    <td className="p-4 max-w-xs">
-                      {record.comment ? (
-                        <div>
-                          <div className="text-xs text-gray-700 truncate">
-                            {record.comment.length > 50 ? `${record.comment.substring(0, 50)}...` : record.comment}
-                          </div>
-                          {record.comment.length > 50 && (
-                            <button
-                              onClick={() => {
-                                setSelectedCommentRecord(record);
-                                setIsCommentModalOpen(true);
-                              }}
-                              className="text-xs text-blue-600 hover:text-blue-800 underline mt-1"
-                            >
-                              View Full Comment
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-xs text-gray-400">No Comments</span>
-                      )}
-                    </td>
-                    <td className="p-4">
-                      {record.photo_url ? (
-                        <div className="flex items-center space-x-2">
-                          <img 
-                            src={record.photo_url} 
-                            alt="Attendance" 
-                            className="w-8 h-8 rounded-full object-cover cursor-pointer hover:opacity-80 transition-opacity"
-                            onClick={() => {
-                              setSelectedPhotoRecord(record);
-                              setIsPhotoModalOpen(true);
-                            }}
-                          />
-                          <span className="text-xs text-green-600">✓</span>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-gray-400">No Photo</span>
-                      )}
-                    </td>
-                    <td className="p-4">
-                      <div className="flex space-x-2">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            setSelectedAttendance(record);
-                            setIsEditAttendanceDialogOpen(true);
-                          }}
-                        >
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleDeleteAttendance(record.id, record.user_name)}
-                          className="text-red-600 hover:text-red-800"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </td>
+      {/* Scrollable Results Section */}
+      <div className="flex-1 min-h-0">
+        <Card className="glass shadow-lg border-0 h-full flex flex-col">
+          <CardHeader className="flex-shrink-0">
+            <CardTitle>Attendance Records</CardTitle>
+            <CardDescription>
+              Showing {filteredAttendance.length} of {attendance.length} records
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex-1 min-h-0 p-0">
+            <div className="h-full overflow-auto">
+              <table className="w-full border-collapse">
+                <thead className="sticky top-0 bg-white z-10">
+                  <tr className="border-b border-gray-200">
+                    <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Date</th>
+                    <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Time</th>
+                    <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Employee</th>
+                    <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Branch</th>
+                    <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Type</th>
+                    <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Status</th>
+                    <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Location</th>
+                    <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Comments</th>
+                    <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Photo</th>
+                    <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+                </thead>
+                <tbody>
+                  {filteredAttendance.map((record) => (
+                    <tr key={record.id} className="border-b border-gray-100 hover:bg-gray-50">
+                      <td className="p-4">{formatDateFromBackend(record.timestamp)}</td>
+                      <td className="p-4">{formatTimestampFromBackend(record.timestamp)}</td>
+                      <td className="p-4">{record.user_name}</td>
+                      <td className="p-4">{record.user_branch || 'N/A'}</td>
+                      <td className="p-4">
+                        <span className={`px-2 py-1 rounded text-xs font-medium ${
+                          record.type === 'time_in' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                        }`}>
+                          {record.type.replace('_', ' ').toUpperCase()}
+                        </span>
+                      </td>
+                      <td className="p-4">
+                        {record.status && (
+                          <span className={`px-2 py-1 rounded text-xs font-medium ${
+                            record.status === 'on_time' ? 'bg-green-100 text-green-800' :
+                            record.status === 'late' ? 'bg-orange-100 text-orange-800' :
+                            record.status === 'undertime' ? 'bg-yellow-100 text-yellow-800' :
+                            'bg-gray-100 text-gray-800'
+                          }`}>
+                            {record.status === 'on_time' ? 'ON TIME' :
+                             record.status === 'late' ? 'LATE' :
+                             record.status === 'undertime' ? 'UNDERTIME' :
+                             record.status?.toUpperCase() || 'N/A'}
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-4 max-w-xs">
+                        {record.location ? (
+                          <div className="text-xs">
+                            <div className="font-medium">{record.location.address || 'Unknown Address'}</div>
+                            {record.location.latitude && record.location.longitude && (
+                              <div className="text-gray-500">
+                                {record.location.latitude.toFixed(4)}, {record.location.longitude.toFixed(4)}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-gray-400">No Location</span>
+                        )}
+                      </td>
+                      <td className="p-4 max-w-xs">
+                        {record.comment ? (
+                          <div>
+                            <div className="text-xs text-gray-700 truncate">
+                              {record.comment.length > 50 ? `${record.comment.substring(0, 50)}...` : record.comment}
+                            </div>
+                            {record.comment.length > 50 && (
+                              <button
+                                onClick={() => {
+                                  setSelectedCommentRecord(record);
+                                  setIsCommentModalOpen(true);
+                                }}
+                                className="text-xs text-blue-600 hover:text-blue-800 underline mt-1"
+                              >
+                                View Full Comment
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-gray-400">No Comments</span>
+                        )}
+                      </td>
+                      <td className="p-4">
+                        {record.photo_url ? (
+                          <div className="flex items-center space-x-2">
+                            <img 
+                              src={record.photo_url} 
+                              alt="Attendance" 
+                              className="w-8 h-8 rounded-full object-cover cursor-pointer hover:opacity-80 transition-opacity"
+                              onClick={() => {
+                                setSelectedPhotoRecord(record);
+                                setIsPhotoModalOpen(true);
+                              }}
+                            />
+                            <span className="text-xs text-green-600">✓</span>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-gray-400">No Photo</span>
+                        )}
+                      </td>
+                      <td className="p-4">
+                        <div className="flex space-x-2">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setSelectedAttendance(record);
+                              setIsEditAttendanceDialogOpen(true);
+                            }}
+                          >
+                            <Edit className="h-3 w-3" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleDeleteAttendance(record.id, record.user_name)}
+                            className="text-red-600 hover:text-red-800"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 

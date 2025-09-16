@@ -648,6 +648,24 @@ async def update_admin_permissions(admin_id: str, permissions: dict, super_admin
     updated_admin = await db.users.find_one({"id": admin_id})
     return UserResponse(**updated_admin)
 
+@api_router.delete("/admins/{admin_id}")
+async def delete_admin(admin_id: str, super_admin_user: User = Depends(get_super_admin_user)):
+    # Prevent deleting super admin
+    admin_to_delete = await db.users.find_one({"id": admin_id})
+    if admin_to_delete and admin_to_delete.get("is_super_admin", False):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot delete super admin account"
+        )
+    
+    result = await db.users.delete_one({"id": admin_id})
+    if result.deleted_count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Admin not found"
+        )
+    return {"message": "Admin deleted successfully"}
+
 @api_router.put("/employees/{employee_id}", response_model=UserResponse)
 async def update_employee(employee_id: str, user_data: UserUpdate, admin_user: User = Depends(get_admin_user)):
     update_dict = user_data.dict(exclude_unset=True)  # Only include fields that were actually set

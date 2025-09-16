@@ -993,73 +993,111 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     onDutyEmployees.sort((a, b) => a.full_name.localeCompare(b.full_name));
     absentEmployees.sort((a, b) => a.full_name.localeCompare(b.full_name));
     
+    // Combine all employees for table display
+    const allEmployees = [
+      ...onDutyEmployees.map(emp => ({ ...emp, status: 'On Duty' })),
+      ...absentEmployees.map(emp => ({ ...emp, status: 'Absent' }))
+    ];
+    
     return (
-      <div className="space-y-6">
-        {/* On Duty Section */}
-        <Card className="glass shadow-lg border-0">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <UserCheck className="h-5 w-5 text-green-600" />
-              On Duty ({onDutyEmployees.length} employees)
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {onDutyEmployees.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {onDutyEmployees.map((employee) => (
-                  <div key={employee.id} className="p-3 rounded-lg bg-green-50 border-l-4 border-green-500">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h4 className="font-medium text-gray-900">{employee.full_name}</h4>
-                        <p className="text-sm text-gray-600">{employee.branch || 'No Branch'}</p>
-                      </div>
-                      <div className="w-3 h-3 rounded-full bg-green-500"></div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-8">
-                <UserCheck className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">No employees on duty</h3>
-                <p className="text-gray-500">All employees are either absent or have completed their shift.</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+      <div className="h-full flex flex-col">
+        {/* Fixed Summary Cards */}
+        <div className="flex-shrink-0 mb-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Card className="glass shadow-lg border-0">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <UserCheck className="h-5 w-5 text-green-600" />
+                  On Duty
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-green-600">{onDutyEmployees.length}</div>
+                <p className="text-sm text-gray-600">employees currently working</p>
+              </CardContent>
+            </Card>
 
-        {/* Absent Section */}
-        <Card className="glass shadow-lg border-0">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-gray-600" />
-              Absent ({absentEmployees.length} employees)
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {absentEmployees.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {absentEmployees.map((employee) => (
-                  <div key={employee.id} className="p-3 rounded-lg bg-gray-50 border-l-4 border-gray-300">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h4 className="font-medium text-gray-900">{employee.full_name}</h4>
-                        <p className="text-sm text-gray-600">{employee.branch || 'No Branch'}</p>
-                      </div>
-                      <div className="w-3 h-3 rounded-full bg-gray-400"></div>
-                    </div>
+            <Card className="glass shadow-lg border-0">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="h-5 w-5 text-gray-600" />
+                  Absent
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-gray-600">{absentEmployees.length}</div>
+                <p className="text-sm text-gray-600">employees not present today</p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        {/* Fixed Header + Scrollable Table */}
+        <div className="flex-1 min-h-0">
+          <Card className="glass shadow-lg border-0 h-full flex flex-col">
+            <CardHeader className="flex-shrink-0 pb-0">
+              <CardTitle>Employee Attendance Status</CardTitle>
+              <CardDescription>
+                Showing {allEmployees.length} employees with their current status
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex-1 min-h-0 p-0 flex flex-col">
+              {/* Fixed Table Header */}
+              <div className="flex-shrink-0 border-b bg-gray-50">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-gray-200">
+                      <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Employee Name</th>
+                      <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Branch</th>
+                      <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Status</th>
+                      <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Position</th>
+                      <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Department</th>
+                    </tr>
+                  </thead>
+                </table>
+              </div>
+              
+              {/* Scrollable Table Body */}
+              <div className="flex-1 overflow-auto">
+                <table className="w-full border-collapse">
+                  <tbody>
+                    {allEmployees.map((employee) => (
+                      <tr key={employee.id} className="border-b border-gray-100 hover:bg-gray-50">
+                        <td className="p-4">
+                          <div className="font-medium text-gray-900">{employee.full_name}</div>
+                          <div className="text-sm text-gray-500">ID: {employee.employee_id || 'N/A'}</div>
+                        </td>
+                        <td className="p-4">{employee.branch || 'No Branch'}</td>
+                        <td className="p-4">
+                          <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                            employee.status === 'On Duty' 
+                              ? 'bg-green-100 text-green-800' 
+                              : 'bg-gray-100 text-gray-800'
+                          }`}>
+                            {employee.status}
+                          </span>
+                        </td>
+                        <td className="p-4">{employee.position || 'No Position'}</td>
+                        <td className="p-4">{employee.department || 'No Department'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                
+                {/* Empty State */}
+                {allEmployees.length === 0 && (
+                  <div className="flex flex-col items-center justify-center py-12">
+                    <Users className="h-16 w-16 text-gray-400 mb-4" />
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">No employees found</h3>
+                    <p className="text-gray-500 text-center">
+                      No employee data available to display.
+                    </p>
                   </div>
-                ))}
+                )}
               </div>
-            ) : (
-              <div className="text-center py-8">
-                <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">No absent employees</h3>
-                <p className="text-gray-500">All employees have clocked in today.</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     );
   };

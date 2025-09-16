@@ -2499,19 +2499,6 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         </div>
 
         <nav className="p-4 space-y-2">
-          {/* Dashboard */}
-          <button
-            onClick={() => setActiveMenuItem('dashboard')}
-            className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left transition-colors ${
-              activeMenuItem === 'dashboard' 
-                ? 'bg-indigo-100 text-indigo-700 border-l-4 border-indigo-500' 
-                : 'text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            <Home className="h-4 w-4" />
-            Dashboard
-          </button>
-
           {/* HRIS Dropdown */}
           <div>
             <button
@@ -2527,6 +2514,17 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
             
             {isHRISOpen && (
               <div className="ml-6 mt-2 space-y-1">
+                <button
+                  onClick={() => setActiveMenuItem('dashboard')}
+                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                    activeMenuItem === 'dashboard' 
+                      ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
+                      : 'text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  <Home className="h-3 w-3" />
+                  Dashboard
+                </button>
                 <button
                   onClick={() => setActiveMenuItem('attendance')}
                   className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${

@@ -1252,9 +1252,9 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
               Showing {filteredAttendance.length} of {attendance.length} records
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex-1 min-h-0 p-0">
+          <CardContent className="flex-1 min-h-0 p-0 flex flex-col">
             {/* Fixed Table Header */}
-            <div className="border-b bg-gray-50">
+            <div className="flex-shrink-0 border-b bg-gray-50">
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-gray-200">
@@ -1385,6 +1385,17 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                   ))}
                 </tbody>
               </table>
+              
+              {/* Empty State */}
+              {filteredAttendance.length === 0 && (
+                <div className="flex flex-col items-center justify-center py-12">
+                  <CalendarCheck className="h-16 w-16 text-gray-400 mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">No attendance records found</h3>
+                  <p className="text-gray-500 text-center">
+                    Try adjusting your filters or check back later for new records.
+                  </p>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>

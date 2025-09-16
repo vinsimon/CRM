@@ -1288,7 +1288,7 @@ def calculate_per_minute_deduction(salary: float) -> float:
     return salary / 8 / 60
 
 @api_router.post("/payroll/employees", response_model=PayrollEmployeeResponse)
-async def create_payroll_employee(payroll_data: PayrollEmployeeCreate, admin_user: User = Depends(get_admin_user)):
+async def create_payroll_employee(payroll_data: PayrollEmployeeCreate, admin_user: User = Depends(get_payroll_admin_user)):
     """Create a new payroll employee from existing HRIS employee"""
     # Check if HRIS employee exists
     hris_employee = await db.users.find_one({"id": payroll_data.employee_id, "role": "employee"})

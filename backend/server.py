@@ -1329,7 +1329,7 @@ async def get_payroll_employees(admin_user: User = Depends(get_payroll_admin_use
     return [PayrollEmployeeResponse(**emp) for emp in payroll_employees]
 
 @api_router.get("/payroll/employees/{employee_id}", response_model=PayrollEmployeeResponse)
-async def get_payroll_employee(employee_id: str, admin_user: User = Depends(get_admin_user)):
+async def get_payroll_employee(employee_id: str, admin_user: User = Depends(get_payroll_admin_user)):
     """Get a specific payroll employee"""
     payroll_employee = await db.payroll_employees.find_one({"id": employee_id})
     if not payroll_employee:

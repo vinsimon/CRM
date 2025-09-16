@@ -1019,6 +1019,262 @@ async def get_photo_stats(admin_user: User = Depends(get_admin_user)):
         logging.error(f"Error getting photo stats: {str(e)}")
         return {"error": str(e)}
 
+# Payroll System API Endpoints
+
+# Helper functions for payroll calculations
+def calculate_daily_rate(salary: float, formula_type: str) -> float:
+    """
+    Calculate daily rate based on user-specified formulas
+    - Formula '313': (Salary × 12) / 313
+    - Formula '261': (Salary × 12) / 261
+    """
+    if formula_type == "313":
+        return (salary * 12) / 313
+    elif formula_type == "261":
+        return (salary * 12) / 261
+    else:
+        raise ValueError(f"Invalid formula type: {formula_type}")
+
+def calculate_per_minute_deduction(salary: float) -> float:
+    """
+    Calculate per-minute deduction for late/undertime
+    Formula: salary / 8 / 60 (salary per 8 hours per 60 minutes)
+    """
+    return salary / 8 / 60
+
+@api_router.post("/payroll/employees", response_model=PayrollEmployeeResponse)
+async def create_payroll_employee(payroll_data: PayrollEmployeeCreate, admin_user: User = Depends(get_admin_user)):
+    """Create a new payroll employee from existing HRIS employee"""
+    # Check if HRIS employee exists
+    hris_employee = await db.users.find_one({"id": payroll_data.employee_id, "role": "employee"})
+    if not hris_employee:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="HRIS employee not found"
+        )
+    
+    # Check if payroll employee already exists
+    existing_payroll = await db.payroll_employees.find_one({"employee_id": payroll_data.employee_id})
+    if existing_payroll:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Employee already registered in payroll system"
+        )
+    
+    # Create payroll employee with HRIS data
+    payroll_dict = payroll_data.dict()
+    payroll_dict.update({
+        "full_name": hris_employee["full_name"],
+        "email": hris_employee["email"],
+        "branch": hris_employee.get("branch", ""),
+        "position": hris_employee.get("position", ""),
+        "department": hris_employee.get("department", "")
+    })
+    
+    payroll_employee = PayrollEmployee(**payroll_dict)
+    payroll_doc = payroll_employee.dict()
+    
+    await db.payroll_employees.insert_one(payroll_doc)
+    return PayrollEmployeeResponse(**payroll_doc)
+
+@api_router.get("/payroll/employees", response_model=List[PayrollEmployeeResponse])
+async def get_payroll_employees(admin_user: User = Depends(get_admin_user)):
+    """Get all payroll employees"""
+    payroll_employees = await db.payroll_employees.find().sort("full_name", 1).to_list(None)
+    return [PayrollEmployeeResponse(**emp) for emp in payroll_employees]
+
+@api_router.get("/payroll/employees/{employee_id}", response_model=PayrollEmployeeResponse)
+async def get_payroll_employee(employee_id: str, admin_user: User = Depends(get_admin_user)):
+    """Get a specific payroll employee"""
+    payroll_employee = await db.payroll_employees.find_one({"id": employee_id})
+    if not payroll_employee:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Payroll employee not found"
+        )
+    return PayrollEmployeeResponse(**payroll_employee)
+
+@api_router.put("/payroll/employees/{employee_id}", response_model=PayrollEmployeeResponse)
+async def update_payroll_employee(employee_id: str, payroll_data: PayrollEmployeeUpdate, admin_user: User = Depends(get_admin_user)):
+    """Update payroll employee information"""
+    update_dict = payroll_data.dict(exclude_unset=True)
+    
+    if not update_dict:
+        raise HTTPException(status_code=400, detail="No fields to update")
+    
+    # Add updated timestamp
+    update_dict["updated_at"] = datetime.now(TAIPEI_TZ)
+    
+    result = await db.payroll_employees.update_one(
+        {"id": employee_id},
+        {"$set": update_dict}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Payroll employee not found")
+    
+    updated_employee = await db.payroll_employees.find_one({"id": employee_id})
+    return PayrollEmployeeResponse(**updated_employee)
+
+@api_router.delete("/payroll/employees/{employee_id}")
+async def delete_payroll_employee(employee_id: str, admin_user: User = Depends(get_admin_user)):
+    """Delete payroll employee"""
+    result = await db.payroll_employees.delete_one({"id": employee_id})
+    if result.deleted_count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Payroll employee not found"
+        )
+    return {"message": "Payroll employee deleted successfully"}
+
+@api_router.get("/payroll/dashboard/stats")
+async def get_payroll_dashboard_stats(admin_user: User = Depends(get_admin_user)):
+    """Get payroll dashboard statistics"""
+    # Total payroll employees
+    total_payroll_employees = await db.payroll_employees.count_documents({"status": "active"})
+    
+    # Active employees (those with active status)
+    active_employees = await db.payroll_employees.count_documents({"status": "active"})
+    
+    # Minimum wage employees
+    minimum_wage_employees = await db.payroll_employees.count_documents({
+        "status": "active",
+        "is_minimum_wage": True
+    })
+    
+    # Above minimum wage employees
+    above_minimum_wage_employees = await db.payroll_employees.count_documents({
+        "status": "active",
+        "is_minimum_wage": False
+    })
+    
+    # Calculate total monthly payroll (sum of all salaries)
+    pipeline = [
+        {"$match": {"status": "active"}},
+        {"$group": {"_id": None, "total_monthly_payroll": {"$sum": "$salary"}}}
+    ]
+    result = await db.payroll_employees.aggregate(pipeline).to_list(1)
+    total_monthly_payroll = result[0]["total_monthly_payroll"] if result else 0
+    
+    # Average salary
+    average_salary = total_monthly_payroll / total_payroll_employees if total_payroll_employees > 0 else 0
+    
+    return {
+        "total_payroll_employees": total_payroll_employees,
+        "active_employees": active_employees,
+        "minimum_wage_employees": minimum_wage_employees,
+        "above_minimum_wage_employees": above_minimum_wage_employees,
+        "total_monthly_payroll": round(total_monthly_payroll, 2),
+        "average_salary": round(average_salary, 2)
+    }
+
+@api_router.post("/payroll/calculate-deductions")
+async def calculate_employee_deductions(request_data: dict, admin_user: User = Depends(get_admin_user)):
+    """
+    Calculate late/undertime deductions for an employee based on attendance
+    Request format: {
+        "employee_id": "payroll_employee_id",
+        "start_date": "YYYY-MM-DD",
+        "end_date": "YYYY-MM-DD",
+        "late_minutes": 120,
+        "undertime_minutes": 90
+    }
+    """
+    employee_id = request_data.get("employee_id")
+    late_minutes = request_data.get("late_minutes", 0)
+    undertime_minutes = request_data.get("undertime_minutes", 0)
+    
+    if not employee_id:
+        raise HTTPException(status_code=400, detail="Employee ID is required")
+    
+    # Get payroll employee
+    payroll_employee = await db.payroll_employees.find_one({"id": employee_id})
+    if not payroll_employee:
+        raise HTTPException(status_code=404, detail="Payroll employee not found")
+    
+    # Calculate per-minute deduction
+    per_minute_deduction = calculate_per_minute_deduction(payroll_employee["salary"])
+    
+    # Calculate total deductions
+    late_deduction = late_minutes * per_minute_deduction
+    undertime_deduction = undertime_minutes * per_minute_deduction
+    total_deduction = late_deduction + undertime_deduction
+    
+    return {
+        "employee_name": payroll_employee["full_name"],
+        "salary": payroll_employee["salary"],
+        "per_minute_deduction": round(per_minute_deduction, 4),
+        "late_minutes": late_minutes,
+        "undertime_minutes": undertime_minutes,
+        "late_deduction": round(late_deduction, 2),
+        "undertime_deduction": round(undertime_deduction, 2),
+        "total_deduction": round(total_deduction, 2),
+        "net_salary_after_deductions": round(payroll_employee["salary"] - total_deduction, 2)
+    }
+
+@api_router.post("/payroll/calculate-daily-rate")
+async def calculate_employee_daily_rate(request_data: dict, admin_user: User = Depends(get_admin_user)):
+    """
+    Calculate daily rate for an employee using specified formulas
+    Request format: {
+        "employee_id": "payroll_employee_id",
+        "formula_type": "313" or "261"
+    }
+    """
+    employee_id = request_data.get("employee_id")
+    formula_type = request_data.get("formula_type", "313")
+    
+    if not employee_id:
+        raise HTTPException(status_code=400, detail="Employee ID is required")
+    
+    if formula_type not in ["313", "261"]:
+        raise HTTPException(status_code=400, detail="Formula type must be '313' or '261'")
+    
+    # Get payroll employee
+    payroll_employee = await db.payroll_employees.find_one({"id": employee_id})
+    if not payroll_employee:
+        raise HTTPException(status_code=404, detail="Payroll employee not found")
+    
+    # Calculate daily rate
+    daily_rate = calculate_daily_rate(payroll_employee["salary"], formula_type)
+    
+    return {
+        "employee_name": payroll_employee["full_name"],
+        "monthly_salary": payroll_employee["salary"],
+        "formula_type": formula_type,
+        "formula_description": f"(Salary × 12) / {formula_type}",
+        "annual_salary": payroll_employee["salary"] * 12,
+        "daily_rate": round(daily_rate, 2)
+    }
+
+@api_router.post("/payroll/payslips", response_model=PayslipItemResponse)
+async def create_payslip_item(payslip_data: PayslipItemCreate, admin_user: User = Depends(get_admin_user)):
+    """Create a payslip item (income or deduction)"""
+    # Verify payroll employee exists
+    payroll_employee = await db.payroll_employees.find_one({"id": payslip_data.payroll_employee_id})
+    if not payroll_employee:
+        raise HTTPException(status_code=404, detail="Payroll employee not found")
+    
+    payslip_item = PayslipItem(**payslip_data.dict())
+    payslip_doc = payslip_item.dict()
+    
+    await db.payslip_items.insert_one(payslip_doc)
+    return PayslipItemResponse(**payslip_doc)
+
+@api_router.get("/payroll/payslips/{payroll_employee_id}", response_model=List[PayslipItemResponse])
+async def get_payslip_items(payroll_employee_id: str, admin_user: User = Depends(get_admin_user)):
+    """Get all payslip items for a payroll employee"""
+    payslip_items = await db.payslip_items.find({"payroll_employee_id": payroll_employee_id}).sort("created_at", -1).to_list(None)
+    return [PayslipItemResponse(**item) for item in payslip_items]
+
+@api_router.delete("/payroll/payslips/{payslip_item_id}")
+async def delete_payslip_item(payslip_item_id: str, admin_user: User = Depends(get_admin_user)):
+    """Delete a payslip item"""
+    result = await db.payslip_items.delete_one({"id": payslip_item_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Payslip item not found")
+    return {"message": "Payslip item deleted successfully"}
+
 # Initialize admin user if not exists
 @api_router.post("/init/admin")
 async def init_admin():

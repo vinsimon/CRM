@@ -80,6 +80,10 @@ class UserCreate(BaseModel):
     full_name: str
     role: str = "employee"
     is_super_admin: bool = False
+    permissions: dict = Field(default_factory=lambda: {
+        "hris_access": True,
+        "payroll_access": True
+    })
     employee_id: Optional[str] = None
     branch: Optional[str] = None
     position: Optional[str] = None

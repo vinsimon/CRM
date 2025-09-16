@@ -107,6 +107,7 @@ class UserResponse(BaseModel):
     full_name: str
     role: str
     is_super_admin: bool
+    permissions: dict
     employee_id: Optional[str] = None
     branch: Optional[str] = None
     position: Optional[str] = None

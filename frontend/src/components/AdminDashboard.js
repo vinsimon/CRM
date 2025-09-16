@@ -1213,6 +1213,30 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
             >
               Clear Filters
             </Button>
+            <Button 
+              onClick={printReport}
+              variant="outline"
+              disabled={filteredAttendance.length === 0}
+            >
+              <Printer className="h-4 w-4 mr-2" />
+              Print
+            </Button>
+            <Button 
+              onClick={exportToPDF}
+              variant="outline"
+              disabled={filteredAttendance.length === 0 || isExporting}
+            >
+              <Download className="h-4 w-4 mr-2" />
+              {isExporting ? 'Exporting...' : 'Download PDF'}
+            </Button>
+            <Button 
+              onClick={exportToCSV}
+              variant="outline"
+              disabled={filteredAttendance.length === 0}
+            >
+              <FileDown className="h-4 w-4 mr-2" />
+              Export CSV
+            </Button>
           </div>
         </CardContent>
       </Card>

@@ -4878,7 +4878,7 @@ class PayrollSystemTester:
             integration_tests.append("Payroll employees list: ❌")
         
         # 3. Test calculation endpoints (stateless but should work with persisted data)
-        if self.test_payroll_employee_id:
+        if self.ensure_test_payroll_employee():
             calc_success, calc_response = self.make_request(
                 'POST', 'payroll/calculate-daily-rate',
                 {"employee_id": self.test_payroll_employee_id, "formula_type": "313"},
@@ -4888,6 +4888,8 @@ class PayrollSystemTester:
                 integration_tests.append("Calculation with persisted data: ✓")
             else:
                 integration_tests.append("Calculation with persisted data: ❌")
+        else:
+            integration_tests.append("Calculation with persisted data: ❌ (No test employee)")
         
         all_success = all("✓" in test for test in integration_tests)
         message = f"Database integration tests: {', '.join(integration_tests)}"

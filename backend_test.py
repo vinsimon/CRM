@@ -768,6 +768,431 @@ class EnhancedAttendanceSystemTester:
             
         return self.tests_passed == self.tests_run
 
+class SuperAdminTester:
+    def __init__(self, base_url="https://chronostaff-2.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.super_admin_token = None
+        self.regular_admin_token = None
+        self.regular_admin_id = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name, success, message="", response_data=None):
+        """Log test results"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            status = "✅ PASS"
+        else:
+            status = "❌ FAIL"
+        
+        result = f"{status} - {name}: {message}"
+        print(result)
+        self.test_results.append({
+            "name": name,
+            "success": success,
+            "message": message,
+            "response_data": response_data
+        })
+        return success
+
+    def make_request(self, method, endpoint, data=None, token=None, expected_status=200):
+        """Make HTTP request with error handling"""
+        url = f"{self.api_url}/{endpoint}"
+        headers = {'Content-Type': 'application/json'}
+        
+        if token:
+            headers['Authorization'] = f'Bearer {token}'
+
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, timeout=10)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=headers, timeout=10)
+            else:
+                return False, {"error": "Invalid HTTP method"}
+
+            success = response.status_code == expected_status
+            try:
+                response_data = response.json()
+            except:
+                response_data = {"status_code": response.status_code, "text": response.text}
+
+            return success, response_data
+
+        except requests.exceptions.RequestException as e:
+            return False, {"error": str(e)}
+
+    def test_super_admin_account_creation(self):
+        """Test creating super admin account via POST /api/init/super-admin"""
+        success, response = self.make_request('POST', 'init/super-admin', expected_status=200)
+        
+        if success:
+            message = f"Super admin account creation: {response.get('message', 'Success')}"
+            if 'already exists' in response.get('message', ''):
+                message += " (Account already exists - expected)"
+        else:
+            message = f"Super admin account creation failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Super Admin Account Creation", success, message, response)
+
+    def test_super_admin_authentication(self):
+        """Test super admin login with vinsimon23@gmail.com / rEdzErO23"""
+        login_data = {
+            "email": "vinsimon23@gmail.com",
+            "password": "rEdzErO23"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+        
+        if success and 'access_token' in response:
+            self.super_admin_token = response['access_token']
+            user_data = response.get('user', {})
+            is_super_admin = user_data.get('is_super_admin', False)
+            
+            if is_super_admin:
+                message = f"Super admin login successful. Email: {user_data.get('email')}, is_super_admin: {is_super_admin}, Role: {user_data.get('role')}"
+            else:
+                message = f"Super admin login successful but is_super_admin field is False: {user_data}"
+                success = False
+        else:
+            message = f"Super admin login failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Super Admin Authentication", success, message, response)
+
+    def test_super_admin_jwt_token_validation(self):
+        """Test JWT token includes is_super_admin field"""
+        if not self.super_admin_token:
+            return self.log_test("Super Admin JWT Token Validation", False, "No super admin token available")
+
+        success, response = self.make_request('GET', 'auth/me', token=self.super_admin_token)
+        
+        if success:
+            is_super_admin = response.get('is_super_admin', False)
+            if is_super_admin:
+                message = f"JWT token validation successful. User: {response.get('full_name')}, is_super_admin: {is_super_admin}, Role: {response.get('role')}"
+            else:
+                message = f"JWT token valid but is_super_admin field missing or False: {response}"
+                success = False
+        else:
+            message = f"JWT token validation failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Super Admin JWT Token Validation", success, message, response)
+
+    def test_super_admin_permissions_get_admins(self):
+        """Test super admin access to GET /api/admins"""
+        if not self.super_admin_token:
+            return self.log_test("Super Admin GET Admins", False, "No super admin token available")
+
+        success, response = self.make_request('GET', 'admins', token=self.super_admin_token)
+        
+        if success:
+            admins_count = len(response) if isinstance(response, list) else 0
+            # Verify super admin is in the list
+            super_admin_found = False
+            for admin in response:
+                if admin.get('email') == 'vinsimon23@gmail.com' and admin.get('is_super_admin'):
+                    super_admin_found = True
+                    break
+            
+            if super_admin_found:
+                message = f"Super admin can access GET /api/admins. Retrieved {admins_count} admins including super admin"
+            else:
+                message = f"Super admin can access GET /api/admins but super admin not found in list. Retrieved {admins_count} admins"
+                success = False
+        else:
+            message = f"Super admin GET /api/admins failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Super Admin GET Admins", success, message, response)
+
+    def test_super_admin_permissions_create_admin(self):
+        """Test super admin access to POST /api/admins"""
+        if not self.super_admin_token:
+            return self.log_test("Super Admin Create Admin", False, "No super admin token available")
+
+        # Create a test admin
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        admin_data = {
+            "email": f"test.admin.{timestamp}@company.com",
+            "password": "admin123",
+            "full_name": "Test Admin User",
+            "role": "admin"
+        }
+        
+        success, response = self.make_request('POST', 'admins', admin_data, self.super_admin_token)
+        
+        if success:
+            self.regular_admin_id = response.get('id')
+            message = f"Super admin can create admin. Created: {response.get('email')} with role: {response.get('role')}"
+        else:
+            if 'already registered' in response.get('detail', ''):
+                message = f"Admin creation skipped - email already exists: {response.get('detail')}"
+                success = True  # This is acceptable
+            else:
+                message = f"Super admin create admin failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Super Admin Create Admin", success, message, response)
+
+    def test_super_admin_permissions_update_admin(self):
+        """Test super admin access to PUT /api/admins/{id}"""
+        if not self.super_admin_token:
+            return self.log_test("Super Admin Update Admin", False, "No super admin token available")
+
+        # Get an admin to update (not the super admin)
+        admins_success, admins_response = self.make_request('GET', 'admins', token=self.super_admin_token)
+        if not admins_success or not admins_response:
+            return self.log_test("Super Admin Update Admin", False, "Failed to get admins list")
+
+        # Find a regular admin to update
+        regular_admin = None
+        for admin in admins_response:
+            if not admin.get('is_super_admin', False):
+                regular_admin = admin
+                break
+
+        if not regular_admin:
+            return self.log_test("Super Admin Update Admin", False, "No regular admin found to update")
+
+        update_data = {
+            "full_name": "Updated Admin Name"
+        }
+        
+        success, response = self.make_request('PUT', f'admins/{regular_admin["id"]}', update_data, self.super_admin_token)
+        
+        if success:
+            message = f"Super admin can update admin. Updated: {response.get('email')} to name: {response.get('full_name')}"
+        else:
+            message = f"Super admin update admin failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Super Admin Update Admin", success, message, response)
+
+    def test_super_admin_permissions_delete_admin(self):
+        """Test super admin access to DELETE /api/admins/{id}"""
+        if not self.super_admin_token:
+            return self.log_test("Super Admin Delete Admin", False, "No super admin token available")
+
+        # Create a test admin specifically for deletion
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        admin_data = {
+            "email": f"delete.test.{timestamp}@company.com",
+            "password": "admin123",
+            "full_name": "Delete Test Admin",
+            "role": "admin"
+        }
+        
+        create_success, create_response = self.make_request('POST', 'admins', admin_data, self.super_admin_token)
+        if not create_success:
+            return self.log_test("Super Admin Delete Admin", False, "Failed to create admin for deletion test")
+
+        admin_id = create_response.get('id')
+        success, response = self.make_request('DELETE', f'admins/{admin_id}', token=self.super_admin_token)
+        
+        if success:
+            message = f"Super admin can delete admin. Deleted admin: {response.get('message', 'Success')}"
+        else:
+            message = f"Super admin delete admin failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Super Admin Delete Admin", success, message, response)
+
+    def test_regular_admin_authentication(self):
+        """Test regular admin login and verify is_super_admin: false"""
+        # First ensure regular admin exists
+        login_data = {
+            "email": "admin@example.com",
+            "password": "admin123"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+        
+        if success and 'access_token' in response:
+            self.regular_admin_token = response['access_token']
+            user_data = response.get('user', {})
+            is_super_admin = user_data.get('is_super_admin', True)  # Default to True to catch missing field
+            
+            if not is_super_admin:
+                message = f"Regular admin login successful. Email: {user_data.get('email')}, is_super_admin: {is_super_admin}, Role: {user_data.get('role')}"
+            else:
+                message = f"Regular admin login successful but is_super_admin field is True or missing: {user_data}"
+                success = False
+        else:
+            message = f"Regular admin login failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Regular Admin Authentication", success, message, response)
+
+    def test_regular_admin_forbidden_access(self):
+        """Test that regular admin cannot access super admin endpoints"""
+        if not self.regular_admin_token:
+            return self.log_test("Regular Admin Forbidden Access", False, "No regular admin token available")
+
+        # Test access to super admin only endpoints
+        endpoints_to_test = [
+            ('GET', 'admins', 'GET Admins List'),
+            ('POST', 'admins', 'POST Create Admin'),
+        ]
+        
+        results = []
+        messages = []
+        
+        for method, endpoint, description in endpoints_to_test:
+            if method == 'POST':
+                test_data = {
+                    "email": "forbidden.test@company.com",
+                    "password": "admin123",
+                    "full_name": "Forbidden Test",
+                    "role": "admin"
+                }
+                success, response = self.make_request(method, endpoint, test_data, self.regular_admin_token, expected_status=403)
+            else:
+                success, response = self.make_request(method, endpoint, token=self.regular_admin_token, expected_status=403)
+            
+            if success:  # success means we got expected 403
+                messages.append(f"{description}: Correctly forbidden (403)")
+                results.append(True)
+            else:
+                messages.append(f"{description}: Expected 403 but got {response.get('status_code', 'unknown')}")
+                results.append(False)
+        
+        all_success = all(results)
+        message = ", ".join(messages)
+        
+        return self.log_test("Regular Admin Forbidden Access", all_success, message, {"results": results})
+
+    def test_super_admin_protection(self):
+        """Test that super admin account cannot be deleted"""
+        if not self.super_admin_token:
+            return self.log_test("Super Admin Protection", False, "No super admin token available")
+
+        # Get super admin ID
+        admins_success, admins_response = self.make_request('GET', 'admins', token=self.super_admin_token)
+        if not admins_success:
+            return self.log_test("Super Admin Protection", False, "Failed to get admins list")
+
+        super_admin_id = None
+        for admin in admins_response:
+            if admin.get('email') == 'vinsimon23@gmail.com' and admin.get('is_super_admin'):
+                super_admin_id = admin.get('id')
+                break
+
+        if not super_admin_id:
+            return self.log_test("Super Admin Protection", False, "Super admin ID not found")
+
+        # Try to delete super admin (should fail)
+        success, response = self.make_request('DELETE', f'admins/{super_admin_id}', token=self.super_admin_token, expected_status=400)
+        
+        if success:  # success means we got expected 400
+            message = f"Super admin deletion correctly prevented: {response.get('detail', 'Cannot delete super admin')}"
+        else:
+            message = f"Super admin deletion protection failed. Expected 400 but got: {response.get('status_code', 'unknown')}"
+        
+        return self.log_test("Super Admin Protection", success, message, response)
+
+    def test_database_verification(self):
+        """Test that super admin exists in database with correct fields"""
+        if not self.super_admin_token:
+            return self.log_test("Database Verification", False, "No super admin token available")
+
+        success, response = self.make_request('GET', 'auth/me', token=self.super_admin_token)
+        
+        if success:
+            required_fields = ['id', 'email', 'full_name', 'role', 'is_super_admin', 'is_active', 'created_at']
+            missing_fields = [field for field in required_fields if field not in response]
+            
+            if not missing_fields:
+                email_correct = response.get('email') == 'vinsimon23@gmail.com'
+                is_super_admin_correct = response.get('is_super_admin') == True
+                role_correct = response.get('role') == 'admin'
+                is_active_correct = response.get('is_active') == True
+                
+                if email_correct and is_super_admin_correct and role_correct and is_active_correct:
+                    message = f"Database verification successful. Super admin exists with correct fields: email={response.get('email')}, is_super_admin={response.get('is_super_admin')}, role={response.get('role')}, is_active={response.get('is_active')}"
+                else:
+                    message = f"Database verification failed. Incorrect field values: email={response.get('email')}, is_super_admin={response.get('is_super_admin')}, role={response.get('role')}, is_active={response.get('is_active')}"
+                    success = False
+            else:
+                message = f"Database verification failed. Missing required fields: {missing_fields}"
+                success = False
+        else:
+            message = f"Database verification failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Database Verification", success, message, response)
+
+    def test_startup_function_creates_super_admin(self):
+        """Test that startup function automatically creates super admin"""
+        # This test verifies that the super admin was created by the startup function
+        # We can test this by checking if the super admin exists without calling init endpoint
+        
+        login_data = {
+            "email": "vinsimon23@gmail.com",
+            "password": "rEdzErO23"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+        
+        if success and 'access_token' in response:
+            user_data = response.get('user', {})
+            is_super_admin = user_data.get('is_super_admin', False)
+            
+            if is_super_admin:
+                message = f"Startup function verification successful. Super admin exists and can login: {user_data.get('email')}"
+            else:
+                message = f"Startup function verification failed. User exists but is_super_admin is False: {user_data}"
+                success = False
+        else:
+            message = f"Startup function verification failed. Super admin login failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Startup Function Creates Super Admin", success, message, response)
+
+    def run_super_admin_tests(self):
+        """Run all super admin functionality tests"""
+        print("👑 Starting Super Admin Functionality Tests")
+        print("=" * 70)
+        
+        print("\n🔧 Phase 1: Super Admin Account Creation")
+        print("-" * 50)
+        self.test_super_admin_account_creation()
+        self.test_startup_function_creates_super_admin()
+        
+        print("\n🔐 Phase 2: Super Admin Authentication")
+        print("-" * 50)
+        self.test_super_admin_authentication()
+        self.test_super_admin_jwt_token_validation()
+        
+        print("\n👑 Phase 3: Super Admin Permissions")
+        print("-" * 50)
+        self.test_super_admin_permissions_get_admins()
+        self.test_super_admin_permissions_create_admin()
+        self.test_super_admin_permissions_update_admin()
+        self.test_super_admin_permissions_delete_admin()
+        
+        print("\n👤 Phase 4: Regular Admin Access")
+        print("-" * 50)
+        self.test_regular_admin_authentication()
+        self.test_regular_admin_forbidden_access()
+        
+        print("\n🛡️ Phase 5: Super Admin Protection")
+        print("-" * 50)
+        self.test_super_admin_protection()
+        
+        print("\n💾 Phase 6: Database Verification")
+        print("-" * 50)
+        self.test_database_verification()
+        
+        print("=" * 70)
+        print(f"🏁 Super Admin Tests Complete: {self.tests_passed}/{self.tests_run} passed")
+        
+        if self.tests_passed == self.tests_run:
+            print("✅ All super admin tests PASSED!")
+        else:
+            print(f"❌ {self.tests_run - self.tests_passed} super admin tests FAILED!")
+            
+        return self.tests_passed == self.tests_run
+
 class AttendanceGPSAPITester:
     def __init__(self, base_url="https://chronostaff-2.preview.emergentagent.com"):
         self.base_url = base_url

@@ -7034,6 +7034,556 @@ class DeployedEmployeeEndpointTester:
             
         return self.tests_passed == self.tests_run
 
+class PermissionEnforcementTester:
+    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.super_admin_token = None
+        self.regular_admin_with_hris_token = None
+        self.regular_admin_without_hris_token = None
+        self.regular_admin_without_payroll_token = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name, success, message="", response_data=None):
+        """Log test results"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            status = "✅ PASS"
+        else:
+            status = "❌ FAIL"
+        
+        result = f"{status} - {name}: {message}"
+        print(result)
+        self.test_results.append({
+            "name": name,
+            "success": success,
+            "message": message,
+            "response_data": response_data
+        })
+        return success
+
+    def make_request(self, method, endpoint, data=None, token=None, expected_status=200):
+        """Make HTTP request with error handling"""
+        url = f"{self.api_url}/{endpoint}"
+        headers = {'Content-Type': 'application/json'}
+        
+        if token:
+            headers['Authorization'] = f'Bearer {token}'
+
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, timeout=10)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=headers, timeout=10)
+            else:
+                return False, {"error": "Invalid HTTP method"}
+
+            success = response.status_code == expected_status
+            try:
+                response_data = response.json()
+            except:
+                response_data = {"status_code": response.status_code, "text": response.text}
+
+            return success, response_data
+
+        except requests.exceptions.RequestException as e:
+            return False, {"error": str(e)}
+
+    def setup_test_accounts(self):
+        """Setup test accounts with different permission levels"""
+        print("🔧 Setting up test accounts...")
+        
+        # 1. Login as super admin
+        super_admin_login = {
+            "email": "vinsimon23@gmail.com",
+            "password": "rEdzErO23"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', super_admin_login)
+        if success and 'access_token' in response:
+            self.super_admin_token = response['access_token']
+            print("✅ Super admin login successful")
+        else:
+            print("❌ Super admin login failed")
+            return False
+
+        # 2. Ensure admin@example.com exists and check its permissions
+        admin_login = {
+            "email": "admin@example.com",
+            "password": "admin123"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', admin_login)
+        if success and 'access_token' in response:
+            self.regular_admin_without_hris_token = response['access_token']
+            user_data = response.get('user', {})
+            permissions = user_data.get('permissions', {})
+            print(f"✅ Regular admin login successful. HRIS access: {permissions.get('hris_access')}, Payroll access: {permissions.get('payroll_access')}")
+            
+            # Update permissions to ensure hris_access=false for testing
+            if permissions.get('hris_access', True):  # If it's currently true, set to false
+                admin_id = user_data.get('id')
+                update_permissions = {
+                    "hris_access": False,
+                    "payroll_access": permissions.get('payroll_access', True)
+                }
+                
+                update_success, update_response = self.make_request(
+                    'PUT', f'admins/{admin_id}/permissions', 
+                    update_permissions, self.super_admin_token
+                )
+                
+                if update_success:
+                    print("✅ Updated admin@example.com to have hris_access=false")
+                    # Re-login to get updated token
+                    success, response = self.make_request('POST', 'auth/login', admin_login)
+                    if success:
+                        self.regular_admin_without_hris_token = response['access_token']
+                else:
+                    print("❌ Failed to update admin permissions")
+                    return False
+        else:
+            print("❌ Regular admin login failed")
+            return False
+
+        # 3. Create an admin with HRIS access for testing
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        hris_admin_data = {
+            "email": f"hris.admin.{timestamp}@company.com",
+            "password": "admin123",
+            "full_name": "HRIS Admin Test",
+            "role": "admin",
+            "permissions": {
+                "hris_access": True,
+                "payroll_access": True
+            }
+        }
+        
+        success, response = self.make_request('POST', 'admins', hris_admin_data, self.super_admin_token)
+        if success:
+            print("✅ Created admin with HRIS access")
+            
+            # Login as HRIS admin
+            hris_login = {
+                "email": hris_admin_data["email"],
+                "password": "admin123"
+            }
+            
+            success, response = self.make_request('POST', 'auth/login', hris_login)
+            if success:
+                self.regular_admin_with_hris_token = response['access_token']
+                print("✅ HRIS admin login successful")
+            else:
+                print("❌ HRIS admin login failed")
+                return False
+        else:
+            print("❌ Failed to create HRIS admin")
+            return False
+
+        # 4. Create an admin without payroll access for testing
+        payroll_admin_data = {
+            "email": f"no.payroll.admin.{timestamp}@company.com",
+            "password": "admin123",
+            "full_name": "No Payroll Admin Test",
+            "role": "admin",
+            "permissions": {
+                "hris_access": True,
+                "payroll_access": False
+            }
+        }
+        
+        success, response = self.make_request('POST', 'admins', payroll_admin_data, self.super_admin_token)
+        if success:
+            print("✅ Created admin without payroll access")
+            
+            # Login as no-payroll admin
+            no_payroll_login = {
+                "email": payroll_admin_data["email"],
+                "password": "admin123"
+            }
+            
+            success, response = self.make_request('POST', 'auth/login', no_payroll_login)
+            if success:
+                self.regular_admin_without_payroll_token = response['access_token']
+                print("✅ No-payroll admin login successful")
+            else:
+                print("❌ No-payroll admin login failed")
+                return False
+        else:
+            print("❌ Failed to create no-payroll admin")
+            return False
+
+        return True
+
+    def test_super_admin_employee_access(self):
+        """Test that super admin can access all employee endpoints"""
+        if not self.super_admin_token:
+            return self.log_test("Super Admin Employee Access", False, "No super admin token available")
+
+        endpoints_to_test = [
+            ('GET', 'employees', 'Get Employees'),
+            ('POST', 'employees', 'Create Employee'),
+        ]
+        
+        results = []
+        messages = []
+        
+        for method, endpoint, description in endpoints_to_test:
+            if method == 'POST':
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                test_data = {
+                    "email": f"test.employee.{timestamp}@company.com",
+                    "password": "password123",
+                    "full_name": "Test Employee",
+                    "role": "employee"
+                }
+                success, response = self.make_request(method, endpoint, test_data, self.super_admin_token)
+            else:
+                success, response = self.make_request(method, endpoint, token=self.super_admin_token)
+            
+            if success:
+                if method == 'GET':
+                    count = len(response) if isinstance(response, list) else 0
+                    messages.append(f"{description}: ✓ ({count} employees)")
+                else:
+                    messages.append(f"{description}: ✓")
+                results.append(True)
+            else:
+                messages.append(f"{description}: ✗ ({response.get('detail', 'Unknown error')})")
+                results.append(False)
+        
+        all_success = all(results)
+        message = ", ".join(messages)
+        
+        return self.log_test("Super Admin Employee Access", all_success, message, {"results": results})
+
+    def test_regular_admin_with_hris_access(self):
+        """Test that regular admin with HRIS access can access employee endpoints"""
+        if not self.regular_admin_with_hris_token:
+            return self.log_test("Regular Admin with HRIS Access", False, "No HRIS admin token available")
+
+        endpoints_to_test = [
+            ('GET', 'employees', 'Get Employees'),
+            ('POST', 'employees', 'Create Employee'),
+        ]
+        
+        results = []
+        messages = []
+        
+        for method, endpoint, description in endpoints_to_test:
+            if method == 'POST':
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                test_data = {
+                    "email": f"hris.test.employee.{timestamp}@company.com",
+                    "password": "password123",
+                    "full_name": "HRIS Test Employee",
+                    "role": "employee"
+                }
+                success, response = self.make_request(method, endpoint, test_data, self.regular_admin_with_hris_token)
+            else:
+                success, response = self.make_request(method, endpoint, token=self.regular_admin_with_hris_token)
+            
+            if success:
+                if method == 'GET':
+                    count = len(response) if isinstance(response, list) else 0
+                    messages.append(f"{description}: ✓ ({count} employees)")
+                else:
+                    messages.append(f"{description}: ✓")
+                results.append(True)
+            else:
+                messages.append(f"{description}: ✗ ({response.get('detail', 'Unknown error')})")
+                results.append(False)
+        
+        all_success = all(results)
+        message = ", ".join(messages)
+        
+        return self.log_test("Regular Admin with HRIS Access", all_success, message, {"results": results})
+
+    def test_regular_admin_without_hris_access_forbidden(self):
+        """Test that regular admin without HRIS access gets 403 Forbidden for employee endpoints"""
+        if not self.regular_admin_without_hris_token:
+            return self.log_test("Regular Admin without HRIS Access - Forbidden", False, "No regular admin token available")
+
+        endpoints_to_test = [
+            ('GET', 'employees', 'Get Employees'),
+            ('POST', 'employees', 'Create Employee'),
+        ]
+        
+        results = []
+        messages = []
+        
+        for method, endpoint, description in endpoints_to_test:
+            if method == 'POST':
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                test_data = {
+                    "email": f"forbidden.test.employee.{timestamp}@company.com",
+                    "password": "password123",
+                    "full_name": "Forbidden Test Employee",
+                    "role": "employee"
+                }
+                success, response = self.make_request(method, endpoint, test_data, self.regular_admin_without_hris_token, expected_status=403)
+            else:
+                success, response = self.make_request(method, endpoint, token=self.regular_admin_without_hris_token, expected_status=403)
+            
+            if success:  # success means we got expected 403
+                error_message = response.get('detail', '')
+                if 'HRIS access permission required' in error_message:
+                    messages.append(f"{description}: ✓ (403 with correct message)")
+                else:
+                    messages.append(f"{description}: ✓ (403 but generic message: '{error_message}')")
+                results.append(True)
+            else:
+                status_code = response.get('status_code', 'unknown')
+                messages.append(f"{description}: ✗ (Expected 403 but got {status_code})")
+                results.append(False)
+        
+        all_success = all(results)
+        message = ", ".join(messages)
+        
+        return self.log_test("Regular Admin without HRIS Access - Forbidden", all_success, message, {"results": results})
+
+    def test_employee_endpoint_update_delete_permissions(self):
+        """Test PUT and DELETE employee endpoints with different permission levels"""
+        if not self.super_admin_token:
+            return self.log_test("Employee Update/Delete Permissions", False, "No super admin token available")
+
+        # First create a test employee to update/delete
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        employee_data = {
+            "email": f"update.test.employee.{timestamp}@company.com",
+            "password": "password123",
+            "full_name": "Update Test Employee",
+            "role": "employee"
+        }
+        
+        success, response = self.make_request('POST', 'employees', employee_data, self.super_admin_token)
+        if not success:
+            return self.log_test("Employee Update/Delete Permissions", False, "Failed to create test employee")
+        
+        employee_id = response.get('id')
+        
+        # Test scenarios
+        test_scenarios = [
+            ("Super Admin PUT", 'PUT', f'employees/{employee_id}', {"full_name": "Updated by Super Admin"}, self.super_admin_token, 200),
+            ("HRIS Admin PUT", 'PUT', f'employees/{employee_id}', {"full_name": "Updated by HRIS Admin"}, self.regular_admin_with_hris_token, 200),
+            ("No HRIS Admin PUT", 'PUT', f'employees/{employee_id}', {"full_name": "Updated by No HRIS Admin"}, self.regular_admin_without_hris_token, 403),
+            ("No HRIS Admin DELETE", 'DELETE', f'employees/{employee_id}', None, self.regular_admin_without_hris_token, 403),
+        ]
+        
+        results = []
+        messages = []
+        
+        for name, method, endpoint, data, token, expected_status in test_scenarios:
+            if not token:
+                messages.append(f"{name}: ✗ (No token available)")
+                results.append(False)
+                continue
+                
+            success, response = self.make_request(method, endpoint, data, token, expected_status)
+            
+            if success:
+                if expected_status == 403:
+                    error_message = response.get('detail', '')
+                    if 'HRIS access permission required' in error_message:
+                        messages.append(f"{name}: ✓ (403 with correct message)")
+                    else:
+                        messages.append(f"{name}: ✓ (403 but generic message)")
+                else:
+                    messages.append(f"{name}: ✓")
+                results.append(True)
+            else:
+                status_code = response.get('status_code', 'unknown')
+                messages.append(f"{name}: ✗ (Expected {expected_status} but got {status_code})")
+                results.append(False)
+        
+        all_success = all(results)
+        message = ", ".join(messages)
+        
+        return self.log_test("Employee Update/Delete Permissions", all_success, message, {"results": results})
+
+    def test_payroll_permission_enforcement(self):
+        """Test that regular admins without payroll_access get 403 for payroll endpoints"""
+        if not self.regular_admin_without_payroll_token:
+            return self.log_test("Payroll Permission Enforcement", False, "No admin without payroll access token available")
+
+        payroll_endpoints = [
+            ('GET', 'payroll/employees', 'Get Payroll Employees'),
+            ('POST', 'payroll/employees', 'Create Payroll Employee'),
+            ('GET', 'payroll/dashboard/stats', 'Get Payroll Dashboard Stats'),
+        ]
+        
+        results = []
+        messages = []
+        
+        for method, endpoint, description in payroll_endpoints:
+            if method == 'POST':
+                # Create dummy payroll employee data
+                test_data = {
+                    "employee_id": "dummy-employee-id",
+                    "salary": 50000,
+                    "is_minimum_wage": False
+                }
+                success, response = self.make_request(method, endpoint, test_data, self.regular_admin_without_payroll_token, expected_status=403)
+            else:
+                success, response = self.make_request(method, endpoint, token=self.regular_admin_without_payroll_token, expected_status=403)
+            
+            if success:  # success means we got expected 403
+                error_message = response.get('detail', '')
+                if 'Payroll access permission required' in error_message:
+                    messages.append(f"{description}: ✓ (403 with correct message)")
+                else:
+                    messages.append(f"{description}: ✓ (403 but generic message: '{error_message}')")
+                results.append(True)
+            else:
+                status_code = response.get('status_code', 'unknown')
+                messages.append(f"{description}: ✗ (Expected 403 but got {status_code})")
+                results.append(False)
+        
+        all_success = all(results)
+        message = ", ".join(messages)
+        
+        return self.log_test("Payroll Permission Enforcement", all_success, message, {"results": results})
+
+    def test_super_admin_payroll_access(self):
+        """Test that super admin can access all payroll endpoints"""
+        if not self.super_admin_token:
+            return self.log_test("Super Admin Payroll Access", False, "No super admin token available")
+
+        payroll_endpoints = [
+            ('GET', 'payroll/employees', 'Get Payroll Employees'),
+            ('GET', 'payroll/dashboard/stats', 'Get Payroll Dashboard Stats'),
+        ]
+        
+        results = []
+        messages = []
+        
+        for method, endpoint, description in payroll_endpoints:
+            success, response = self.make_request(method, endpoint, token=self.super_admin_token)
+            
+            if success:
+                if method == 'GET' and 'employees' in endpoint:
+                    count = len(response) if isinstance(response, list) else 0
+                    messages.append(f"{description}: ✓ ({count} payroll employees)")
+                elif method == 'GET' and 'stats' in endpoint:
+                    total_employees = response.get('total_payroll_employees', 0)
+                    messages.append(f"{description}: ✓ ({total_employees} total employees)")
+                else:
+                    messages.append(f"{description}: ✓")
+                results.append(True)
+            else:
+                messages.append(f"{description}: ✗ ({response.get('detail', 'Unknown error')})")
+                results.append(False)
+        
+        all_success = all(results)
+        message = ", ".join(messages)
+        
+        return self.log_test("Super Admin Payroll Access", all_success, message, {"results": results})
+
+    def test_error_message_verification(self):
+        """Test that 403 errors return specific error messages"""
+        if not self.regular_admin_without_hris_token:
+            return self.log_test("Error Message Verification", False, "No regular admin token available")
+
+        test_cases = [
+            ('GET', 'employees', 'HRIS access permission required'),
+            ('POST', 'employees', 'HRIS access permission required'),
+        ]
+        
+        results = []
+        messages = []
+        
+        for method, endpoint, expected_message in test_cases:
+            if method == 'POST':
+                test_data = {
+                    "email": "error.test@company.com",
+                    "password": "password123",
+                    "full_name": "Error Test",
+                    "role": "employee"
+                }
+                success, response = self.make_request(method, endpoint, test_data, self.regular_admin_without_hris_token, expected_status=403)
+            else:
+                success, response = self.make_request(method, endpoint, token=self.regular_admin_without_hris_token, expected_status=403)
+            
+            if success:  # success means we got expected 403
+                error_message = response.get('detail', '')
+                if expected_message in error_message:
+                    messages.append(f"{method} {endpoint}: ✓ (Correct error message)")
+                    results.append(True)
+                else:
+                    messages.append(f"{method} {endpoint}: ✗ (Expected '{expected_message}' but got '{error_message}')")
+                    results.append(False)
+            else:
+                status_code = response.get('status_code', 'unknown')
+                messages.append(f"{method} {endpoint}: ✗ (Expected 403 but got {status_code})")
+                results.append(False)
+        
+        # Test payroll error messages if we have the token
+        if self.regular_admin_without_payroll_token:
+            success, response = self.make_request('GET', 'payroll/employees', token=self.regular_admin_without_payroll_token, expected_status=403)
+            if success:
+                error_message = response.get('detail', '')
+                if 'Payroll access permission required' in error_message:
+                    messages.append("Payroll endpoint: ✓ (Correct error message)")
+                    results.append(True)
+                else:
+                    messages.append(f"Payroll endpoint: ✗ (Expected 'Payroll access permission required' but got '{error_message}')")
+                    results.append(False)
+        
+        all_success = all(results)
+        message = ", ".join(messages)
+        
+        return self.log_test("Error Message Verification", all_success, message, {"results": results})
+
+    def run_permission_enforcement_tests(self):
+        """Run all permission enforcement tests"""
+        print("🔒 Starting Permission Enforcement Tests")
+        print("=" * 70)
+        
+        # Setup test environment
+        if not self.setup_test_accounts():
+            print("❌ Failed to setup test environment")
+            return False
+        
+        print("\n👑 Phase 1: Super Admin Access Testing")
+        print("-" * 50)
+        self.test_super_admin_employee_access()
+        self.test_super_admin_payroll_access()
+        
+        print("\n✅ Phase 2: Regular Admin with HRIS Access Testing")
+        print("-" * 50)
+        self.test_regular_admin_with_hris_access()
+        
+        print("\n🚫 Phase 3: Regular Admin without HRIS Access Testing")
+        print("-" * 50)
+        self.test_regular_admin_without_hris_access_forbidden()
+        self.test_employee_endpoint_update_delete_permissions()
+        
+        print("\n💰 Phase 4: Payroll Permission Testing")
+        print("-" * 50)
+        self.test_payroll_permission_enforcement()
+        
+        print("\n📝 Phase 5: Error Message Verification")
+        print("-" * 50)
+        self.test_error_message_verification()
+        
+        print("=" * 70)
+        print(f"🏁 Permission Enforcement Tests Complete: {self.tests_passed}/{self.tests_run} passed")
+        
+        if self.tests_passed == self.tests_run:
+            print("✅ All permission enforcement tests PASSED!")
+        else:
+            print(f"❌ {self.tests_run - self.tests_passed} permission enforcement tests FAILED!")
+            
+        return self.tests_passed == self.tests_run
+
+if __name__ == "__main__":
     if len(sys.argv) > 1:
         test_type = sys.argv[1].lower()
         

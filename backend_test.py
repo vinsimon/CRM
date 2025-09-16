@@ -4479,30 +4479,32 @@ class PayrollSystemTester:
         if not self.admin_token:
             return self.log_test("Delete Payroll Employee", False, "No admin token available")
 
-        # Create a temporary payroll employee for deletion test
-        if not self.test_employee_id:
-            return self.log_test("Delete Payroll Employee", False, "No test employee ID available")
+        # Get existing employees and use one for deletion test (not the main test employee)
+        existing_success, existing_response = self.make_request('GET', 'payroll/employees', token=self.admin_token)
+        if not existing_success or not existing_response:
+            return self.log_test("Delete Payroll Employee", False, "No payroll employees available for deletion test")
 
-        # First create a temporary employee for deletion
-        temp_payroll_data = {
-            "employee_id": self.test_employee_id,
-            "salary": 30000.00,
-            "is_minimum_wage": True,
-            "leave_credits": 10
-        }
+        # Find an employee to delete (not the main test employee we need for other tests)
+        temp_id = None
+        for emp in existing_response:
+            if emp.get('id') != self.test_payroll_employee_id:
+                temp_id = emp.get('id')
+                break
         
-        # Try to create, but if already exists, get existing employees and find one to delete
-        create_success, create_response = self.make_request('POST', 'payroll/employees', temp_payroll_data, self.admin_token)
-        
-        if create_success:
-            temp_id = create_response.get('id')
-        else:
-            # Get existing employees and use one for deletion test
-            existing_success, existing_response = self.make_request('GET', 'payroll/employees', token=self.admin_token)
-            if existing_success and existing_response:
-                temp_id = existing_response[0].get('id')
+        if not temp_id:
+            # Create a new temporary employee for deletion if none available
+            temp_payroll_data = {
+                "employee_id": self.test_employee_id,
+                "salary": 30000.00,
+                "is_minimum_wage": True,
+                "leave_credits": 10
+            }
+            
+            create_success, create_response = self.make_request('POST', 'payroll/employees', temp_payroll_data, self.admin_token)
+            if create_success:
+                temp_id = create_response.get('id')
             else:
-                return self.log_test("Delete Payroll Employee", False, "No payroll employees available for deletion test")
+                return self.log_test("Delete Payroll Employee", False, "Failed to create temporary employee for deletion test")
 
         # Now delete the employee
         success, response = self.make_request('DELETE', f'payroll/employees/{temp_id}', token=self.admin_token)

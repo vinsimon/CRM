@@ -524,9 +524,71 @@ async def get_employees(admin_user: User = Depends(get_admin_user)):
     return [UserResponse(**emp) for emp in employees]
 
 @api_router.get("/admins", response_model=List[UserResponse])
-async def get_admins(admin_user: User = Depends(get_admin_user)):
-    admins = await db.users.find({"role": "admin"}).to_list(None)
+async def get_admins(super_admin_user: User = Depends(get_super_admin_user)):
+    admins = await db.users.find({"$or": [{"role": "admin"}, {"is_super_admin": True}]}).to_list(None)
     return [UserResponse(**admin) for admin in admins]
+
+@api_router.post("/admins", response_model=UserResponse)
+async def create_admin(user_data: UserCreate, super_admin_user: User = Depends(get_super_admin_user)):
+    # Check if email already exists
+    existing_user = await db.users.find_one({"email": user_data.email})
+    if existing_user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email already registered"
+        )
+    
+    # Create admin user
+    user_dict = user_data.dict()
+    user_dict["role"] = "admin"  # Force admin role
+    user_dict["password_hash"] = get_password_hash(user_data.password)
+    del user_dict["password"]
+    
+    user = User(**user_dict)
+    user_doc = user.dict()
+    
+    await db.users.insert_one(user_doc)
+    return UserResponse(**user_doc)
+
+@api_router.put("/admins/{admin_id}", response_model=UserResponse)
+async def update_admin(admin_id: str, user_data: UserUpdate, super_admin_user: User = Depends(get_super_admin_user)):
+    update_dict = user_data.dict(exclude_unset=True)
+    
+    if not update_dict:
+        raise HTTPException(status_code=400, detail="No fields to update")
+    
+    if "password" in update_dict:
+        update_dict["password_hash"] = get_password_hash(update_dict["password"])
+        del update_dict["password"]
+    
+    result = await db.users.update_one(
+        {"id": admin_id},
+        {"$set": update_dict}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Admin not found")
+    
+    updated_user = await db.users.find_one({"id": admin_id})
+    return UserResponse(**updated_user)
+
+@api_router.delete("/admins/{admin_id}")
+async def delete_admin(admin_id: str, super_admin_user: User = Depends(get_super_admin_user)):
+    # Prevent deleting super admin
+    admin_to_delete = await db.users.find_one({"id": admin_id})
+    if admin_to_delete and admin_to_delete.get("is_super_admin", False):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot delete super admin account"
+        )
+    
+    result = await db.users.delete_one({"id": admin_id})
+    if result.deleted_count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Admin not found"
+        )
+    return {"message": "Admin deleted successfully"}
 
 @api_router.put("/employees/{employee_id}", response_model=UserResponse)
 async def update_employee(employee_id: str, user_data: UserUpdate, admin_user: User = Depends(get_admin_user)):

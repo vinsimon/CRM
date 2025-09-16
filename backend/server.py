@@ -1373,7 +1373,7 @@ async def delete_payroll_employee(employee_id: str, admin_user: User = Depends(g
     return {"message": "Payroll employee deleted successfully"}
 
 @api_router.get("/payroll/dashboard/stats")
-async def get_payroll_dashboard_stats(admin_user: User = Depends(get_admin_user)):
+async def get_payroll_dashboard_stats(admin_user: User = Depends(get_payroll_admin_user)):
     """Get payroll dashboard statistics"""
     # Total payroll employees
     total_payroll_employees = await db.payroll_employees.count_documents({"status": "active"})

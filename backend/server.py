@@ -1340,7 +1340,7 @@ async def get_payroll_employee(employee_id: str, admin_user: User = Depends(get_
     return PayrollEmployeeResponse(**payroll_employee)
 
 @api_router.put("/payroll/employees/{employee_id}", response_model=PayrollEmployeeResponse)
-async def update_payroll_employee(employee_id: str, payroll_data: PayrollEmployeeUpdate, admin_user: User = Depends(get_admin_user)):
+async def update_payroll_employee(employee_id: str, payroll_data: PayrollEmployeeUpdate, admin_user: User = Depends(get_payroll_admin_user)):
     """Update payroll employee information"""
     update_dict = payroll_data.dict(exclude_unset=True)
     

@@ -5730,20 +5730,63 @@ class LateUndertimeCalculationTester:
         return overall_success
 
 if __name__ == "__main__":
-    # Run late/undertime calculation tests as requested in the review
-    print("🚀 Starting Late/Undertime Calculation Tests")
-    print("=" * 80)
-    
-    late_tester = LateUndertimeCalculationTester()
-    late_passed = late_tester.run_late_undertime_calculation_tests()
-    
-    print("\n" + "=" * 80)
-    print("🏁 LATE/UNDERTIME CALCULATION TESTS COMPLETE")
-    print("=" * 80)
-    
-    if late_passed:
-        print("✅ ALL LATE/UNDERTIME CALCULATION TESTS PASSED!")
-        sys.exit(0)
+    if len(sys.argv) > 1:
+        test_type = sys.argv[1].lower()
+        
+        if test_type == "superadmin":
+            print("👑 Running Super Admin Tests Only")
+            tester = SuperAdminTester()
+            success = tester.run_super_admin_tests()
+            sys.exit(0 if success else 1)
+            
+        elif test_type == "late":
+            print("🚀 Running Late/Undertime Calculation Tests Only")
+            tester = LateUndertimeCalculationTester()
+            success = tester.run_late_undertime_calculation_tests()
+            sys.exit(0 if success else 1)
+            
+        elif test_type == "auth":
+            print("🔐 Running Authentication Tests Only")
+            tester = AuthenticationTester()
+            success = tester.run_authentication_tests()
+            sys.exit(0 if success else 1)
+            
+        elif test_type == "enhanced":
+            print("🚀 Running Enhanced Attendance System Tests Only")
+            tester = EnhancedAttendanceSystemTester()
+            success = tester.run_enhanced_attendance_tests()
+            sys.exit(0 if success else 1)
+            
+        elif test_type == "gps":
+            print("📍 Running GPS API Tests Only")
+            tester = AttendanceGPSAPITester()
+            success = tester.run_gps_api_tests()
+            sys.exit(0 if success else 1)
+            
+        elif test_type == "payroll":
+            print("💰 Running Payroll System Tests Only")
+            tester = PayrollSystemTester()
+            success = tester.run_payroll_tests()
+            sys.exit(0 if success else 1)
+            
+        else:
+            print("❌ Invalid test type. Use: superadmin, late, auth, enhanced, gps, or payroll")
+            sys.exit(1)
     else:
-        print("❌ SOME LATE/UNDERTIME CALCULATION TESTS FAILED!")
-        sys.exit(1)
+        # Default behavior - run super admin tests as requested in the review
+        print("👑 Running Super Admin Functionality Tests")
+        print("=" * 80)
+        
+        super_admin_tester = SuperAdminTester()
+        super_admin_passed = super_admin_tester.run_super_admin_tests()
+        
+        print("\n" + "=" * 80)
+        print("🏁 SUPER ADMIN TESTS COMPLETE")
+        print("=" * 80)
+        
+        if super_admin_passed:
+            print("✅ ALL SUPER ADMIN TESTS PASSED!")
+            sys.exit(0)
+        else:
+            print("❌ SOME SUPER ADMIN TESTS FAILED!")
+            sys.exit(1)

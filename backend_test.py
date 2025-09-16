@@ -6163,8 +6163,14 @@ if __name__ == "__main__":
             success = tester.run_payroll_tests()
             sys.exit(0 if success else 1)
             
+        elif test_type == "permissions":
+            print("🔐 Running Admin Permission System Tests Only")
+            tester = AdminPermissionSystemTester()
+            success = tester.run_admin_permission_tests()
+            sys.exit(0 if success else 1)
+            
         else:
-            print("❌ Invalid test type. Use: superadmin, late, auth, enhanced, gps, or payroll")
+            print("❌ Invalid test type. Use: superadmin, late, auth, enhanced, gps, payroll, or permissions")
             sys.exit(1)
     else:
         # Default behavior - run super admin tests as requested in the review

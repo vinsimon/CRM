@@ -1323,7 +1323,7 @@ async def create_payroll_employee(payroll_data: PayrollEmployeeCreate, admin_use
     return PayrollEmployeeResponse(**payroll_doc)
 
 @api_router.get("/payroll/employees", response_model=List[PayrollEmployeeResponse])
-async def get_payroll_employees(admin_user: User = Depends(get_admin_user)):
+async def get_payroll_employees(admin_user: User = Depends(get_payroll_admin_user)):
     """Get all payroll employees"""
     payroll_employees = await db.payroll_employees.find().sort("full_name", 1).to_list(None)
     return [PayrollEmployeeResponse(**emp) for emp in payroll_employees]

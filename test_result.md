@@ -579,8 +579,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Implement Payroll backend API endpoints"
-    - "Fix Payroll Dashboard navigation bug and add frontend integration"
+    - "Test fixed permission enforcement for employee endpoints"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"

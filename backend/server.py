@@ -442,6 +442,48 @@ async def get_super_admin_user(current_user: User = Depends(get_current_user)):
         )
     return current_user
 
+async def get_hris_admin_user(current_user: User = Depends(get_current_user)):
+    """Dependency to check for HRIS access permissions"""
+    if current_user.role != "admin" and not current_user.is_super_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required"
+        )
+    
+    # Super admin always has access
+    if current_user.is_super_admin:
+        return current_user
+    
+    # Regular admin must have HRIS access permission
+    if not current_user.permissions.get('hris_access', False):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="HRIS access permission required"
+        )
+    
+    return current_user
+
+async def get_payroll_admin_user(current_user: User = Depends(get_current_user)):
+    """Dependency to check for Payroll access permissions"""
+    if current_user.role != "admin" and not current_user.is_super_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required"
+        )
+    
+    # Super admin always has access
+    if current_user.is_super_admin:
+        return current_user
+    
+    # Regular admin must have Payroll access permission
+    if not current_user.permissions.get('payroll_access', False):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Payroll access permission required"
+        )
+    
+    return current_user
+
 # Authentication endpoints
 @api_router.post("/auth/login", response_model=TokenResponse)
 async def login(login_data: LoginRequest):

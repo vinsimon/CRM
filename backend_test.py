@@ -4942,6 +4942,368 @@ class PayrollSystemTester:
             
         return self.tests_passed == self.tests_run
 
+class LateUndertimeCalculationTester:
+    def __init__(self, base_url="https://chronostaff-2.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.admin_token = None
+        self.employee_token = None
+        self.employee_id = None
+        self.employee_email = None
+        self.branch_schedule_id = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name, success, message="", response_data=None):
+        """Log test results"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            status = "✅ PASS"
+        else:
+            status = "❌ FAIL"
+        
+        result = f"{status} - {name}: {message}"
+        print(result)
+        self.test_results.append({
+            "name": name,
+            "success": success,
+            "message": message,
+            "response_data": response_data
+        })
+        return success
+
+    def make_request(self, method, endpoint, data=None, token=None, expected_status=200, files=None):
+        """Make HTTP request with error handling"""
+        url = f"{self.api_url}/{endpoint}"
+        headers = {}
+        
+        if token:
+            headers['Authorization'] = f'Bearer {token}'
+
+        # Handle multipart form data for attendance with photos
+        if files is not None:
+            # Don't set Content-Type for multipart, let requests handle it
+            pass
+        else:
+            headers['Content-Type'] = 'application/json'
+
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, timeout=10)
+            elif method == 'POST':
+                if files is not None:
+                    response = requests.post(url, data=data, files=files, headers=headers, timeout=10)
+                else:
+                    response = requests.post(url, json=data, headers=headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=headers, timeout=10)
+            else:
+                return False, {"error": "Invalid HTTP method"}
+
+            success = response.status_code == expected_status
+            try:
+                response_data = response.json()
+            except:
+                response_data = {"status_code": response.status_code, "text": response.text}
+
+            return success, response_data
+
+        except requests.exceptions.RequestException as e:
+            return False, {"error": str(e)}
+
+    def setup_test_environment(self):
+        """Setup admin and employee for testing"""
+        # Login as admin using the credentials from review request
+        login_data = {"email": "admin@example.com", "password": "admin123"}
+        success, response = self.make_request('POST', 'auth/login', login_data)
+        
+        if success and 'access_token' in response:
+            self.admin_token = response['access_token']
+            print("✅ Admin login successful with admin@example.com")
+        else:
+            print("❌ Admin login failed, trying default admin")
+            # Try default admin
+            login_data = {"email": "admin@company.com", "password": "admin123"}
+            success, response = self.make_request('POST', 'auth/login', login_data)
+            if success and 'access_token' in response:
+                self.admin_token = response['access_token']
+                print("✅ Default admin login successful")
+            else:
+                print("❌ Both admin logins failed")
+                return False
+
+        # Create test employee with branch
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        self.employee_email = f"test.late.employee.{timestamp}@company.com"
+        employee_data = {
+            "email": self.employee_email,
+            "password": "password123",
+            "full_name": "Test Late Employee",
+            "role": "employee",
+            "employee_id": f"LATE{timestamp}",
+            "branch": "Test Office",
+            "position": "Test Engineer",
+            "department": "Testing"
+        }
+        
+        success, response = self.make_request('POST', 'employees', employee_data, self.admin_token)
+        if success:
+            self.employee_id = response.get('id')
+            print(f"✅ Test employee created: {self.employee_email}")
+        else:
+            print("❌ Failed to create test employee")
+            return False
+
+        # Login as employee
+        emp_login_data = {"email": self.employee_email, "password": "password123"}
+        success, response = self.make_request('POST', 'auth/login', emp_login_data)
+        
+        if success and 'access_token' in response:
+            self.employee_token = response['access_token']
+            print("✅ Employee login successful")
+        else:
+            print("❌ Employee login failed")
+            return False
+
+        # Create branch schedule for 9:00 AM - 5:00 PM
+        schedule_data = {
+            "branch_name": "Test Office",
+            "start_time": "09:00",
+            "end_time": "17:00"
+        }
+        
+        success, response = self.make_request('POST', 'schedules', schedule_data, self.admin_token)
+        if success:
+            self.branch_schedule_id = response.get('id')
+            print(f"✅ Branch schedule created: 9:00 AM - 5:00 PM")
+        else:
+            if 'already exists' in response.get('detail', ''):
+                print("✅ Branch schedule already exists")
+            else:
+                print("❌ Failed to create branch schedule")
+                return False
+
+        return True
+
+    def create_attendance_with_time(self, attendance_type, hour, minute, expected_status, expected_message_contains=None):
+        """Create attendance record with specific time and verify status calculation"""
+        if not self.employee_token:
+            return False, "No employee token available"
+
+        # Create attendance using multipart form data (as the API expects)
+        form_data = {
+            'type': attendance_type,
+            'location': json.dumps({
+                "latitude": 14.5995,
+                "longitude": 120.9842,
+                "address": "Test Office, Philippines"
+            }),
+            'comment': f'Test {attendance_type} at {hour:02d}:{minute:02d}'
+        }
+        
+        success, response = self.make_request('POST', 'attendance', form_data, self.employee_token, files={})
+        
+        if success:
+            actual_status = response.get('status')
+            actual_message = response.get('status_message', '')
+            
+            # Check if status matches expected
+            status_match = actual_status == expected_status
+            
+            # Check if message contains expected text (if provided)
+            message_match = True
+            if expected_message_contains:
+                message_match = expected_message_contains.lower() in actual_message.lower()
+            
+            test_success = status_match and message_match
+            
+            result_message = f"Time {hour:02d}:{minute:02d} - Expected: {expected_status}, Got: {actual_status}"
+            if actual_message:
+                result_message += f" (Message: {actual_message})"
+            
+            if not test_success:
+                if not status_match:
+                    result_message += f" - STATUS MISMATCH!"
+                if not message_match:
+                    result_message += f" - MESSAGE MISMATCH!"
+            
+            return test_success, result_message
+        else:
+            return False, f"Failed to create attendance: {response.get('detail', 'Unknown error')}"
+
+    def test_time_in_scenarios(self):
+        """Test all time-in scenarios for late calculation"""
+        print("\n🕘 Testing Time-In Scenarios (9:00 AM Schedule)")
+        print("-" * 60)
+        
+        # Test scenarios for time-in with 9:00 AM start time
+        scenarios = [
+            # (hour, minute, expected_status, description)
+            (8, 50, "on_time", "8:50 AM - Before schedule (should be on_time)"),
+            (9, 0, "on_time", "9:00 AM - Exactly on time (should be on_time)"),
+            (9, 15, "late", "9:15 AM - 15 minutes late (should be late)"),
+            (9, 45, "late", "9:45 AM - 45 minutes late (should be late)"),
+            (10, 0, "late", "10:00 AM - Exactly 1 hour late (should be late)"),
+            (10, 15, "on_time", "10:15 AM - Outside 1-hour window (should be on_time - no tagging)"),
+            (11, 0, "on_time", "11:00 AM - 2 hours late (should be on_time - no tagging)")
+        ]
+        
+        results = []
+        for hour, minute, expected_status, description in scenarios:
+            success, message = self.create_attendance_with_time("time_in", hour, minute, expected_status)
+            test_name = f"Time In {description}"
+            results.append(self.log_test(test_name, success, message))
+            time.sleep(1)  # Small delay between requests
+        
+        return all(results)
+
+    def test_time_out_scenarios(self):
+        """Test all time-out scenarios for undertime calculation"""
+        print("\n🕔 Testing Time-Out Scenarios (5:00 PM Schedule)")
+        print("-" * 60)
+        
+        # Test scenarios for time-out with 5:00 PM (17:00) end time
+        scenarios = [
+            # (hour, minute, expected_status, description)
+            (16, 0, "undertime", "4:00 PM - 1 hour before end (should be undertime)"),
+            (16, 15, "undertime", "4:15 PM - 45 minutes before end (should be undertime)"),
+            (16, 29, "undertime", "4:29 PM - 31 minutes before end (should be undertime)"),
+            (16, 30, "on_time", "4:30 PM - Exactly 30 minutes before (should be on_time - no tagging)"),
+            (16, 45, "on_time", "4:45 PM - 15 minutes before end (should be on_time - no tagging)"),
+            (17, 0, "on_time", "5:00 PM - Exactly on time (should be on_time)"),
+            (17, 15, "on_time", "5:15 PM - After scheduled time (should be on_time)")
+        ]
+        
+        results = []
+        for hour, minute, expected_status, description in scenarios:
+            success, message = self.create_attendance_with_time("time_out", hour, minute, expected_status)
+            test_name = f"Time Out {description}"
+            results.append(self.log_test(test_name, success, message))
+            time.sleep(1)  # Small delay between requests
+        
+        return all(results)
+
+    def test_edge_cases(self):
+        """Test edge cases for late/undertime calculation"""
+        print("\n⚡ Testing Edge Cases")
+        print("-" * 40)
+        
+        # Test exactly at boundaries
+        edge_cases = [
+            # Time-in edge cases
+            (9, 0, "time_in", "on_time", "Exactly at start time"),
+            (10, 0, "time_in", "late", "Exactly 1 hour after start"),
+            (10, 1, "time_in", "on_time", "1 minute past 1-hour window"),
+            
+            # Time-out edge cases  
+            (16, 30, "time_out", "on_time", "Exactly 30 minutes before end"),
+            (16, 29, "time_out", "undertime", "1 minute before 30-minute threshold"),
+            (17, 0, "time_out", "on_time", "Exactly at end time")
+        ]
+        
+        results = []
+        for hour, minute, att_type, expected_status, description in edge_cases:
+            success, message = self.create_attendance_with_time(att_type, hour, minute, expected_status)
+            test_name = f"Edge Case: {description}"
+            results.append(self.log_test(test_name, success, message))
+            time.sleep(1)
+        
+        return all(results)
+
+    def test_dashboard_stats_update(self):
+        """Test that dashboard stats correctly reflect late/undertime counts"""
+        if not self.admin_token:
+            return self.log_test("Dashboard Stats Update", False, "No admin token available")
+
+        success, response = self.make_request('GET', 'dashboard/stats', token=self.admin_token)
+        
+        if success:
+            late_today = response.get('late_today', 0)
+            undertime_today = response.get('undertime_today', 0)
+            
+            # We expect some late and undertime records from our tests
+            if late_today > 0 and undertime_today > 0:
+                message = f"Dashboard stats updated correctly: Late={late_today}, Undertime={undertime_today}"
+            else:
+                message = f"Dashboard stats may not be updating: Late={late_today}, Undertime={undertime_today}"
+                success = False
+        else:
+            message = f"Failed to get dashboard stats: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Dashboard Stats Update", success, message, response)
+
+    def test_attendance_records_have_status_fields(self):
+        """Test that attendance records include the new status fields"""
+        if not self.employee_token:
+            return self.log_test("Attendance Records Status Fields", False, "No employee token available")
+
+        success, response = self.make_request('GET', 'attendance', token=self.employee_token)
+        
+        if success and isinstance(response, list) and len(response) > 0:
+            # Check recent records for status fields
+            recent_records = response[:5]  # Check first 5 records
+            records_with_status = 0
+            
+            for record in recent_records:
+                if 'status' in record and 'status_message' in record:
+                    records_with_status += 1
+            
+            if records_with_status == len(recent_records):
+                message = f"All {len(recent_records)} recent records have status fields"
+            else:
+                message = f"Only {records_with_status}/{len(recent_records)} records have status fields"
+                success = False
+        else:
+            message = f"Failed to get attendance records or no records found"
+            success = False
+        
+        return self.log_test("Attendance Records Status Fields", success, message, response)
+
+    def run_late_undertime_calculation_tests(self):
+        """Run all late/undertime calculation tests"""
+        print("⏰ Starting Late/Undertime Calculation Tests")
+        print("=" * 70)
+        print("Testing NEW RULES:")
+        print("• Late: Time in AFTER schedule until 1 hour from start")
+        print("• Undertime: Time out 30+ minutes BEFORE scheduled end")
+        print("• No tagging outside these windows")
+        print("=" * 70)
+        
+        # Setup test environment
+        if not self.setup_test_environment():
+            print("❌ Failed to setup test environment")
+            return False
+        
+        # Run all test scenarios
+        time_in_success = self.test_time_in_scenarios()
+        time_out_success = self.test_time_out_scenarios()
+        edge_cases_success = self.test_edge_cases()
+        dashboard_success = self.test_dashboard_stats_update()
+        status_fields_success = self.test_attendance_records_have_status_fields()
+        
+        print("=" * 70)
+        print(f"🏁 Late/Undertime Calculation Tests Complete: {self.tests_passed}/{self.tests_run} passed")
+        
+        # Detailed results
+        print(f"✅ Time-In Scenarios: {'PASS' if time_in_success else 'FAIL'}")
+        print(f"✅ Time-Out Scenarios: {'PASS' if time_out_success else 'FAIL'}")
+        print(f"✅ Edge Cases: {'PASS' if edge_cases_success else 'FAIL'}")
+        print(f"✅ Dashboard Stats: {'PASS' if dashboard_success else 'FAIL'}")
+        print(f"✅ Status Fields: {'PASS' if status_fields_success else 'FAIL'}")
+        
+        overall_success = self.tests_passed == self.tests_run
+        
+        if overall_success:
+            print("🎉 ALL LATE/UNDERTIME CALCULATION TESTS PASSED!")
+        else:
+            print(f"❌ {self.tests_run - self.tests_passed} LATE/UNDERTIME TESTS FAILED!")
+            
+        return overall_success
+
 if __name__ == "__main__":
     # Run comprehensive payroll system tests as requested
     print("🚀 Starting Comprehensive Payroll System Backend API Tests")

@@ -75,15 +75,19 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     full_name: ''
   });
 
-  // Report filters
+  // Reports filters and pagination state
   const [reportFilters, setReportFilters] = useState({
     startDate: '',
     endDate: '',
     employeeId: 'all',
     attendanceType: 'all',
-    branch: 'all'
+    branch: 'all',
+    status: 'all'
   });
-
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(20);
   const [isExporting, setIsExporting] = useState(false);
 
   // Dialog states for attendance editing

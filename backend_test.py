@@ -4516,11 +4516,57 @@ class PayrollSystemTester:
         
         return self.log_test("Delete Payroll Employee", success, message, response)
 
+    def ensure_test_payroll_employee(self):
+        """Ensure we have a valid payroll employee for testing"""
+        if self.test_payroll_employee_id:
+            # Check if the employee still exists
+            success, response = self.make_request('GET', f'payroll/employees/{self.test_payroll_employee_id}', token=self.admin_token)
+            if success:
+                return True
+        
+        # Create a new payroll employee for testing
+        payroll_data = {
+            "employee_id": self.test_employee_id,
+            "salary": 45000.00,
+            "is_minimum_wage": False,
+            "leave_credits": 12,
+            "allowances": {
+                "mf": 1800.00,
+                "gas_allowance": 1200.00,
+                "load_allowance": 400.00,
+                "housing_allowance": 2500.00
+            },
+            "deductions": {
+                "sss": True,
+                "phic": True,
+                "hdmf": True
+            }
+        }
+        
+        success, response = self.make_request('POST', 'payroll/employees', payroll_data, self.admin_token)
+        if success:
+            self.test_payroll_employee_id = response.get('id')
+            return True
+        elif 'already registered' in response.get('detail', ''):
+            # Get existing employee
+            existing_success, existing_response = self.make_request('GET', 'payroll/employees', token=self.admin_token)
+            if existing_success and existing_response:
+                for emp in existing_response:
+                    if emp.get('employee_id') == self.test_employee_id:
+                        self.test_payroll_employee_id = emp.get('id')
+                        return True
+        
+        return False
+
     # CALCULATION FORMULA TESTS
     def test_calculate_daily_rate_formula_313(self):
         """Test POST /api/payroll/calculate-daily-rate - Formula '313': (Salary × 12) / 313"""
-        if not self.admin_token or not self.test_payroll_employee_id:
-            return self.log_test("Calculate Daily Rate Formula 313", False, "No admin token or payroll employee ID available")
+        if not self.admin_token:
+            return self.log_test("Calculate Daily Rate Formula 313", False, "No admin token available")
+        
+        # Ensure we have a valid payroll employee
+        if not self.ensure_test_payroll_employee():
+            return self.log_test("Calculate Daily Rate Formula 313", False, "Failed to ensure test payroll employee exists")
 
         calculation_data = {
             "employee_id": self.test_payroll_employee_id,
@@ -4547,8 +4593,12 @@ class PayrollSystemTester:
 
     def test_calculate_daily_rate_formula_261(self):
         """Test POST /api/payroll/calculate-daily-rate - Formula '261': (Salary × 12) / 261"""
-        if not self.admin_token or not self.test_payroll_employee_id:
-            return self.log_test("Calculate Daily Rate Formula 261", False, "No admin token or payroll employee ID available")
+        if not self.admin_token:
+            return self.log_test("Calculate Daily Rate Formula 261", False, "No admin token available")
+        
+        # Ensure we have a valid payroll employee
+        if not self.ensure_test_payroll_employee():
+            return self.log_test("Calculate Daily Rate Formula 261", False, "Failed to ensure test payroll employee exists")
 
         calculation_data = {
             "employee_id": self.test_payroll_employee_id,
@@ -4575,8 +4625,12 @@ class PayrollSystemTester:
 
     def test_calculate_deductions(self):
         """Test POST /api/payroll/calculate-deductions - Late/undertime per-minute deductions"""
-        if not self.admin_token or not self.test_payroll_employee_id:
-            return self.log_test("Calculate Deductions", False, "No admin token or payroll employee ID available")
+        if not self.admin_token:
+            return self.log_test("Calculate Deductions", False, "No admin token available")
+        
+        # Ensure we have a valid payroll employee
+        if not self.ensure_test_payroll_employee():
+            return self.log_test("Calculate Deductions", False, "Failed to ensure test payroll employee exists")
 
         deduction_data = {
             "employee_id": self.test_payroll_employee_id,

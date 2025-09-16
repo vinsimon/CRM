@@ -7642,7 +7642,7 @@ if __name__ == "__main__":
             sys.exit(0 if success else 1)
             
         else:
-            print("❌ Invalid test type. Use: superadmin, late, auth, enhanced, gps, payroll, permissions, or debug")
+            print("❌ Invalid test type. Use: superadmin, late, auth, enhanced, gps, payroll, permissions, enforcement, or debug")
             sys.exit(1)
     else:
         # Default behavior - run super admin tests as requested in the review

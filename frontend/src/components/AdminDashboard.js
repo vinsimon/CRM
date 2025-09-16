@@ -153,6 +153,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     fetchAttendance();
     fetchStats();
     fetchBranchSchedules();
+    fetchPayrollEmployees();
+    fetchPayrollStats();
   }, []);
 
   const fetchEmployees = async () => {

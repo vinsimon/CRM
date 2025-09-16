@@ -227,6 +227,62 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     }
   };
 
+  const handleCreatePayrollEmployee = async () => {
+    if (!selectedHRISEmployee) {
+      toast.error('Please select an employee first');
+      return;
+    }
+
+    if (!payrollData.salary) {
+      toast.error('Please enter salary amount');
+      return;
+    }
+
+    try {
+      const createData = {
+        employee_id: selectedHRISEmployee.id,
+        salary: parseFloat(payrollData.salary),
+        is_minimum_wage: payrollData.is_minimum_wage,
+        leave_credits: parseInt(payrollData.leave_credits) || 0,
+        allowances: {
+          mf: parseFloat(payrollData.allowances.mf) || 0,
+          gas_allowance: parseFloat(payrollData.allowances.gas_allowance) || 0,
+          load_allowance: parseFloat(payrollData.allowances.load_allowance) || 0,
+          housing_allowance: parseFloat(payrollData.allowances.housing_allowance) || 0
+        },
+        deductions: payrollData.deductions
+      };
+
+      await axiosInstance.post('/payroll/employees', createData);
+      
+      toast.success('Employee registered for payroll successfully!');
+      
+      // Reset form
+      setSelectedHRISEmployee(null);
+      setSearchEmployeeQuery('');
+      setPayrollData({
+        employee_id: '',
+        salary: '',
+        is_minimum_wage: false,
+        leave_credits: '',
+        allowances: { mf: '', gas_allowance: '', load_allowance: '', housing_allowance: '' },
+        deductions: { sss: false, phic: false, hdmf: false }
+      });
+
+      // Refresh payroll data
+      fetchPayrollEmployees();
+      fetchPayrollStats();
+      
+    } catch (error) {
+      console.error('Error creating payroll employee:', error);
+      if (error.response?.data?.detail) {
+        toast.error(error.response.data.detail);
+      } else {
+        toast.error('Failed to register employee for payroll');
+      }
+    }
+  };
+
   // Apply filters to attendance data
   const applyFilters = () => {
     let filtered = [...attendance];

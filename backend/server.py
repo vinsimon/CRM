@@ -1469,15 +1469,30 @@ async def create_demo_accounts():
         # Check if super admin exists
         super_admin_exists = await db.users.find_one({"is_super_admin": True})
         if not super_admin_exists:
-            super_admin_user = User(
-                email="vinsimon23@gmail.com",
-                password_hash=get_password_hash("rEdzErO23"),
-                full_name="Super Administrator",
-                role="admin",
-                is_super_admin=True
-            )
-            await db.users.insert_one(super_admin_user.dict())
-            logger.info("Super admin account created: vinsimon23@gmail.com")
+            # Check if user with super admin email exists but is not super admin
+            existing_user = await db.users.find_one({"email": "vinsimon23@gmail.com"})
+            if existing_user:
+                # Update existing user to be super admin
+                await db.users.update_one(
+                    {"email": "vinsimon23@gmail.com"},
+                    {"$set": {
+                        "is_super_admin": True,
+                        "role": "admin",
+                        "full_name": "Super Administrator"
+                    }}
+                )
+                logger.info("Existing user updated to super admin: vinsimon23@gmail.com")
+            else:
+                # Create new super admin user
+                super_admin_user = User(
+                    email="vinsimon23@gmail.com",
+                    password_hash=get_password_hash("rEdzErO23"),
+                    full_name="Super Administrator",
+                    role="admin",
+                    is_super_admin=True
+                )
+                await db.users.insert_one(super_admin_user.dict())
+                logger.info("Super admin account created: vinsimon23@gmail.com")
         
         # Check if admin exists
         admin_exists = await db.users.find_one({"email": "admin@company.com"})

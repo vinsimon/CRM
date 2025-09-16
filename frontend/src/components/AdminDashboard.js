@@ -2986,9 +2986,9 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1 overflow-hidden flex flex-col">
         {/* Header */}
-        <header className="bg-white shadow-sm border-b border-gray-200 px-6 py-4">
+        <header className="bg-white shadow-sm border-b border-gray-200 px-6 py-4 flex-shrink-0">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">
@@ -3004,25 +3004,50 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                 {activeMenuItem === 'payroll-attendance' && 'Payroll Attendance Report'}
                 {activeMenuItem === 'payslip' && 'Payslip Management'}
               </h1>
-              <p className="text-sm text-gray-500 mt-1">
-                {activeMenuItem === 'dashboard' && 'Real-time attendance monitoring and analytics'}
-                {activeMenuItem === 'attendance' && 'View active employees organized by branch'}
+              <p className="text-gray-600">
+                {activeMenuItem === 'dashboard' && 'Monitor employee attendance and track daily activities'}
+                {activeMenuItem === 'attendance' && 'View real-time attendance status by branch'}
                 {activeMenuItem === 'reports' && 'Generate and export attendance reports'}
                 {activeMenuItem === 'schedules' && 'Manage employee work schedules'}
-                {activeMenuItem === 'employees' && 'Manage employee accounts and information'}
-                {activeMenuItem === 'settings' && 'Manage administrator accounts and system configuration'}
+                {activeMenuItem === 'employees' && 'Manage employee information and profiles'}
+                {activeMenuItem === 'settings' && 'Configure system settings and admin accounts'}
                 {activeMenuItem === 'payroll-dashboard' && 'Overview of payroll system and employee management'}
-                {activeMenuItem === 'new-employee' && 'Register employees from HRIS database for payroll processing'}
-                {activeMenuItem === 'employee-management' && 'Manage payroll employees and their compensation details'}
-                {activeMenuItem === 'payroll-attendance' && 'View attendance data with late and undertime tracking'}
-                {activeMenuItem === 'payslip' && 'Manage employee payslips with income and deduction tracking'}
+                {activeMenuItem === 'new-employee' && 'Register existing HRIS employees for payroll'}
+                {activeMenuItem === 'employee-management' && 'Manage payroll employee information'}
+                {activeMenuItem === 'payroll-attendance' && 'Payroll-specific attendance tracking and reports'}
+                {activeMenuItem === 'payslip' && 'Generate and manage employee payslips'}
               </p>
+            </div>
+            <div className="flex items-center space-x-4">
+              <span className="text-sm text-gray-500">
+                {new Date().toLocaleString('en-US', { 
+                  timeZone: 'Asia/Taipei',
+                  weekday: 'long',
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit'
+                })} (Asia/Taipei UTC+8)
+              </span>
             </div>
           </div>
         </header>
 
-        {/* Content */}
-        <main className="p-6">{renderContent()}</main>
+        {/* Content Area with proper height constraints */}
+        <div className="flex-1 min-h-0 p-6">
+          {activeMenuItem === 'dashboard' && renderDashboard()}
+          {activeMenuItem === 'attendance' && renderAttendanceByBranch()}
+          {activeMenuItem === 'reports' && renderReports()}
+          {activeMenuItem === 'schedules' && renderSchedules()}
+          {activeMenuItem === 'employees' && renderEmployees()}
+          {activeMenuItem === 'settings' && renderSettings()}
+          {activeMenuItem === 'payroll-dashboard' && renderPayrollDashboard()}
+          {activeMenuItem === 'new-employee' && renderNewEmployee()}
+          {activeMenuItem === 'employee-management' && renderEmployeeManagement()}
+          {activeMenuItem === 'payroll-attendance' && renderPayrollAttendance()}
+          {activeMenuItem === 'payslip' && renderPayslip()}
+        </div>
       </div>
 
       {/* Edit Attendance Dialog */}

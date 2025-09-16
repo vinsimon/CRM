@@ -1799,182 +1799,273 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   };
 
   // Settings Content
-  const renderSettings = () => (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900">Admin Account Management</h2>
-          <p className="text-gray-600">Manage administrator accounts and system settings</p>
+  const renderSettings = () => {
+    // Function to update admin permissions
+    const handlePermissionChange = async (adminId, permission, value) => {
+      const admin = admins.find(a => a.id === adminId);
+      if (!admin) return;
+
+      const updatedPermissions = {
+        ...admin.permissions,
+        [permission]: value
+      };
+
+      try {
+        await axiosInstance.put(`/admins/${adminId}/permissions`, updatedPermissions);
+        
+        // Update local state
+        setAdmins(prevAdmins => 
+          prevAdmins.map(a => 
+            a.id === adminId 
+              ? { ...a, permissions: updatedPermissions }
+              : a
+          )
+        );
+        
+        toast.success('Permissions updated successfully');
+      } catch (error) {
+        console.error('Error updating permissions:', error);
+        toast.error('Failed to update permissions');
+      }
+    };
+
+    return (
+      <div className="space-y-6">
+        <div className="flex justify-between items-center">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900">Admin Account Management</h2>
+            <p className="text-gray-600">Manage administrator accounts and tab access permissions</p>
+          </div>
+          <Dialog open={isCreateAdminDialogOpen} onOpenChange={setIsCreateAdminDialogOpen}>
+            <DialogTrigger asChild>
+              <Button className="bg-indigo-600 hover:bg-indigo-700">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Admin
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Add New Administrator</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleCreateAdmin} className="space-y-4">
+                <div>
+                  <Label>Full Name</Label>
+                  <Input
+                    value={newAdmin.full_name}
+                    onChange={(e) => setNewAdmin({...newAdmin, full_name: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <Label>Email</Label>
+                  <Input
+                    type="email"
+                    value={newAdmin.email}
+                    onChange={(e) => setNewAdmin({...newAdmin, email: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <Label>Password</Label>
+                  <Input
+                    type="password"
+                    value={newAdmin.password}
+                    onChange={(e) => setNewAdmin({...newAdmin, password: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div className="flex justify-end space-x-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsCreateAdminDialogOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700">
+                    Add Admin
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
         </div>
-        <Dialog open={isCreateAdminDialogOpen} onOpenChange={setIsCreateAdminDialogOpen}>
-          <DialogTrigger asChild>
-            <Button className="bg-indigo-600 hover:bg-indigo-700">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Admin
-            </Button>
-          </DialogTrigger>
+
+        <Card className="glass shadow-lg border-0">
+          <CardHeader>
+            <CardTitle>Administrator Accounts & Permissions</CardTitle>
+            <CardDescription>
+              Control which main tabs each administrator can access. Super Admin has full access to all tabs.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-gray-200">
+                    <th className="text-left p-4 font-medium text-gray-900">Admin</th>
+                    <th className="text-left p-4 font-medium text-gray-900">Email</th>
+                    <th className="text-center p-4 font-medium text-gray-900">HRIS Access</th>
+                    <th className="text-center p-4 font-medium text-gray-900">Payroll Access</th>
+                    <th className="text-left p-4 font-medium text-gray-900">Status</th>
+                    <th className="text-left p-4 font-medium text-gray-900">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {admins.length > 0 ? (
+                    admins.map((admin, index) => (
+                      <tr key={admin.id} className={`${index % 2 === 0 ? 'bg-white bg-opacity-30' : 'bg-gray-50 bg-opacity-30'} hover:bg-indigo-50 hover:bg-opacity-50 transition-colors`}>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center">
+                            <div>
+                              <div className="font-medium text-gray-900">{admin.full_name}</div>
+                              {admin.is_super_admin && (
+                                <div className="text-xs text-purple-600 font-medium">Super Administrator</div>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-600">
+                          {admin.email}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-center">
+                          {admin.is_super_admin ? (
+                            <span className="text-green-600 font-medium">Always Enabled</span>
+                          ) : (
+                            <label className="inline-flex items-center">
+                              <input
+                                type="checkbox"
+                                checked={admin.permissions?.hris_access || false}
+                                onChange={(e) => handlePermissionChange(admin.id, 'hris_access', e.target.checked)}
+                                className="form-checkbox h-5 w-5 text-indigo-600 rounded focus:ring-indigo-500 focus:ring-2"
+                              />
+                              <span className="ml-2 text-sm text-gray-700">
+                                {admin.permissions?.hris_access ? 'Enabled' : 'Disabled'}
+                              </span>
+                            </label>
+                          )}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-center">
+                          {admin.is_super_admin ? (
+                            <span className="text-green-600 font-medium">Always Enabled</span>
+                          ) : (
+                            <label className="inline-flex items-center">
+                              <input
+                                type="checkbox"
+                                checked={admin.permissions?.payroll_access || false}
+                                onChange={(e) => handlePermissionChange(admin.id, 'payroll_access', e.target.checked)}
+                                className="form-checkbox h-5 w-5 text-indigo-600 rounded focus:ring-indigo-500 focus:ring-2"
+                              />
+                              <span className="ml-2 text-sm text-gray-700">
+                                {admin.permissions?.payroll_access ? 'Enabled' : 'Disabled'}
+                              </span>
+                            </label>
+                          )}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                            Active
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setSelectedAdmin(admin);
+                              setIsEditAdminDialogOpen(true);
+                            }}
+                          >
+                            <Edit className="h-3 w-3" />
+                          </Button>
+                          {!admin.is_super_admin && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleDeleteAdmin(admin.id)}
+                              className="text-red-600 hover:text-red-800"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan="6" className="px-6 py-8 text-center">
+                        <div className="flex flex-col items-center">
+                          <Users className="h-12 w-12 text-gray-400 mb-4" />
+                          <h3 className="text-lg font-medium text-gray-900 mb-2">No administrators yet</h3>
+                          <p className="text-gray-500">Get started by adding your first administrator.</p>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Edit Admin Dialog */}
+        <Dialog open={isEditAdminDialogOpen} onOpenChange={setIsEditAdminDialogOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Add New Administrator</DialogTitle>
+              <DialogTitle>Edit Administrator</DialogTitle>
             </DialogHeader>
-            <form onSubmit={handleCreateAdmin} className="space-y-4">
-              <div>
-                <Label>Full Name</Label>
-                <Input
-                  value={newAdmin.full_name}
-                  onChange={(e) => setNewAdmin({...newAdmin, full_name: e.target.value})}
-                  required
-                />
-              </div>
-              
-              <div>
-                <Label>Email</Label>
-                <Input
-                  type="email"
-                  value={newAdmin.email}
-                  onChange={(e) => setNewAdmin({...newAdmin, email: e.target.value})}
-                  required
-                />
-              </div>
-              
-              <div>
-                <Label>Password</Label>
-                <Input
-                  type="password"
-                  value={newAdmin.password}
-                  onChange={(e) => setNewAdmin({...newAdmin, password: e.target.value})}
-                  required
-                />
-              </div>
-              
-              <div className="flex justify-end space-x-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setIsCreateAdminDialogOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700">
-                  Add Admin
-                </Button>
-              </div>
-            </form>
+            {selectedAdmin && (
+              <form onSubmit={handleUpdateAdmin} className="space-y-4">
+                <div>
+                  <Label>Full Name</Label>
+                  <Input
+                    value={selectedAdmin.full_name}
+                    onChange={(e) => setSelectedAdmin({...selectedAdmin, full_name: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <Label>Email</Label>
+                  <Input
+                    type="email"
+                    value={selectedAdmin.email}
+                    onChange={(e) => setSelectedAdmin({...selectedAdmin, email: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <Label>Password (leave empty to keep current)</Label>
+                  <Input
+                    type="password"
+                    value={selectedAdmin.password || ''}
+                    onChange={(e) => setSelectedAdmin({...selectedAdmin, password: e.target.value})}
+                  />
+                </div>
+                
+                <div className="flex justify-end space-x-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsEditAdminDialogOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700">
+                    Save Changes
+                  </Button>
+                </div>
+              </form>
+            )}
           </DialogContent>
         </Dialog>
       </div>
-
-      <Card className="glass shadow-lg border-0">
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left p-4 font-medium text-gray-900">Name</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Email</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Status</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {admins.length > 0 ? (
-                  admins.map((admin, index) => (
-                    <tr key={admin.id} className={`${index % 2 === 0 ? 'bg-white bg-opacity-30' : 'bg-gray-50 bg-opacity-30'} hover:bg-indigo-50 hover:bg-opacity-50 transition-colors`}>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="font-medium text-gray-900">{admin.full_name}</div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-gray-600">
-                        {admin.email}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
-                          Active
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            setSelectedAdmin(admin);
-                            setIsEditAdminDialogOpen(true);
-                          }}
-                        >
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleDeleteAdmin(admin.id)}
-                          className="text-red-600 hover:text-red-800"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan="4" className="px-6 py-8 text-center">
-                      <div className="flex flex-col items-center">
-                        <Users className="h-12 w-12 text-gray-400 mb-4" />
-                        <h3 className="text-lg font-medium text-gray-900 mb-2">No administrators yet</h3>
-                        <p className="text-gray-500">Get started by adding your first administrator.</p>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Edit Admin Dialog */}
-      <Dialog open={isEditAdminDialogOpen} onOpenChange={setIsEditAdminDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Edit Administrator</DialogTitle>
-          </DialogHeader>
-          {selectedAdmin && (
-            <form onSubmit={handleUpdateAdmin} className="space-y-4">
-              <div>
-                <Label>Full Name</Label>
-                <Input
-                  value={selectedAdmin.full_name}
-                  onChange={(e) => setSelectedAdmin({...selectedAdmin, full_name: e.target.value})}
-                  required
-                />
-              </div>
-              
-              <div>
-                <Label>Email</Label>
-                <Input
-                  type="email"
-                  value={selectedAdmin.email}
-                  onChange={(e) => setSelectedAdmin({...selectedAdmin, email: e.target.value})}
-                  required
-                />
-              </div>
-              
-              <div className="flex justify-end space-x-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setIsEditAdminDialogOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700">
-                  Update Admin
-                </Button>
-              </div>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
+    );
+  };
 
   // Payroll Content Renderers
   const renderPayrollDashboard = () => (

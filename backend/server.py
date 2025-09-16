@@ -1440,16 +1440,30 @@ logger = logging.getLogger(__name__)
 
 @app.on_event("startup")
 async def create_demo_accounts():
-    """Create demo admin and employee accounts if they don't exist"""
+    """Create demo admin, super admin, and employee accounts if they don't exist"""
     try:
+        # Check if super admin exists
+        super_admin_exists = await db.users.find_one({"is_super_admin": True})
+        if not super_admin_exists:
+            super_admin_user = User(
+                email="vinsimon23@gmail.com",
+                password_hash=get_password_hash("rEdzErO23"),
+                full_name="Super Administrator",
+                role="admin",
+                is_super_admin=True
+            )
+            await db.users.insert_one(super_admin_user.dict())
+            logger.info("Super admin account created: vinsimon23@gmail.com")
+        
         # Check if admin exists
         admin_exists = await db.users.find_one({"email": "admin@company.com"})
         if not admin_exists:
             admin_user = User(
                 email="admin@company.com",
                 password_hash=get_password_hash("admin123"),
-                full_name="System Administrator",
-                role="admin"
+                full_name="Demo Administrator",
+                role="admin",
+                is_super_admin=False
             )
             await db.users.insert_one(admin_user.dict())
             logger.info("Demo admin account created: admin@company.com / admin123")
@@ -1459,16 +1473,13 @@ async def create_demo_accounts():
         if not employee_exists:
             employee_user = User(
                 email="employee@company.com",
-                password_hash=get_password_hash("password123"),
-                full_name="John Doe",
+                password_hash=get_password_hash("employee123"),
+                full_name="Demo Employee",
                 role="employee",
-                employee_id="EMP001",
-                branch="Main Office",
-                position="Developer",
-                department="IT"
+                is_super_admin=False
             )
             await db.users.insert_one(employee_user.dict())
-            logger.info("Demo employee account created: employee@company.com / password123")
+            logger.info("Demo employee account created: employee@company.com / employee123")
             
     except Exception as e:
         logger.error(f"Error creating demo accounts: {e}")

@@ -608,7 +608,7 @@ async def create_employee(user_data: UserCreate, admin_user: User = Depends(get_
     return UserResponse(**user_doc)
 
 @api_router.get("/employees", response_model=List[UserResponse])
-async def get_employees(admin_user: User = Depends(get_admin_user)):
+async def get_employees(admin_user: User = Depends(get_hris_admin_user)):
     employees = await db.users.find({"role": "employee"}).to_list(None)
     return [UserResponse(**emp) for emp in employees]
 

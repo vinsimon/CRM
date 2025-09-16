@@ -2494,7 +2494,6 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
             />
             <div>
               <h1 className="text-lg font-semibold text-gray-900">iSource Suites</h1>
-              <p className="text-xs text-gray-500">Human Resource System</p>
             </div>
           </div>
         </div>

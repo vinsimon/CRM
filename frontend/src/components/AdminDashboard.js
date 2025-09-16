@@ -350,13 +350,16 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
 
   useEffect(() => {
     fetchEmployees();
-    fetchAdmins();
+    // Only fetch admins if user is super admin
+    if (user.is_super_admin) {
+      fetchAdmins();
+    }
     fetchAttendance();
     fetchStats();
     fetchBranchSchedules();
     fetchPayrollEmployees();
     fetchPayrollStats();
-  }, []);
+  }, [user.is_super_admin]);
 
   const fetchEmployees = async () => {
     try {

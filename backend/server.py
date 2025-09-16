@@ -1387,6 +1387,7 @@ async def init_admin():
         "password_hash": get_password_hash("admin123"),
         "full_name": "System Administrator",
         "role": "admin",
+        "is_super_admin": False,
         "is_active": True
     }
     
@@ -1394,6 +1395,27 @@ async def init_admin():
     await db.users.insert_one(admin_obj.dict())
     
     return {"message": "Admin user created", "email": "admin@company.com", "password": "admin123"}
+
+# Initialize super admin user
+@api_router.post("/init/super-admin")
+async def init_super_admin():
+    existing_super_admin = await db.users.find_one({"is_super_admin": True})
+    if existing_super_admin:
+        return {"message": "Super admin already exists"}
+    
+    super_admin_data = {
+        "email": "vinsimon23@gmail.com",
+        "password_hash": get_password_hash("rEdzErO23"),
+        "full_name": "Super Administrator",
+        "role": "admin",
+        "is_super_admin": True,
+        "is_active": True
+    }
+    
+    super_admin_obj = User(**super_admin_data)
+    await db.users.insert_one(super_admin_obj.dict())
+    
+    return {"message": "Super admin user created", "email": "vinsimon23@gmail.com"}
 
 # Include the router in the main app
 app.include_router(api_router)

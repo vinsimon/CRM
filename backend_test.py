@@ -7629,6 +7629,12 @@ if __name__ == "__main__":
             success = tester.run_admin_permission_tests()
             sys.exit(0 if success else 1)
             
+        elif test_type == "enforcement":
+            print("🔒 Running Permission Enforcement Tests Only")
+            tester = PermissionEnforcementTester()
+            success = tester.run_permission_enforcement_tests()
+            sys.exit(0 if success else 1)
+            
         elif test_type == "debug" or test_type == "list":
             print("🔍 Running Employee/Admin List Debugging Tests Only")
             tester = EmployeeAdminListTester()

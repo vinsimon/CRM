@@ -105,6 +105,14 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   
   // Payroll States
   const [payrollEmployees, setPayrollEmployees] = useState([]);
+  const [payrollStats, setPayrollStats] = useState({
+    total_payroll_employees: 0,
+    active_employees: 0,
+    minimum_wage_employees: 0,
+    above_minimum_wage_employees: 0,
+    total_monthly_payroll: 0,
+    average_salary: 0
+  });
   const [searchEmployeeQuery, setSearchEmployeeQuery] = useState('');
   const [selectedHRISEmployee, setSelectedHRISEmployee] = useState(null);
   const [payrollData, setPayrollData] = useState({

@@ -75,6 +75,7 @@ class UserCreate(BaseModel):
     password: str
     full_name: str
     role: str = "employee"
+    is_super_admin: bool = False
     employee_id: Optional[str] = None
     branch: Optional[str] = None
     position: Optional[str] = None

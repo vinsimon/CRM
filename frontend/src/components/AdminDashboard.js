@@ -103,6 +103,202 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
   const [selectedPhotoRecord, setSelectedPhotoRecord] = useState(null);
   
+  // State for comment details modal
+  const [selectedCommentRecord, setSelectedCommentRecord] = useState(null);
+  const [isCommentModalOpen, setIsCommentModalOpen] = useState(false);
+
+  // Export functions
+  const exportToCSV = () => {
+    if (filteredAttendance.length === 0) {
+      toast.error('No data to export');
+      return;
+    }
+
+    const headers = [
+      'Date', 'Time', 'Employee', 'Branch', 'Type', 'Status', 'Location', 'Comments'
+    ];
+
+    const csvData = filteredAttendance.map(record => [
+      formatDateFromBackend(record.timestamp),
+      formatTimestampFromBackend(record.timestamp),
+      record.user_name,
+      record.user_branch || 'N/A',
+      record.type.replace('_', ' ').toUpperCase(),
+      record.status?.toUpperCase() || 'N/A',
+      record.location ? `${record.location.address || 'Unknown Address'}` : 'No Location',
+      record.comment || 'No Comments'
+    ]);
+
+    const csvContent = [headers, ...csvData]
+      .map(row => row.map(cell => `"${cell}"`).join(','))
+      .join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `attendance_report_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success('CSV exported successfully');
+  };
+
+  const exportToPDF = async () => {
+    if (filteredAttendance.length === 0) {
+      toast.error('No data to export');
+      return;
+    }
+
+    setIsExporting(true);
+    try {
+      const pdf = new jsPDF('l', 'mm', 'a4'); // landscape orientation
+      
+      // Title
+      pdf.setFontSize(18);
+      pdf.text('Attendance Report', 20, 20);
+      
+      // Date range
+      pdf.setFontSize(12);
+      let dateRangeText = 'Date Range: ';
+      if (reportFilters.startDate && reportFilters.endDate) {
+        dateRangeText += `${format(new Date(reportFilters.startDate), 'MMM dd, yyyy')} - ${format(new Date(reportFilters.endDate), 'MMM dd, yyyy')}`;
+      } else {
+        dateRangeText += 'All dates';
+      }
+      pdf.text(dateRangeText, 20, 30);
+      
+      // Table headers
+      const headers = ['Date', 'Time', 'Employee', 'Type', 'Status', 'Location', 'Comments'];
+      let yPosition = 45;
+      
+      // Header row
+      pdf.setFontSize(10);
+      pdf.setFont(undefined, 'bold');
+      let xPosition = 20;
+      const colWidths = [25, 20, 40, 20, 25, 50, 80];
+      
+      headers.forEach((header, index) => {
+        pdf.text(header, xPosition, yPosition);
+        xPosition += colWidths[index];
+      });
+      
+      // Data rows
+      pdf.setFont(undefined, 'normal');
+      yPosition += 10;
+      
+      filteredAttendance.forEach((record, index) => {
+        if (yPosition > 180) { // New page if needed
+          pdf.addPage();
+          yPosition = 20;
+        }
+        
+        xPosition = 20;
+        const rowData = [
+          formatDateFromBackend(record.timestamp),
+          formatTimestampFromBackend(record.timestamp),
+          record.user_name.substring(0, 15), // Truncate long names
+          record.type.replace('_', ' ').toUpperCase(),
+          record.status?.toUpperCase() || 'N/A',
+          record.location?.address?.substring(0, 20) || 'No Location',
+          record.comment?.substring(0, 30) || 'No Comments'
+        ];
+        
+        rowData.forEach((cell, cellIndex) => {
+          pdf.text(cell.toString(), xPosition, yPosition);
+          xPosition += colWidths[cellIndex];
+        });
+        
+        yPosition += 8;
+      });
+      
+      pdf.save(`attendance_report_${new Date().toISOString().split('T')[0]}.pdf`);
+      toast.success('PDF exported successfully');
+    } catch (error) {
+      console.error('PDF export error:', error);
+      toast.error('Failed to export PDF');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const printReport = () => {
+    if (filteredAttendance.length === 0) {
+      toast.error('No data to print');
+      return;
+    }
+
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>Attendance Report</title>
+          <style>
+            body { font-family: Arial, sans-serif; margin: 20px; }
+            h1 { color: #333; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+            th { background-color: #f2f2f2; font-weight: bold; }
+            tr:nth-child(even) { background-color: #f9f9f9; }
+            .status { padding: 2px 6px; border-radius: 3px; font-size: 12px; }
+            .status-late { background-color: #fed7d7; color: #c53030; }
+            .status-on-time { background-color: #c6f6d5; color: #276749; }
+            .status-undertime { background-color: #fef5e7; color: #744210; }
+            @media print { 
+              body { margin: 0; } 
+              .no-print { display: none; }
+            }
+          </style>
+        </head>
+        <body>
+          <h1>iSource Suites - Attendance Report</h1>
+          <p><strong>Generated:</strong> ${new Date().toLocaleDateString()}</p>
+          ${reportFilters.startDate && reportFilters.endDate ? 
+            `<p><strong>Date Range:</strong> ${format(new Date(reportFilters.startDate), 'MMM dd, yyyy')} - ${format(new Date(reportFilters.endDate), 'MMM dd, yyyy')}</p>` : 
+            '<p><strong>Date Range:</strong> All dates</p>'
+          }
+          <p><strong>Total Records:</strong> ${filteredAttendance.length}</p>
+          
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Employee</th>
+                <th>Branch</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Location</th>
+                <th>Comments</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredAttendance.map(record => `
+                <tr>
+                  <td>${formatDateFromBackend(record.timestamp)}</td>
+                  <td>${formatTimestampFromBackend(record.timestamp)}</td>
+                  <td>${record.user_name}</td>
+                  <td>${record.user_branch || 'N/A'}</td>
+                  <td>${record.type.replace('_', ' ').toUpperCase()}</td>
+                  <td>
+                    <span class="status status-${record.status || 'default'}">
+                      ${record.status?.toUpperCase() || 'N/A'}
+                    </span>
+                  </td>
+                  <td>${record.location?.address || 'No Location'}</td>
+                  <td>${record.comment || 'No Comments'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+  };
+  
   // Payroll States
   const [payrollEmployees, setPayrollEmployees] = useState([]);
   const [payrollStats, setPayrollStats] = useState({

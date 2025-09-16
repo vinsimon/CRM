@@ -395,6 +395,16 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
     user = await db.users.find_one({"email": email})
     if user is None:
         raise credentials_exception
+    
+    # Handle migration for existing users without is_super_admin field
+    if 'is_super_admin' not in user:
+        user['is_super_admin'] = False
+        # Update the database record to include the field
+        await db.users.update_one(
+            {"_id": user["_id"]},
+            {"$set": {"is_super_admin": False}}
+        )
+    
     return User(**user)
 
 async def get_admin_user(current_user: User = Depends(get_current_user)):

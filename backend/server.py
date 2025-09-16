@@ -95,6 +95,7 @@ class UserUpdate(BaseModel):
     full_name: Optional[str] = None
     role: Optional[str] = None
     is_super_admin: Optional[bool] = None
+    permissions: Optional[dict] = None
     employee_id: Optional[str] = None
     branch: Optional[str] = None
     position: Optional[str] = None

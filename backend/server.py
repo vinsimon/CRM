@@ -61,7 +61,8 @@ class User(BaseModel):
     email: str
     password_hash: str
     full_name: str
-    role: str  # "admin" or "employee"
+    role: str  # "admin", "employee", or "super_admin"
+    is_super_admin: bool = False  # New field for super admin privileges
     employee_id: Optional[str] = None
     branch: Optional[str] = None
     position: Optional[str] = None  

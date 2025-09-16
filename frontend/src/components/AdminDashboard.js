@@ -3182,7 +3182,9 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-900">{user.full_name}</p>
-              <p className="text-xs text-gray-500">Administrator</p>
+              <p className="text-xs text-gray-500">
+                {user.is_super_admin ? 'Super Administrator' : 'Administrator'}
+              </p>
             </div>
             <Button
               onClick={onLogout}

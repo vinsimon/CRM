@@ -556,6 +556,10 @@ async def delete_employee(employee_id: str, admin_user: User = Depends(get_admin
 async def calculate_attendance_status(user_id: str, attendance_type: str, attendance_time: datetime):
     """
     Calculate if attendance is Late or Undertime based on branch schedule
+    New Rules:
+    - Late: Time in after schedule time until 1 hour from schedule start time
+    - Undertime: Time out 30 minutes before scheduled end time
+    - No tagging in the middle of these rules
     Returns: dict with status info
     """
     # Get user's branch
@@ -572,7 +576,7 @@ async def calculate_attendance_status(user_id: str, attendance_type: str, attend
     if not branch_schedule:
         return {"status": "no_schedule", "message": "No schedule for branch"}
     
-    from datetime import datetime, time
+    from datetime import datetime, time, timedelta
     
     # Parse schedule times
     start_time_str = branch_schedule["start_time"]  # e.g., "09:00"
@@ -597,17 +601,33 @@ async def calculate_attendance_status(user_id: str, attendance_type: str, attend
     attendance_time_only = attendance_time_taipei.time()
     
     if attendance_type == "time_in":
-        # Check if late (more than 1 minute after start time)
-        start_with_grace = time(start_hour, start_minute + 1) if start_minute < 59 else time(start_hour + 1, 0)
+        # New logic for late tagging
+        # Tag "late" from schedule start time until 1 hour after start time
         
-        if attendance_time_only > start_with_grace:
-            return {
-                "status": "late", 
-                "message": f"Late by {_calculate_time_difference(schedule_start, attendance_time_only)}",
-                "schedule_time": start_time_str,
-                "actual_time": attendance_time_only.strftime("%H:%M")
-            }
+        # Calculate 1 hour after start time
+        start_datetime = datetime.combine(datetime.today(), schedule_start)
+        one_hour_after_start = (start_datetime + timedelta(hours=1)).time()
+        
+        # Check if attendance is after schedule start time
+        if attendance_time_only > schedule_start:
+            # Check if within the 1-hour late window
+            if attendance_time_only <= one_hour_after_start:
+                return {
+                    "status": "late", 
+                    "message": f"Late by {_calculate_time_difference(schedule_start, attendance_time_only)}",
+                    "schedule_time": start_time_str,
+                    "actual_time": attendance_time_only.strftime("%H:%M")
+                }
+            else:
+                # After 1-hour window, no tagging (as per user requirement)
+                return {
+                    "status": "on_time", 
+                    "message": "No tagging - outside late window",
+                    "schedule_time": start_time_str,
+                    "actual_time": attendance_time_only.strftime("%H:%M")
+                }
         else:
+            # On time or early
             return {
                 "status": "on_time", 
                 "message": "On time",
@@ -616,10 +636,15 @@ async def calculate_attendance_status(user_id: str, attendance_type: str, attend
             }
     
     elif attendance_type == "time_out":
-        # Check if undertime (more than 1 minute before end time)
-        end_with_grace = time(end_hour, end_minute - 1) if end_minute > 0 else time(end_hour - 1, 59)
+        # New logic for undertime tagging
+        # Tag "undertime" 30 minutes before scheduled end time
         
-        if attendance_time_only < end_with_grace:
+        # Calculate 30 minutes before end time
+        end_datetime = datetime.combine(datetime.today(), schedule_end)
+        thirty_minutes_before_end = (end_datetime - timedelta(minutes=30)).time()
+        
+        # Check if attendance is before the 30-minute window
+        if attendance_time_only < thirty_minutes_before_end:
             return {
                 "status": "undertime", 
                 "message": f"Undertime by {_calculate_time_difference(attendance_time_only, schedule_end)}",
@@ -627,6 +652,7 @@ async def calculate_attendance_status(user_id: str, attendance_type: str, attend
                 "actual_time": attendance_time_only.strftime("%H:%M")
             }
         else:
+            # Within 30 minutes of end time or after, no tagging
             return {
                 "status": "on_time", 
                 "message": "On time",

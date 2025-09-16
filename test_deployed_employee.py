@@ -373,13 +373,14 @@ class DeployedEmployeeEndpointTester:
             analysis_results.append({
                 "scenario": scenario["name"],
                 "expected_status": scenario["expected_status"],
-                "actual_status": response.get("status_code", "N/A"),
+                "actual_status": response.get("status_code", "N/A") if isinstance(response, dict) else 200,
                 "success": success,
                 "response": response
             })
             
             status_match = "✓" if success else "❌"
-            print(f"  {status_match} {scenario['name']}: Expected {scenario['expected_status']}, Got {response.get('status_code', 'N/A')}")
+            actual_status = response.get("status_code", "N/A") if isinstance(response, dict) else 200
+            print(f"  {status_match} {scenario['name']}: Expected {scenario['expected_status']}, Got {actual_status}")
         
         # Analyze patterns
         successful_scenarios = [r for r in analysis_results if r["success"]]

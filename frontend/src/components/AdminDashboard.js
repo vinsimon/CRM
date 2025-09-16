@@ -3102,8 +3102,9 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         </div>
 
         <nav className="p-4 space-y-2">
-          {/* HRIS Dropdown */}
-          <div>
+          {/* HRIS Dropdown - Show only if user has HRIS access or is super admin */}
+          {(user.is_super_admin || user.permissions?.hris_access) && (
+            <div>
             <button
               onClick={() => setIsHRISOpen(!isHRISOpen)}
               className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left transition-colors text-gray-700 hover:bg-gray-100"

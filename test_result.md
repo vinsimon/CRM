@@ -397,6 +397,31 @@ frontend:
         agent: "testing"
         comment: "PAYROLL SYSTEM TESTING COMPLETED: Conducted comprehensive testing of the new Payroll system implementation in AdminDashboard. RESULTS: ✅ LOGIN & AUTHENTICATION: Successfully logged in with admin@example.com/admin123. ✅ PAYROLL SIDE MENU: Payroll menu visible in sidebar, collapsed by default as expected, expands properly showing all 5 submenu items (Dashboard, New Employee, Employee Management, Attendance, Payslip). ✅ NAVIGATION TESTING: All Payroll submenu navigation working correctly - successfully navigated to New Employee, Employee Management, Attendance, and Payslip pages. ✅ NEW EMPLOYEE FUNCTIONALITY: Employee search working perfectly (found 2 search results for 'John'), payroll registration form appears when employee selected, all 8 form elements present (Salary Package, Leave Credits, Allowances: MF/Gas/Load/Housing, Minimum Wage checkbox), form inputs functional (salary, leave credits, allowances, checkbox all tested successfully). ✅ EMPLOYEE MANAGEMENT: Table structure working correctly with 7 proper columns (Employee, ID, Branch, Salary, Wage Type, Status, Actions), empty state message displayed correctly ('No payroll employees yet'). ✅ ATTENDANCE & PAYSLIP: Attendance page has filter elements present, Payslip page shows MF and Payroll segments correctly. MINOR ISSUE IDENTIFIED: Payroll Dashboard button navigates to main HRIS dashboard instead of dedicated Payroll Dashboard with payroll-specific statistics. All other Payroll functionality working perfectly and ready for production use."
 
+backend:
+  - task: "Implement Payroll backend API endpoints"
+    implemented: false
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Starting implementation of Payroll backend API endpoints. User specified two daily rate calculation formulas: '313' ((Salary × 12) / 313) and '261' ((Salary × 12) / 261), plus late/undertime deductions per minute (salary / 8 / 60). Need to implement: POST /api/payroll/employees (Create), GET /api/payroll/employees (Read all), PUT /api/payroll/employees/{id} (Update), DELETE /api/payroll/employees/{id} (Delete), GET /api/payroll/dashboard/stats (Statistics), Payslip generation with calculation formulas. Backend Payroll models already exist, need to add API endpoints with user-specified calculation logic."
+
+  - task: "Fix Payroll Dashboard navigation bug in AdminDashboard"
+    implemented: false
+    working: "NA"
+    file: "AdminDashboard.js"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "testing"
+        comment: "MINOR ISSUE IDENTIFIED: Payroll Dashboard button navigates to main HRIS dashboard instead of dedicated Payroll Dashboard with payroll-specific statistics. Need to fix the navigation logic to properly route to payroll-dashboard content instead of main dashboard."
+
 metadata:
   created_by: "main_agent"
   version: "1.2"

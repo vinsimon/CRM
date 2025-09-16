@@ -415,6 +415,15 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
             {"$set": {"is_super_admin": False}}
         )
     
+    # Handle migration for existing users without permissions field
+    if 'permissions' not in user:
+        user['permissions'] = {"hris_access": True, "payroll_access": True}
+        # Update the database record to include the field
+        await db.users.update_one(
+            {"_id": user["_id"]},
+            {"$set": {"permissions": {"hris_access": True, "payroll_access": True}}}
+        )
+    
     return User(**user)
 
 async def get_admin_user(current_user: User = Depends(get_current_user)):

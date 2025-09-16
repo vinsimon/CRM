@@ -6,7 +6,7 @@ import jwt
 from datetime import datetime
 
 class AuthenticationTester:
-    def __init__(self, base_url="https://chronostaff-1.preview.emergentagent.com"):
+    def __init__(self, base_url="https://chronostaff-2.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None
@@ -304,7 +304,7 @@ class AuthenticationTester:
         return self.tests_passed == self.tests_run
 
 class EnhancedAttendanceSystemTester:
-    def __init__(self, base_url="https://chronostaff-1.preview.emergentagent.com"):
+    def __init__(self, base_url="https://chronostaff-2.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None
@@ -769,7 +769,7 @@ class EnhancedAttendanceSystemTester:
         return self.tests_passed == self.tests_run
 
 class AttendanceGPSAPITester:
-    def __init__(self, base_url="https://chronostaff-1.preview.emergentagent.com"):
+    def __init__(self, base_url="https://chronostaff-2.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None
@@ -2647,7 +2647,7 @@ class AttendanceGPSAPITester:
         return self.tests_passed == self.tests_run
 
 class PasswordResetTester:
-    def __init__(self, base_url="https://chronostaff-1.preview.emergentagent.com"):
+    def __init__(self, base_url="https://chronostaff-2.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None
@@ -3015,7 +3015,7 @@ class PasswordResetTester:
 class ComprehensiveAttendanceSystemTester:
     """Comprehensive tester for the complete attendance system with photo uploads"""
     
-    def __init__(self, base_url="https://chronostaff-1.preview.emergentagent.com"):
+    def __init__(self, base_url="https://chronostaff-2.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None
@@ -3485,7 +3485,7 @@ class ComprehensiveAttendanceSystemTester:
         return self.tests_passed == self.tests_run
 
 class SimplifiedForgotPasswordTester:
-    def __init__(self, base_url="https://chronostaff-1.preview.emergentagent.com"):
+    def __init__(self, base_url="https://chronostaff-2.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None
@@ -3892,7 +3892,7 @@ def main():
     return 0 if forgot_password_success else 1
 
 class ForgotPasswordDiagnosticTester:
-    def __init__(self, base_url="https://chronostaff-1.preview.emergentagent.com"):
+    def __init__(self, base_url="https://chronostaff-2.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None

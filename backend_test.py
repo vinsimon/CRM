@@ -4195,21 +4195,699 @@ class ForgotPasswordDiagnosticTester:
             
         return self.tests_passed == self.tests_run
 
+class PayrollSystemTester:
+    def __init__(self, base_url="https://chronostaff-2.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.admin_token = None
+        self.employee_token = None
+        self.test_employee_id = None
+        self.test_payroll_employee_id = None
+        self.test_payslip_item_id = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name, success, message="", response_data=None):
+        """Log test results"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            status = "✅ PASS"
+        else:
+            status = "❌ FAIL"
+        
+        result = f"{status} - {name}: {message}"
+        print(result)
+        self.test_results.append({
+            "name": name,
+            "success": success,
+            "message": message,
+            "response_data": response_data
+        })
+        return success
+
+    def make_request(self, method, endpoint, data=None, token=None, expected_status=200):
+        """Make HTTP request with error handling"""
+        url = f"{self.api_url}/{endpoint}"
+        headers = {'Content-Type': 'application/json'}
+        
+        if token:
+            headers['Authorization'] = f'Bearer {token}'
+
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, timeout=10)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=headers, timeout=10)
+            else:
+                return False, {"error": "Invalid HTTP method"}
+
+            success = response.status_code == expected_status
+            try:
+                response_data = response.json()
+            except:
+                response_data = {"status_code": response.status_code, "text": response.text}
+
+            return success, response_data
+
+        except requests.exceptions.RequestException as e:
+            return False, {"error": str(e)}
+
+    def setup_test_environment(self):
+        """Setup admin authentication and test data"""
+        # Login as admin with user-specified credentials
+        login_data = {"email": "admin@example.com", "password": "admin123"}
+        success, response = self.make_request('POST', 'auth/login', login_data)
+        
+        if success and 'access_token' in response:
+            self.admin_token = response['access_token']
+            print("✅ Admin login successful with admin@example.com")
+        else:
+            print("❌ Admin login failed - trying to create admin account first")
+            
+            # Try to login with default admin and create the user-specified admin
+            default_login = {"email": "admin@company.com", "password": "admin123"}
+            default_success, default_response = self.make_request('POST', 'auth/login', default_login)
+            
+            if default_success and 'access_token' in default_response:
+                default_token = default_response['access_token']
+                
+                # Create admin@example.com account
+                admin_data = {
+                    "email": "admin@example.com",
+                    "password": "admin123",
+                    "full_name": "Example Admin",
+                    "role": "admin"
+                }
+                
+                create_success, create_response = self.make_request('POST', 'employees', admin_data, default_token)
+                if create_success or 'already registered' in create_response.get('detail', ''):
+                    # Now try to login with the created admin
+                    success, response = self.make_request('POST', 'auth/login', login_data)
+                    if success and 'access_token' in response:
+                        self.admin_token = response['access_token']
+                        print("✅ Admin account created and login successful")
+                    else:
+                        print("❌ Failed to login after creating admin account")
+                        return False
+                else:
+                    print("❌ Failed to create admin account")
+                    return False
+            else:
+                print("❌ Default admin login also failed")
+                return False
+
+        # Get existing HRIS employees for payroll testing
+        employees_success, employees_response = self.make_request('GET', 'employees', token=self.admin_token)
+        if employees_success and employees_response:
+            # Use the first employee for testing
+            self.test_employee_id = employees_response[0]['id']
+            print(f"✅ Found test employee: {employees_response[0]['full_name']} (ID: {self.test_employee_id})")
+        else:
+            print("❌ No HRIS employees found for payroll testing")
+            return False
+
+        return True
+
+    # CRITICAL TESTS (High Priority)
+    def test_payroll_dashboard_stats(self):
+        """Test GET /api/payroll/dashboard/stats - Dashboard statistics endpoint"""
+        if not self.admin_token:
+            return self.log_test("Payroll Dashboard Stats", False, "No admin token available")
+
+        success, response = self.make_request('GET', 'payroll/dashboard/stats', token=self.admin_token)
+        
+        if success:
+            # Verify all required fields are present
+            required_fields = [
+                'total_payroll_employees', 'active_employees', 'minimum_wage_employees',
+                'above_minimum_wage_employees', 'total_monthly_payroll', 'average_salary'
+            ]
+            missing_fields = [field for field in required_fields if field not in response]
+            
+            if missing_fields:
+                message = f"Dashboard stats missing required fields: {missing_fields}"
+                success = False
+            else:
+                stats = {
+                    'total': response.get('total_payroll_employees'),
+                    'active': response.get('active_employees'),
+                    'min_wage': response.get('minimum_wage_employees'),
+                    'above_min_wage': response.get('above_minimum_wage_employees'),
+                    'monthly_payroll': response.get('total_monthly_payroll'),
+                    'avg_salary': response.get('average_salary')
+                }
+                message = f"Dashboard stats retrieved successfully: {stats}"
+        else:
+            message = f"Failed to get payroll dashboard stats: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Payroll Dashboard Stats", success, message, response)
+
+    def test_create_payroll_employee(self):
+        """Test POST /api/payroll/employees - Creating payroll employees from existing HRIS employees"""
+        if not self.admin_token or not self.test_employee_id:
+            return self.log_test("Create Payroll Employee", False, "No admin token or test employee ID available")
+
+        payroll_data = {
+            "employee_id": self.test_employee_id,
+            "salary": 50000.00,
+            "is_minimum_wage": False,
+            "leave_credits": 15,
+            "allowances": {
+                "mf": 2000.00,
+                "gas_allowance": 1500.00,
+                "load_allowance": 500.00,
+                "housing_allowance": 3000.00
+            },
+            "deductions": {
+                "sss": True,
+                "phic": True,
+                "hdmf": True
+            }
+        }
+        
+        success, response = self.make_request('POST', 'payroll/employees', payroll_data, self.admin_token)
+        
+        if success:
+            self.test_payroll_employee_id = response.get('id')
+            # Verify integration with HRIS data
+            hris_fields_present = all(field in response for field in ['full_name', 'email', 'branch', 'position', 'department'])
+            
+            if hris_fields_present:
+                message = f"Payroll employee created successfully with HRIS integration: {response.get('full_name')} - Salary: {response.get('salary')}, Branch: {response.get('branch')}"
+            else:
+                message = f"Payroll employee created but missing HRIS integration fields"
+                success = False
+        else:
+            if 'already registered' in response.get('detail', ''):
+                # Employee already exists, get the existing one
+                existing_success, existing_response = self.make_request('GET', 'payroll/employees', token=self.admin_token)
+                if existing_success and existing_response:
+                    for emp in existing_response:
+                        if emp.get('employee_id') == self.test_employee_id:
+                            self.test_payroll_employee_id = emp.get('id')
+                            message = f"Payroll employee already exists (expected): {emp.get('full_name')}"
+                            success = True
+                            break
+                    else:
+                        message = f"Employee already registered but not found in list: {response.get('detail')}"
+                else:
+                    message = f"Employee already registered but failed to retrieve: {response.get('detail')}"
+            else:
+                message = f"Failed to create payroll employee: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Create Payroll Employee", success, message, response)
+
+    def test_get_payroll_employees(self):
+        """Test GET /api/payroll/employees - Retrieving all payroll employees"""
+        if not self.admin_token:
+            return self.log_test("Get Payroll Employees", False, "No admin token available")
+
+        success, response = self.make_request('GET', 'payroll/employees', token=self.admin_token)
+        
+        if success:
+            employees_count = len(response) if isinstance(response, list) else 0
+            
+            if employees_count > 0:
+                # Verify data structure of first employee
+                first_employee = response[0]
+                required_fields = [
+                    'id', 'employee_id', 'full_name', 'email', 'branch', 'position', 
+                    'department', 'salary', 'is_minimum_wage', 'leave_credits', 
+                    'allowances', 'deductions', 'status', 'created_at', 'updated_at'
+                ]
+                missing_fields = [field for field in required_fields if field not in first_employee]
+                
+                if missing_fields:
+                    message = f"Retrieved {employees_count} payroll employees but missing fields: {missing_fields}"
+                    success = False
+                else:
+                    message = f"Retrieved {employees_count} payroll employees with proper data structure"
+            else:
+                message = f"Retrieved {employees_count} payroll employees (empty list)"
+        else:
+            message = f"Failed to get payroll employees: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Get Payroll Employees", success, message, response)
+
+    def test_update_payroll_employee(self):
+        """Test PUT /api/payroll/employees/{id} - Updating payroll employee information"""
+        if not self.admin_token or not self.test_payroll_employee_id:
+            return self.log_test("Update Payroll Employee", False, "No admin token or payroll employee ID available")
+
+        update_data = {
+            "salary": 55000.00,
+            "is_minimum_wage": False,
+            "leave_credits": 20,
+            "allowances": {
+                "mf": 2500.00,
+                "gas_allowance": 2000.00,
+                "load_allowance": 750.00,
+                "housing_allowance": 3500.00
+            },
+            "status": "active"
+        }
+        
+        success, response = self.make_request(
+            'PUT', f'payroll/employees/{self.test_payroll_employee_id}', 
+            update_data, self.admin_token
+        )
+        
+        if success:
+            # Verify updates were applied
+            salary_updated = response.get('salary') == update_data['salary']
+            leave_updated = response.get('leave_credits') == update_data['leave_credits']
+            allowances_updated = response.get('allowances', {}).get('mf') == update_data['allowances']['mf']
+            
+            if salary_updated and leave_updated and allowances_updated:
+                message = f"Payroll employee updated successfully: Salary: {response.get('salary')}, Leave: {response.get('leave_credits')}, MF Allowance: {response.get('allowances', {}).get('mf')}"
+            else:
+                message = f"Payroll employee updated but values not properly saved: Salary: {response.get('salary')}, Leave: {response.get('leave_credits')}"
+                success = False
+        else:
+            message = f"Failed to update payroll employee: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Update Payroll Employee", success, message, response)
+
+    def test_delete_payroll_employee(self):
+        """Test DELETE /api/payroll/employees/{id} - Removing payroll employees"""
+        if not self.admin_token:
+            return self.log_test("Delete Payroll Employee", False, "No admin token available")
+
+        # Create a temporary payroll employee for deletion test
+        if not self.test_employee_id:
+            return self.log_test("Delete Payroll Employee", False, "No test employee ID available")
+
+        # First create a temporary employee for deletion
+        temp_payroll_data = {
+            "employee_id": self.test_employee_id,
+            "salary": 30000.00,
+            "is_minimum_wage": True,
+            "leave_credits": 10
+        }
+        
+        # Try to create, but if already exists, get existing employees and find one to delete
+        create_success, create_response = self.make_request('POST', 'payroll/employees', temp_payroll_data, self.admin_token)
+        
+        if create_success:
+            temp_id = create_response.get('id')
+        else:
+            # Get existing employees and use one for deletion test
+            existing_success, existing_response = self.make_request('GET', 'payroll/employees', token=self.admin_token)
+            if existing_success and existing_response:
+                temp_id = existing_response[0].get('id')
+            else:
+                return self.log_test("Delete Payroll Employee", False, "No payroll employees available for deletion test")
+
+        # Now delete the employee
+        success, response = self.make_request('DELETE', f'payroll/employees/{temp_id}', token=self.admin_token)
+        
+        if success:
+            message = f"Payroll employee deleted successfully: {response.get('message', 'Success')}"
+        else:
+            message = f"Failed to delete payroll employee: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Delete Payroll Employee", success, message, response)
+
+    # CALCULATION FORMULA TESTS
+    def test_calculate_daily_rate_formula_313(self):
+        """Test POST /api/payroll/calculate-daily-rate - Formula '313': (Salary × 12) / 313"""
+        if not self.admin_token or not self.test_payroll_employee_id:
+            return self.log_test("Calculate Daily Rate Formula 313", False, "No admin token or payroll employee ID available")
+
+        calculation_data = {
+            "employee_id": self.test_payroll_employee_id,
+            "formula_type": "313"
+        }
+        
+        success, response = self.make_request('POST', 'payroll/calculate-daily-rate', calculation_data, self.admin_token)
+        
+        if success:
+            # Verify calculation accuracy
+            monthly_salary = response.get('monthly_salary', 0)
+            daily_rate = response.get('daily_rate', 0)
+            expected_daily_rate = round((monthly_salary * 12) / 313, 2)
+            
+            if abs(daily_rate - expected_daily_rate) < 0.01:  # Allow small floating point differences
+                message = f"Formula 313 calculation correct: Monthly: {monthly_salary}, Daily: {daily_rate}, Formula: (Salary × 12) / 313"
+            else:
+                message = f"Formula 313 calculation incorrect: Expected: {expected_daily_rate}, Got: {daily_rate}"
+                success = False
+        else:
+            message = f"Failed to calculate daily rate with formula 313: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Calculate Daily Rate Formula 313", success, message, response)
+
+    def test_calculate_daily_rate_formula_261(self):
+        """Test POST /api/payroll/calculate-daily-rate - Formula '261': (Salary × 12) / 261"""
+        if not self.admin_token or not self.test_payroll_employee_id:
+            return self.log_test("Calculate Daily Rate Formula 261", False, "No admin token or payroll employee ID available")
+
+        calculation_data = {
+            "employee_id": self.test_payroll_employee_id,
+            "formula_type": "261"
+        }
+        
+        success, response = self.make_request('POST', 'payroll/calculate-daily-rate', calculation_data, self.admin_token)
+        
+        if success:
+            # Verify calculation accuracy
+            monthly_salary = response.get('monthly_salary', 0)
+            daily_rate = response.get('daily_rate', 0)
+            expected_daily_rate = round((monthly_salary * 12) / 261, 2)
+            
+            if abs(daily_rate - expected_daily_rate) < 0.01:  # Allow small floating point differences
+                message = f"Formula 261 calculation correct: Monthly: {monthly_salary}, Daily: {daily_rate}, Formula: (Salary × 12) / 261"
+            else:
+                message = f"Formula 261 calculation incorrect: Expected: {expected_daily_rate}, Got: {daily_rate}"
+                success = False
+        else:
+            message = f"Failed to calculate daily rate with formula 261: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Calculate Daily Rate Formula 261", success, message, response)
+
+    def test_calculate_deductions(self):
+        """Test POST /api/payroll/calculate-deductions - Late/undertime per-minute deductions"""
+        if not self.admin_token or not self.test_payroll_employee_id:
+            return self.log_test("Calculate Deductions", False, "No admin token or payroll employee ID available")
+
+        deduction_data = {
+            "employee_id": self.test_payroll_employee_id,
+            "late_minutes": 120,  # 2 hours late
+            "undertime_minutes": 90  # 1.5 hours undertime
+        }
+        
+        success, response = self.make_request('POST', 'payroll/calculate-deductions', deduction_data, self.admin_token)
+        
+        if success:
+            # Verify calculation accuracy using formula: salary / 8 / 60
+            salary = response.get('salary', 0)
+            per_minute_deduction = response.get('per_minute_deduction', 0)
+            expected_per_minute = salary / 8 / 60
+            
+            late_deduction = response.get('late_deduction', 0)
+            undertime_deduction = response.get('undertime_deduction', 0)
+            total_deduction = response.get('total_deduction', 0)
+            
+            expected_late = 120 * expected_per_minute
+            expected_undertime = 90 * expected_per_minute
+            expected_total = expected_late + expected_undertime
+            
+            calculation_correct = (
+                abs(per_minute_deduction - expected_per_minute) < 0.0001 and
+                abs(late_deduction - expected_late) < 0.01 and
+                abs(undertime_deduction - expected_undertime) < 0.01 and
+                abs(total_deduction - expected_total) < 0.01
+            )
+            
+            if calculation_correct:
+                message = f"Deduction calculation correct: Per-minute: {per_minute_deduction:.4f}, Late: {late_deduction}, Undertime: {undertime_deduction}, Total: {total_deduction}"
+            else:
+                message = f"Deduction calculation incorrect: Expected per-minute: {expected_per_minute:.4f}, Got: {per_minute_deduction:.4f}"
+                success = False
+        else:
+            message = f"Failed to calculate deductions: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Calculate Deductions", success, message, response)
+
+    # PAYSLIP FUNCTIONALITY TESTS
+    def test_create_payslip_item(self):
+        """Test POST /api/payroll/payslips - Creating payslip items (income/deduction)"""
+        if not self.admin_token or not self.test_payroll_employee_id:
+            return self.log_test("Create Payslip Item", False, "No admin token or payroll employee ID available")
+
+        # Test creating income item
+        income_data = {
+            "payroll_employee_id": self.test_payroll_employee_id,
+            "item_type": "income",
+            "segment": "payroll",
+            "description": "Overtime Pay",
+            "amount": 5000.00
+        }
+        
+        success, response = self.make_request('POST', 'payroll/payslips', income_data, self.admin_token)
+        
+        if success:
+            self.test_payslip_item_id = response.get('id')
+            # Verify all fields are properly saved
+            fields_correct = (
+                response.get('item_type') == income_data['item_type'] and
+                response.get('segment') == income_data['segment'] and
+                response.get('description') == income_data['description'] and
+                response.get('amount') == income_data['amount']
+            )
+            
+            if fields_correct:
+                message = f"Payslip item created successfully: {response.get('item_type')} - {response.get('description')} - {response.get('amount')}"
+            else:
+                message = f"Payslip item created but fields incorrect: Type: {response.get('item_type')}, Amount: {response.get('amount')}"
+                success = False
+        else:
+            message = f"Failed to create payslip item: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Create Payslip Item", success, message, response)
+
+    def test_get_payslip_items(self):
+        """Test GET /api/payroll/payslips/{employee_id} - Retrieving payslip items for employees"""
+        if not self.admin_token or not self.test_payroll_employee_id:
+            return self.log_test("Get Payslip Items", False, "No admin token or payroll employee ID available")
+
+        success, response = self.make_request(
+            'GET', f'payroll/payslips/{self.test_payroll_employee_id}', 
+            token=self.admin_token
+        )
+        
+        if success:
+            items_count = len(response) if isinstance(response, list) else 0
+            
+            if items_count > 0:
+                # Verify data structure
+                first_item = response[0]
+                required_fields = ['id', 'payroll_employee_id', 'item_type', 'segment', 'description', 'amount', 'created_at']
+                missing_fields = [field for field in required_fields if field not in first_item]
+                
+                if missing_fields:
+                    message = f"Retrieved {items_count} payslip items but missing fields: {missing_fields}"
+                    success = False
+                else:
+                    message = f"Retrieved {items_count} payslip items with proper structure"
+            else:
+                message = f"Retrieved {items_count} payslip items (empty list)"
+        else:
+            message = f"Failed to get payslip items: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Get Payslip Items", success, message, response)
+
+    def test_delete_payslip_item(self):
+        """Test DELETE /api/payroll/payslips/{item_id} - Deleting payslip items"""
+        if not self.admin_token or not self.test_payslip_item_id:
+            return self.log_test("Delete Payslip Item", False, "No admin token or payslip item ID available")
+
+        success, response = self.make_request(
+            'DELETE', f'payroll/payslips/{self.test_payslip_item_id}', 
+            token=self.admin_token
+        )
+        
+        if success:
+            message = f"Payslip item deleted successfully: {response.get('message', 'Success')}"
+        else:
+            message = f"Failed to delete payslip item: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Delete Payslip Item", success, message, response)
+
+    # INTEGRATION & ERROR HANDLING TESTS
+    def test_authentication_required(self):
+        """Test that all endpoints require admin authentication"""
+        endpoints_to_test = [
+            ('GET', 'payroll/dashboard/stats'),
+            ('GET', 'payroll/employees'),
+            ('POST', 'payroll/employees'),
+            ('POST', 'payroll/calculate-daily-rate'),
+            ('POST', 'payroll/calculate-deductions'),
+            ('POST', 'payroll/payslips')
+        ]
+        
+        results = []
+        messages = []
+        
+        for method, endpoint in endpoints_to_test:
+            # Test without token (should get 403)
+            success, response = self.make_request(method, endpoint, expected_status=403)
+            
+            if success:
+                messages.append(f"{method} {endpoint}: ✓ (401/403)")
+                results.append(True)
+            else:
+                messages.append(f"{method} {endpoint}: ❌ (Expected 403, got {response.get('status_code')})")
+                results.append(False)
+        
+        all_success = all(results)
+        message = ", ".join(messages)
+        
+        return self.log_test("Authentication Required", all_success, message, {"results": results})
+
+    def test_data_validation(self):
+        """Test error handling for invalid data, missing fields, non-existent employees"""
+        if not self.admin_token:
+            return self.log_test("Data Validation", False, "No admin token available")
+
+        validation_tests = [
+            {
+                "name": "Create payroll employee with non-existent HRIS employee",
+                "method": "POST",
+                "endpoint": "payroll/employees",
+                "data": {"employee_id": "non-existent-id", "salary": 50000},
+                "expected_status": 404
+            },
+            {
+                "name": "Create payroll employee with missing salary",
+                "method": "POST", 
+                "endpoint": "payroll/employees",
+                "data": {"employee_id": self.test_employee_id},
+                "expected_status": 422
+            },
+            {
+                "name": "Calculate daily rate with invalid formula",
+                "method": "POST",
+                "endpoint": "payroll/calculate-daily-rate",
+                "data": {"employee_id": self.test_payroll_employee_id, "formula_type": "invalid"},
+                "expected_status": 400
+            },
+            {
+                "name": "Calculate deductions with missing employee_id",
+                "method": "POST",
+                "endpoint": "payroll/calculate-deductions", 
+                "data": {"late_minutes": 60},
+                "expected_status": 400
+            }
+        ]
+        
+        results = []
+        messages = []
+        
+        for test in validation_tests:
+            success, response = self.make_request(
+                test["method"], test["endpoint"], test["data"], 
+                self.admin_token, test["expected_status"]
+            )
+            
+            if success:
+                messages.append(f"{test['name']}: ✓")
+                results.append(True)
+            else:
+                messages.append(f"{test['name']}: ❌ (Expected {test['expected_status']}, got {response.get('status_code')})")
+                results.append(False)
+        
+        all_success = all(results)
+        message = f"Validation tests: {sum(results)}/{len(results)} passed. " + ", ".join(messages)
+        
+        return self.log_test("Data Validation", all_success, message, {"results": results})
+
+    def test_database_integration(self):
+        """Test proper data persistence and retrieval"""
+        if not self.admin_token:
+            return self.log_test("Database Integration", False, "No admin token available")
+
+        # Test data persistence by creating, retrieving, updating, and verifying
+        integration_tests = []
+        
+        # 1. Create and verify persistence
+        stats_success, stats_response = self.make_request('GET', 'payroll/dashboard/stats', token=self.admin_token)
+        if stats_success:
+            integration_tests.append("Dashboard stats retrieval: ✓")
+        else:
+            integration_tests.append("Dashboard stats retrieval: ❌")
+        
+        # 2. Verify payroll employees list persistence
+        employees_success, employees_response = self.make_request('GET', 'payroll/employees', token=self.admin_token)
+        if employees_success:
+            integration_tests.append("Payroll employees list: ✓")
+        else:
+            integration_tests.append("Payroll employees list: ❌")
+        
+        # 3. Test calculation endpoints (stateless but should work with persisted data)
+        if self.test_payroll_employee_id:
+            calc_success, calc_response = self.make_request(
+                'POST', 'payroll/calculate-daily-rate',
+                {"employee_id": self.test_payroll_employee_id, "formula_type": "313"},
+                self.admin_token
+            )
+            if calc_success:
+                integration_tests.append("Calculation with persisted data: ✓")
+            else:
+                integration_tests.append("Calculation with persisted data: ❌")
+        
+        all_success = all("✓" in test for test in integration_tests)
+        message = f"Database integration tests: {', '.join(integration_tests)}"
+        
+        return self.log_test("Database Integration", all_success, message, {"tests": integration_tests})
+
+    def run_payroll_system_tests(self):
+        """Run comprehensive Payroll system tests"""
+        print("💰 Starting Comprehensive Payroll System Backend API Tests")
+        print("=" * 80)
+        
+        # Setup test environment
+        if not self.setup_test_environment():
+            print("❌ Failed to setup test environment")
+            return False
+        
+        print("\n🔥 CRITICAL TESTS (High Priority)")
+        print("-" * 60)
+        self.test_payroll_dashboard_stats()
+        self.test_create_payroll_employee()
+        self.test_get_payroll_employees()
+        self.test_update_payroll_employee()
+        self.test_delete_payroll_employee()
+        
+        print("\n🧮 CALCULATION FORMULA TESTS (User Requirements)")
+        print("-" * 60)
+        self.test_calculate_daily_rate_formula_313()
+        self.test_calculate_daily_rate_formula_261()
+        self.test_calculate_deductions()
+        
+        print("\n📄 PAYSLIP FUNCTIONALITY")
+        print("-" * 60)
+        self.test_create_payslip_item()
+        self.test_get_payslip_items()
+        self.test_delete_payslip_item()
+        
+        print("\n🔐 INTEGRATION & ERROR HANDLING")
+        print("-" * 60)
+        self.test_authentication_required()
+        self.test_data_validation()
+        self.test_database_integration()
+        
+        print("=" * 80)
+        print(f"🏁 Payroll System Tests Complete: {self.tests_passed}/{self.tests_run} passed")
+        
+        if self.tests_passed == self.tests_run:
+            print("✅ All Payroll system tests PASSED!")
+        else:
+            print(f"❌ {self.tests_run - self.tests_passed} Payroll system tests FAILED!")
+            
+        return self.tests_passed == self.tests_run
+
 if __name__ == "__main__":
-    # Run forgot password diagnostic tests as requested
-    print("🚀 Starting Forgot Password Diagnostic Testing")
+    # Run comprehensive payroll system tests as requested
+    print("🚀 Starting Comprehensive Payroll System Backend API Tests")
     print("=" * 80)
     
-    forgot_password_tester = ForgotPasswordDiagnosticTester()
-    forgot_password_passed = forgot_password_tester.run_forgot_password_diagnostic_tests()
+    payroll_tester = PayrollSystemTester()
+    payroll_passed = payroll_tester.run_payroll_system_tests()
     
     print("\n" + "=" * 80)
-    print("🏁 FORGOT PASSWORD DIAGNOSTIC TESTS COMPLETE")
+    print("🏁 PAYROLL SYSTEM TESTS COMPLETE")
     print("=" * 80)
     
-    if forgot_password_passed:
-        print("✅ ALL FORGOT PASSWORD TESTS PASSED!")
+    if payroll_passed:
+        print("✅ ALL PAYROLL TESTS PASSED!")
         sys.exit(0)
     else:
-        print("❌ SOME FORGOT PASSWORD TESTS FAILED!")
+        print("❌ SOME PAYROLL TESTS FAILED!")
         sys.exit(1)

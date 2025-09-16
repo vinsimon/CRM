@@ -2533,233 +2533,252 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
 
   // Employees Content
   const renderEmployees = () => (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900">Employee Management</h2>
-          <p className="text-gray-600">Manage employee accounts and information</p>
-        </div>
-        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-          <DialogTrigger asChild>
-            <Button className="bg-indigo-600 hover:bg-indigo-700">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Employee
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Add New Employee</DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleCreateEmployee} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+    <div className="h-full flex flex-col">
+      {/* Fixed Header Section */}
+      <div className="flex-shrink-0 mb-6">
+        <div className="flex justify-between items-center mb-4">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900">Employee Management</h2>
+            <p className="text-gray-600">Manage employee accounts and information</p>
+          </div>
+          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+            <DialogTrigger asChild>
+              <Button className="bg-indigo-600 hover:bg-indigo-700">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Employee
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Add New Employee</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleCreateEmployee} className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>Full Name</Label>
+                    <Input
+                      value={newEmployee.full_name}
+                      onChange={(e) => setNewEmployee({...newEmployee, full_name: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label>Employee ID</Label>
+                    <Input
+                      value={newEmployee.employee_id}
+                      onChange={(e) => setNewEmployee({...newEmployee, employee_id: e.target.value})}
+                    />
+                  </div>
+                </div>
+                
                 <div>
-                  <Label>Full Name</Label>
+                  <Label>Email</Label>
                   <Input
-                    value={newEmployee.full_name}
-                    onChange={(e) => setNewEmployee({...newEmployee, full_name: e.target.value})}
+                    type="email"
+                    value={newEmployee.email}
+                    onChange={(e) => setNewEmployee({...newEmployee, email: e.target.value})}
                     required
                   />
                 </div>
+                
                 <div>
-                  <Label>Employee ID</Label>
+                  <Label>Password</Label>
                   <Input
-                    value={newEmployee.employee_id}
-                    onChange={(e) => setNewEmployee({...newEmployee, employee_id: e.target.value})}
+                    type="password"
+                    value={newEmployee.password}
+                    onChange={(e) => setNewEmployee({...newEmployee, password: e.target.value})}
+                    required
                   />
                 </div>
-              </div>
-              
-              <div>
-                <Label>Email</Label>
-                <Input
-                  type="email"
-                  value={newEmployee.email}
-                  onChange={(e) => setNewEmployee({...newEmployee, email: e.target.value})}
-                  required
-                />
-              </div>
-              
-              <div>
-                <Label>Password</Label>
-                <Input
-                  type="password"
-                  value={newEmployee.password}
-                  onChange={(e) => setNewEmployee({...newEmployee, password: e.target.value})}
-                  required
-                />
-              </div>
-              
-              <div className="grid grid-cols-3 gap-4">
-                <div>
-                  <Label>Branch</Label>
-                  <Input
-                    value={newEmployee.branch}
-                    onChange={(e) => setNewEmployee({...newEmployee, branch: e.target.value})}
-                  />
+                
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <Label>Branch</Label>
+                    <Input
+                      value={newEmployee.branch}
+                      onChange={(e) => setNewEmployee({...newEmployee, branch: e.target.value})}
+                    />
+                  </div>
+                  <div>
+                    <Label>Position</Label>
+                    <Input
+                      value={newEmployee.position}
+                      onChange={(e) => setNewEmployee({...newEmployee, position: e.target.value})}
+                    />
+                  </div>
+                  <div>
+                    <Label>Department</Label>
+                    <Input
+                      value={newEmployee.department}
+                      onChange={(e) => setNewEmployee({...newEmployee, department: e.target.value})}
+                    />
+                  </div>
                 </div>
-                <div>
-                  <Label>Position</Label>
-                  <Input
-                    value={newEmployee.position}
-                    onChange={(e) => setNewEmployee({...newEmployee, position: e.target.value})}
-                  />
+                
+                <div className="flex justify-end space-x-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsCreateDialogOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700">
+                    Add Employee
+                  </Button>
                 </div>
-                <div>
-                  <Label>Department</Label>
-                  <Input
-                    value={newEmployee.department}
-                    onChange={(e) => setNewEmployee({...newEmployee, department: e.target.value})}
-                  />
-                </div>
-              </div>
-              
-              <div className="flex justify-end space-x-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setIsCreateDialogOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700">
-                  Add Employee
-                </Button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
-      </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
 
-      {/* Employee Search Box */}
-      <div className="mb-4">
-        <div className="relative max-w-md">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <svg className="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </div>
-          <Input
-            type="text"
-            placeholder="Search employees by name, email, ID, branch, position, or department..."
-            value={employeeSearchTerm}
-            onChange={(e) => setEmployeeSearchTerm(e.target.value)}
-            className="pl-10 pr-4 py-2 w-full border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-          />
-          {employeeSearchTerm && (
-            <button
-              onClick={() => setEmployeeSearchTerm('')}
-              className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
-            >
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+        {/* Employee Search Box */}
+        <div className="mb-4">
+          <div className="relative max-w-md">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <svg className="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
-            </button>
+            </div>
+            <Input
+              type="text"
+              placeholder="Search employees by name, email, ID, branch, position, or department..."
+              value={employeeSearchTerm}
+              onChange={(e) => setEmployeeSearchTerm(e.target.value)}
+              className="pl-10 pr-4 py-2 w-full border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            />
+            {employeeSearchTerm && (
+              <button
+                onClick={() => setEmployeeSearchTerm('')}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+              >
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            )}
+          </div>
+          {employeeSearchTerm && (
+            <p className="text-sm text-gray-600 mt-2">
+              Showing {getFilteredEmployees().length} of {employees.length} employees
+            </p>
           )}
         </div>
-        {employeeSearchTerm && (
-          <p className="text-sm text-gray-600 mt-2">
-            Showing {getFilteredEmployees().length} of {employees.length} employees
-          </p>
-        )}
       </div>
 
-      <Card className="glass shadow-lg border-0">
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left p-4 font-medium text-gray-900">Name</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Email</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Employee ID</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Branch</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Position</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Department</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Status</th>
-                  <th className="text-left p-4 font-medium text-gray-900">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {getFilteredEmployees().length > 0 ? (
-                  getFilteredEmployees().map((employee, index) => (
-                    <tr key={employee.id} className={`${index % 2 === 0 ? 'bg-white bg-opacity-30' : 'bg-gray-50 bg-opacity-30'} hover:bg-indigo-50 hover:bg-opacity-50 transition-colors`}>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="font-medium text-gray-900">{employee.full_name}</div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-gray-600">
-                        {employee.email}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-gray-600">
-                        {employee.employee_id || 'N/A'}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-gray-600">
-                        {employee.branch || 'N/A'}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-gray-600">
-                        {employee.position || 'N/A'}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-gray-600">
-                        {employee.department || 'N/A'}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
-                          Active
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            setSelectedEmployee(employee);
-                            setIsEditDialogOpen(true);
-                          }}
-                        >
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleDeleteEmployee(employee.id)}
-                          className="text-red-600 hover:text-red-800"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
+      {/* Fixed Header + Scrollable Table */}
+      <div className="flex-1 min-h-0">
+        <Card className="glass shadow-lg border-0 h-full flex flex-col">
+          <CardHeader className="flex-shrink-0 pb-0">
+            <CardTitle>Employee Directory</CardTitle>
+            <CardDescription>
+              Showing {getFilteredEmployees().length} of {employees.length} employees
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex-1 min-h-0 p-0 flex flex-col">
+            {/* Fixed Table Header */}
+            <div className="flex-shrink-0 border-b bg-gray-50">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-gray-200">
+                    <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Name</th>
+                    <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Email</th>
+                    <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Employee ID</th>
+                    <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Branch</th>
+                    <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Position</th>
+                    <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Department</th>
+                    <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Status</th>
+                    <th className="text-left p-4 font-medium text-gray-900 bg-gray-50">Actions</th>
+                  </tr>
+                </thead>
+              </table>
+            </div>
+            
+            {/* Scrollable Table Body */}
+            <div className="flex-1 overflow-auto">
+              <table className="w-full border-collapse">
+                <tbody>
+                  {getFilteredEmployees().length > 0 ? (
+                    getFilteredEmployees().map((employee, index) => (
+                      <tr key={employee.id} className={`${index % 2 === 0 ? 'bg-white bg-opacity-30' : 'bg-gray-50 bg-opacity-30'} hover:bg-indigo-50 hover:bg-opacity-50 transition-colors border-b border-gray-100`}>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="font-medium text-gray-900">{employee.full_name}</div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-600">
+                          {employee.email}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-600">
+                          {employee.employee_id || 'N/A'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-600">
+                          {employee.branch || 'N/A'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-600">
+                          {employee.position || 'N/A'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-600">
+                          {employee.department || 'N/A'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                            Active
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setSelectedEmployee(employee);
+                              setIsEditDialogOpen(true);
+                            }}
+                          >
+                            <Edit className="h-3 w-3" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleDeleteEmployee(employee.id)}
+                            className="text-red-600 hover:text-red-800"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan="8" className="px-6 py-8 text-center">
+                        <div className="flex flex-col items-center">
+                          <Users className="h-12 w-12 text-gray-400 mb-4" />
+                          <h3 className="text-lg font-medium text-gray-900 mb-2">
+                            {employeeSearchTerm ? 'No employees found' : 'No employees yet'}
+                          </h3>
+                          <p className="text-gray-500">
+                            {employeeSearchTerm 
+                              ? `No employees match "${employeeSearchTerm}". Try a different search term.`
+                              : 'Get started by adding your first employee.'
+                            }
+                          </p>
+                          {employeeSearchTerm && (
+                            <Button
+                              variant="outline"
+                              onClick={() => setEmployeeSearchTerm('')}
+                              className="mt-4"
+                            >
+                              Clear search
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan="8" className="px-6 py-8 text-center">
-                      <div className="flex flex-col items-center">
-                        <Users className="h-12 w-12 text-gray-400 mb-4" />
-                        <h3 className="text-lg font-medium text-gray-900 mb-2">
-                          {employeeSearchTerm ? 'No employees found' : 'No employees yet'}
-                        </h3>
-                        <p className="text-gray-500">
-                          {employeeSearchTerm 
-                            ? `No employees match "${employeeSearchTerm}". Try a different search term.`
-                            : 'Get started by adding your first employee.'
-                          }
-                        </p>
-                        {employeeSearchTerm && (
-                          <Button
-                            variant="outline"
-                            onClick={() => setEmployeeSearchTerm('')}
-                            className="mt-4"
-                          >
-                            Clear search
-                          </Button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Edit Employee Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
@@ -2830,7 +2849,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                   Cancel
                 </Button>
                 <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700">
-                  Update Employee
+                  Save Changes
                 </Button>
               </div>
             </form>

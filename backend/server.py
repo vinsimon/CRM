@@ -86,6 +86,7 @@ class UserUpdate(BaseModel):
     password: Optional[str] = None  # Optional for updates
     full_name: Optional[str] = None
     role: Optional[str] = None
+    is_super_admin: Optional[bool] = None
     employee_id: Optional[str] = None
     branch: Optional[str] = None
     position: Optional[str] = None

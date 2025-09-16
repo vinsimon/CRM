@@ -3090,6 +3090,75 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         }}
         record={selectedPhotoRecord}
       />
+
+      {/* Comment Details Modal */}
+      <Dialog open={isCommentModalOpen} onOpenChange={setIsCommentModalOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Comment Details</DialogTitle>
+          </DialogHeader>
+          {selectedCommentRecord && (
+            <div className="space-y-4">
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <span className="text-sm font-medium text-gray-600">Employee:</span>
+                    <p className="text-sm text-gray-900">{selectedCommentRecord.user_name}</p>
+                  </div>
+                  <div>
+                    <span className="text-sm font-medium text-gray-600">Date & Time:</span>
+                    <p className="text-sm text-gray-900">
+                      {formatDateFromBackend(selectedCommentRecord.timestamp)} at {formatTimestampFromBackend(selectedCommentRecord.timestamp)}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-sm font-medium text-gray-600">Type:</span>
+                    <p className="text-sm text-gray-900">{selectedCommentRecord.type.replace('_', ' ').toUpperCase()}</p>
+                  </div>
+                  <div>
+                    <span className="text-sm font-medium text-gray-600">Status:</span>
+                    <p className="text-sm text-gray-900">{selectedCommentRecord.status?.toUpperCase() || 'N/A'}</p>
+                  </div>
+                </div>
+              </div>
+              
+              <div>
+                <span className="text-sm font-medium text-gray-600">Full Comment:</span>
+                <div className="mt-2 p-4 bg-white border border-gray-200 rounded-lg">
+                  <p className="text-sm text-gray-900 whitespace-pre-wrap">
+                    {selectedCommentRecord.comment || 'No comment provided'}
+                  </p>
+                </div>
+              </div>
+
+              {selectedCommentRecord.location && (
+                <div>
+                  <span className="text-sm font-medium text-gray-600">Location Details:</span>
+                  <div className="mt-2 p-4 bg-white border border-gray-200 rounded-lg">
+                    <p className="text-sm text-gray-900">
+                      <strong>Address:</strong> {selectedCommentRecord.location.address || 'Unknown Address'}
+                    </p>
+                    {selectedCommentRecord.location.latitude && selectedCommentRecord.location.longitude && (
+                      <p className="text-sm text-gray-600 mt-1">
+                        <strong>Coordinates:</strong> {selectedCommentRecord.location.latitude.toFixed(6)}, {selectedCommentRecord.location.longitude.toFixed(6)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex justify-end">
+                <Button 
+                  onClick={() => setIsCommentModalOpen(false)}
+                  variant="outline"
+                >
+                  Close
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

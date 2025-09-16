@@ -1442,7 +1442,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
             <Users className="h-4 w-4 text-blue-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-gray-900">{payrollEmployees.length}</div>
+            <div className="text-2xl font-bold text-gray-900">{payrollStats.total_payroll_employees}</div>
           </CardContent>
         </Card>
 
@@ -1452,9 +1452,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
             <UserCheck className="h-4 w-4 text-green-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-gray-900">
-              {payrollEmployees.filter(emp => emp.status === 'active').length}
-            </div>
+            <div className="text-2xl font-bold text-gray-900">{payrollStats.active_employees}</div>
           </CardContent>
         </Card>
 
@@ -1464,9 +1462,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
             <FileText className="h-4 w-4 text-orange-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-gray-900">
-              {payrollEmployees.filter(emp => emp.is_minimum_wage).length}
-            </div>
+            <div className="text-2xl font-bold text-gray-900">{payrollStats.minimum_wage_employees}</div>
           </CardContent>
         </Card>
 
@@ -1476,25 +1472,59 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
             <FileText className="h-4 w-4 text-purple-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-gray-900">
-              {payrollEmployees.filter(emp => !emp.is_minimum_wage).length}
-            </div>
+            <div className="text-2xl font-bold text-gray-900">{payrollStats.above_minimum_wage_employees}</div>
           </CardContent>
         </Card>
       </div>
 
-      <Card className="glass shadow-lg border-0">
-        <CardHeader>
-          <CardTitle>Recent Payroll Activities</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-center py-8">
-            <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">Payroll System Ready</h3>
-            <p className="text-gray-500">Start by adding employees to the payroll system.</p>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+        <Card className="glass shadow-lg border-0">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-gray-900">Monthly Payroll Summary</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex justify-between items-center">
+              <span className="text-sm text-gray-600">Total Monthly Payroll:</span>
+              <span className="text-lg font-bold text-green-600">₱{payrollStats.total_monthly_payroll?.toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-sm text-gray-600">Average Salary:</span>
+              <span className="text-lg font-bold text-blue-600">₱{payrollStats.average_salary?.toLocaleString()}</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="glass shadow-lg border-0">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-gray-900">Quick Actions</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Button 
+              onClick={() => setActiveMenuItem('new-employee')}
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Register New Employee
+            </Button>
+            <Button 
+              onClick={() => setActiveMenuItem('employee-management')}
+              variant="outline"
+              className="w-full"
+            >
+              <Users className="h-4 w-4 mr-2" />
+              Manage Employees
+            </Button>
+            <Button 
+              onClick={() => setActiveMenuItem('payslip')}
+              variant="outline"  
+              className="w-full"
+            >
+              <FileText className="h-4 w-4 mr-2" />
+              Generate Payslips
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 

@@ -120,6 +120,21 @@ backend:
         agent: "testing"
         comment: "EMPLOYEE/ADMIN LIST DEBUGGING COMPLETED - CRITICAL ISSUES FOUND: ✅ ADMIN DATA CONFIRMED: Found 12 admins in database matching user's screenshot count. Super admin can access admin list successfully. ❌ EMPLOYEE DATA ISSUE RESOLVED: Initially found 27 employees in database but GET /api/employees was failing with ValidationError due to missing 'is_super_admin' and 'permissions' fields in employee records. Fixed 24 employee records by adding missing fields. Now endpoint returns 27 employees successfully. ❌ PERMISSION SYSTEM BUG IDENTIFIED: Regular admin (admin@example.com) has hris_access=false but can still access employee list. The get_admin_user() function only checks admin role, not specific HRIS permissions. This is a backend permission enforcement bug. ✅ RESPONSE STRUCTURE VERIFIED: Both employee and admin endpoints return correct data structure matching frontend expectations. ✅ DATA AVAILABILITY: 27 employees and 12 admins exist in database. ROOT CAUSE ANALYSIS: 1) Employee list was failing due to database schema migration issue (missing required fields), 2) Permission system not enforcing HRIS access restrictions, 3) Admin list works correctly - user's empty display is likely a frontend caching/loading issue. IMMEDIATE FIXES APPLIED: Fixed employee database records. REMAINING ISSUE: Permission system needs enhancement to check HRIS access for employee endpoints."
 
+  - task: "Test deployed employee endpoint functionality"
+    implemented: true
+    working: false
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "user"
+        comment: "Test the deployed version's employee list fetching issue. User reports that the HRIS > Employees tab is having problems fetching the employee list on the deployed version (https://attendancesuite.preview.emergentagent.com), but local testing showed it works fine."
+      - working: false
+        agent: "testing"
+        comment: "DEPLOYED EMPLOYEE ENDPOINT TESTING COMPLETED - CRITICAL SECURITY ISSUE FOUND: ✅ AUTHENTICATION WORKING: Both super admin (vinsimon23@gmail.com) and regular admin (admin@example.com) can login successfully on deployed version. ✅ DATABASE CONNECTIVITY: All database operations working correctly - found 27 employees, 14 admins in deployed database. ✅ ENDPOINT ACCESSIBILITY: GET /api/employees endpoint is accessible and returns correct data structure with all required fields (id, email, full_name, role, is_super_admin, permissions, is_active, created_at). ✅ DATA STRUCTURE VALIDATION: Employee data structure matches frontend expectations perfectly. ❌ CRITICAL PERMISSION ENFORCEMENT BUG: Regular admin (admin@example.com) has hris_access=false but can still access employee endpoint - this is a SECURITY ISSUE. The permission system is not properly enforcing HRIS access restrictions. ✅ ERROR HANDLING: Proper 401/403 responses for invalid/missing tokens. ROOT CAUSE: The deployed version has the same permission enforcement bug as identified in previous testing - the get_admin_user() function only checks admin role but doesn't enforce specific HRIS permissions. This allows regular admins without HRIS access to view employee data, which is a security vulnerability. IMMEDIATE ACTION REQUIRED: Fix permission enforcement to check hris_access before allowing access to employee endpoints."
+
 backend:
   - task: "Test updated late and undertime calculation logic"
     implemented: true

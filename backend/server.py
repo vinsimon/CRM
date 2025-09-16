@@ -1405,13 +1405,28 @@ async def init_admin():
     
     return {"message": "Admin user created", "email": "admin@company.com", "password": "admin123"}
 
-# Initialize super admin user
 @api_router.post("/init/super-admin")
 async def init_super_admin():
+    # Check if super admin already exists
     existing_super_admin = await db.users.find_one({"is_super_admin": True})
     if existing_super_admin:
         return {"message": "Super admin already exists"}
     
+    # Check if user with super admin email exists but is not super admin
+    existing_user = await db.users.find_one({"email": "vinsimon23@gmail.com"})
+    if existing_user:
+        # Update existing user to be super admin
+        await db.users.update_one(
+            {"email": "vinsimon23@gmail.com"},
+            {"$set": {
+                "is_super_admin": True,
+                "role": "admin",
+                "full_name": "Super Administrator"
+            }}
+        )
+        return {"message": "Existing user updated to super admin", "email": "vinsimon23@gmail.com"}
+    
+    # Create new super admin user
     super_admin_data = {
         "email": "vinsimon23@gmail.com",
         "password_hash": get_password_hash("rEdzErO23"),

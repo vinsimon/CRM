@@ -612,23 +612,41 @@ async def update_admin(admin_id: str, user_data: UserUpdate, super_admin_user: U
     updated_user = await db.users.find_one({"id": admin_id})
     return UserResponse(**updated_user)
 
-@api_router.delete("/admins/{admin_id}")
-async def delete_admin(admin_id: str, super_admin_user: User = Depends(get_super_admin_user)):
-    # Prevent deleting super admin
-    admin_to_delete = await db.users.find_one({"id": admin_id})
-    if admin_to_delete and admin_to_delete.get("is_super_admin", False):
+@api_router.put("/admins/{admin_id}/permissions", response_model=UserResponse)
+async def update_admin_permissions(admin_id: str, permissions: dict, super_admin_user: User = Depends(get_super_admin_user)):
+    """Update admin permissions for tab access control"""
+    # Validate permissions structure
+    valid_permissions = ["hris_access", "payroll_access"]
+    for key in permissions:
+        if key not in valid_permissions:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid permission key: {key}. Valid keys: {valid_permissions}"
+            )
+    
+    # Find the admin to update
+    admin = await db.users.find_one({"id": admin_id})
+    if not admin:
+        raise HTTPException(status_code=404, detail="Admin not found")
+    
+    # Prevent modifying super admin permissions
+    if admin.get("is_super_admin", False):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot delete super admin account"
+            detail="Cannot modify super admin permissions"
         )
     
-    result = await db.users.delete_one({"id": admin_id})
-    if result.deleted_count == 0:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Admin not found"
-        )
-    return {"message": "Admin deleted successfully"}
+    # Update permissions
+    result = await db.users.update_one(
+        {"id": admin_id},
+        {"$set": {"permissions": permissions}}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Admin not found")
+    
+    updated_admin = await db.users.find_one({"id": admin_id})
+    return UserResponse(**updated_admin)
 
 @api_router.put("/employees/{employee_id}", response_model=UserResponse)
 async def update_employee(employee_id: str, user_data: UserUpdate, admin_user: User = Depends(get_admin_user)):

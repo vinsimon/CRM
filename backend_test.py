@@ -5729,6 +5729,400 @@ class LateUndertimeCalculationTester:
             
         return overall_success
 
+class AdminPermissionSystemTester:
+    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.super_admin_token = None
+        self.regular_admin_token = None
+        self.regular_admin_id = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name, success, message="", response_data=None):
+        """Log test results"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            status = "✅ PASS"
+        else:
+            status = "❌ FAIL"
+        
+        result = f"{status} - {name}: {message}"
+        print(result)
+        self.test_results.append({
+            "name": name,
+            "success": success,
+            "message": message,
+            "response_data": response_data
+        })
+        return success
+
+    def make_request(self, method, endpoint, data=None, token=None, expected_status=200):
+        """Make HTTP request with error handling"""
+        url = f"{self.api_url}/{endpoint}"
+        headers = {'Content-Type': 'application/json'}
+        
+        if token:
+            headers['Authorization'] = f'Bearer {token}'
+
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, timeout=10)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=headers, timeout=10)
+            else:
+                return False, {"error": "Invalid HTTP method"}
+
+            success = response.status_code == expected_status
+            try:
+                response_data = response.json()
+            except:
+                response_data = {"status_code": response.status_code, "text": response.text}
+
+            return success, response_data
+
+        except requests.exceptions.RequestException as e:
+            return False, {"error": str(e)}
+
+    def test_super_admin_login(self):
+        """Test Super Admin login with vinsimon23@gmail.com / rEdzErO23"""
+        login_data = {
+            "email": "vinsimon23@gmail.com",
+            "password": "rEdzErO23"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+        
+        if success and 'access_token' in response:
+            self.super_admin_token = response['access_token']
+            user_data = response.get('user', {})
+            is_super_admin = user_data.get('is_super_admin', False)
+            
+            if is_super_admin:
+                message = f"Super Admin login successful. Email: {user_data.get('email')}, is_super_admin: {is_super_admin}, Role: {user_data.get('role')}, Full Name: {user_data.get('full_name')}"
+            else:
+                message = f"Super Admin login successful but is_super_admin field is False: {user_data}"
+                success = False
+        else:
+            message = f"Super Admin login failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Super Admin Login", success, message, response)
+
+    def test_regular_admin_login(self):
+        """Test Regular Admin login with admin@example.com / admin123"""
+        login_data = {
+            "email": "admin@example.com",
+            "password": "admin123"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+        
+        if success and 'access_token' in response:
+            self.regular_admin_token = response['access_token']
+            user_data = response.get('user', {})
+            permissions = user_data.get('permissions', {})
+            is_super_admin = user_data.get('is_super_admin', True)  # Default to True to catch missing field
+            
+            # Verify regular admin has permissions field and is not super admin
+            has_permissions = isinstance(permissions, dict) and len(permissions) > 0
+            has_hris_access = permissions.get('hris_access', False)
+            has_payroll_access = permissions.get('payroll_access', False)
+            
+            if not is_super_admin and has_permissions and has_hris_access and has_payroll_access:
+                message = f"Regular Admin login successful. Email: {user_data.get('email')}, is_super_admin: {is_super_admin}, permissions: {permissions}"
+                self.regular_admin_id = user_data.get('id')
+            else:
+                message = f"Regular Admin login successful but missing required fields. is_super_admin: {is_super_admin}, permissions: {permissions}"
+                success = False
+        else:
+            message = f"Regular Admin login failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Regular Admin Login", success, message, response)
+
+    def test_admin_list_endpoint_super_admin(self):
+        """Test GET /api/admins endpoint with Super Admin access"""
+        if not self.super_admin_token:
+            return self.log_test("Admin List Endpoint (Super Admin)", False, "No super admin token available")
+
+        success, response = self.make_request('GET', 'admins', token=self.super_admin_token)
+        
+        if success:
+            admins_count = len(response) if isinstance(response, list) else 0
+            # Verify both super admin and regular admin are in the list
+            super_admin_found = False
+            regular_admin_found = False
+            
+            for admin in response:
+                if admin.get('email') == 'vinsimon23@gmail.com' and admin.get('is_super_admin'):
+                    super_admin_found = True
+                elif admin.get('email') == 'admin@example.com' and not admin.get('is_super_admin', True):
+                    regular_admin_found = True
+            
+            if super_admin_found and regular_admin_found:
+                message = f"Super Admin can access GET /api/admins. Retrieved {admins_count} admins including both super admin and regular admin"
+            else:
+                message = f"Super Admin can access GET /api/admins but missing expected admins. Retrieved {admins_count} admins. Super admin found: {super_admin_found}, Regular admin found: {regular_admin_found}"
+                success = False
+        else:
+            message = f"Super Admin GET /api/admins failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Admin List Endpoint (Super Admin)", success, message, response)
+
+    def test_admin_list_endpoint_regular_admin(self):
+        """Test GET /api/admins endpoint with Regular Admin access (should be forbidden)"""
+        if not self.regular_admin_token:
+            return self.log_test("Admin List Endpoint (Regular Admin)", False, "No regular admin token available")
+
+        success, response = self.make_request('GET', 'admins', token=self.regular_admin_token, expected_status=403)
+        
+        if success:  # success means we got expected 403
+            message = f"Regular Admin correctly forbidden from GET /api/admins: {response.get('detail', 'Super admin access required')}"
+        else:
+            message = f"Regular Admin access control failed. Expected 403 but got {response.get('status_code', 'unknown')}: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Admin List Endpoint (Regular Admin)", success, message, response)
+
+    def test_permission_update_endpoint_super_admin(self):
+        """Test PUT /api/admins/{id}/permissions endpoint with Super Admin access"""
+        if not self.super_admin_token or not self.regular_admin_id:
+            return self.log_test("Permission Update Endpoint (Super Admin)", False, "No super admin token or regular admin ID available")
+
+        # Update regular admin permissions
+        new_permissions = {
+            "hris_access": False,
+            "payroll_access": True
+        }
+        
+        success, response = self.make_request('PUT', f'admins/{self.regular_admin_id}/permissions', new_permissions, self.super_admin_token)
+        
+        if success:
+            updated_permissions = response.get('permissions', {})
+            if updated_permissions.get('hris_access') == False and updated_permissions.get('payroll_access') == True:
+                message = f"Super Admin can update admin permissions. Updated permissions: {updated_permissions}"
+            else:
+                message = f"Super Admin permission update successful but permissions not correctly updated: {updated_permissions}"
+                success = False
+        else:
+            message = f"Super Admin permission update failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Permission Update Endpoint (Super Admin)", success, message, response)
+
+    def test_permission_update_endpoint_regular_admin(self):
+        """Test PUT /api/admins/{id}/permissions endpoint with Regular Admin access (should be forbidden)"""
+        if not self.regular_admin_token or not self.regular_admin_id:
+            return self.log_test("Permission Update Endpoint (Regular Admin)", False, "No regular admin token or admin ID available")
+
+        # Try to update permissions (should fail)
+        new_permissions = {
+            "hris_access": True,
+            "payroll_access": True
+        }
+        
+        success, response = self.make_request('PUT', f'admins/{self.regular_admin_id}/permissions', new_permissions, self.regular_admin_token, expected_status=403)
+        
+        if success:  # success means we got expected 403
+            message = f"Regular Admin correctly forbidden from updating permissions: {response.get('detail', 'Super admin access required')}"
+        else:
+            message = f"Regular Admin permission update access control failed. Expected 403 but got {response.get('status_code', 'unknown')}: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Permission Update Endpoint (Regular Admin)", success, message, response)
+
+    def test_backend_permission_logic_verification(self):
+        """Test that permissions are properly stored and returned in login responses"""
+        # Test regular admin login again to verify permissions are returned
+        login_data = {
+            "email": "admin@example.com",
+            "password": "admin123"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+        
+        if success and 'access_token' in response:
+            user_data = response.get('user', {})
+            permissions = user_data.get('permissions', {})
+            
+            # Verify permissions structure
+            required_permission_keys = ['hris_access', 'payroll_access']
+            has_all_keys = all(key in permissions for key in required_permission_keys)
+            
+            if has_all_keys:
+                message = f"Backend permission logic working correctly. Login response includes permissions: {permissions}"
+            else:
+                missing_keys = [key for key in required_permission_keys if key not in permissions]
+                message = f"Backend permission logic incomplete. Missing permission keys: {missing_keys}. Current permissions: {permissions}"
+                success = False
+        else:
+            message = f"Backend permission logic test failed. Login failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Backend Permission Logic Verification", success, message, response)
+
+    def test_database_verification_super_admin(self):
+        """Test that super admin account has correct permission structure in database"""
+        if not self.super_admin_token:
+            return self.log_test("Database Verification (Super Admin)", False, "No super admin token available")
+
+        success, response = self.make_request('GET', 'auth/me', token=self.super_admin_token)
+        
+        if success:
+            required_fields = ['id', 'email', 'full_name', 'role', 'is_super_admin', 'permissions', 'is_active']
+            missing_fields = [field for field in required_fields if field not in response]
+            
+            if not missing_fields:
+                email_correct = response.get('email') == 'vinsimon23@gmail.com'
+                is_super_admin_correct = response.get('is_super_admin') == True
+                role_correct = response.get('role') == 'admin'
+                permissions_exist = isinstance(response.get('permissions'), dict)
+                
+                if email_correct and is_super_admin_correct and role_correct and permissions_exist:
+                    message = f"Super Admin database verification successful. All fields correct: email={response.get('email')}, is_super_admin={response.get('is_super_admin')}, role={response.get('role')}, permissions={response.get('permissions')}"
+                else:
+                    message = f"Super Admin database verification failed. Incorrect values: email={response.get('email')}, is_super_admin={response.get('is_super_admin')}, role={response.get('role')}, permissions={response.get('permissions')}"
+                    success = False
+            else:
+                message = f"Super Admin database verification failed. Missing fields: {missing_fields}"
+                success = False
+        else:
+            message = f"Super Admin database verification failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Database Verification (Super Admin)", success, message, response)
+
+    def test_database_verification_regular_admin(self):
+        """Test that regular admin account has correct permission structure in database"""
+        if not self.regular_admin_token:
+            return self.log_test("Database Verification (Regular Admin)", False, "No regular admin token available")
+
+        success, response = self.make_request('GET', 'auth/me', token=self.regular_admin_token)
+        
+        if success:
+            required_fields = ['id', 'email', 'full_name', 'role', 'is_super_admin', 'permissions', 'is_active']
+            missing_fields = [field for field in required_fields if field not in response]
+            
+            if not missing_fields:
+                email_correct = response.get('email') == 'admin@example.com'
+                is_super_admin_correct = response.get('is_super_admin') == False
+                role_correct = response.get('role') == 'admin'
+                permissions = response.get('permissions', {})
+                permissions_valid = isinstance(permissions, dict) and 'hris_access' in permissions and 'payroll_access' in permissions
+                
+                if email_correct and is_super_admin_correct and role_correct and permissions_valid:
+                    message = f"Regular Admin database verification successful. All fields correct: email={response.get('email')}, is_super_admin={response.get('is_super_admin')}, role={response.get('role')}, permissions={permissions}"
+                else:
+                    message = f"Regular Admin database verification failed. Incorrect values: email={response.get('email')}, is_super_admin={response.get('is_super_admin')}, role={response.get('role')}, permissions={permissions}"
+                    success = False
+            else:
+                message = f"Regular Admin database verification failed. Missing fields: {missing_fields}"
+                success = False
+        else:
+            message = f"Regular Admin database verification failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Database Verification (Regular Admin)", success, message, response)
+
+    def test_create_admin_endpoint_super_admin(self):
+        """Test POST /api/admins endpoint with Super Admin access"""
+        if not self.super_admin_token:
+            return self.log_test("Create Admin Endpoint (Super Admin)", False, "No super admin token available")
+
+        # Create a test admin
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        admin_data = {
+            "email": f"test.permission.admin.{timestamp}@company.com",
+            "password": "admin123",
+            "full_name": "Test Permission Admin",
+            "role": "admin",
+            "permissions": {
+                "hris_access": True,
+                "payroll_access": False
+            }
+        }
+        
+        success, response = self.make_request('POST', 'admins', admin_data, self.super_admin_token)
+        
+        if success:
+            created_permissions = response.get('permissions', {})
+            if created_permissions.get('hris_access') == True and created_permissions.get('payroll_access') == False:
+                message = f"Super Admin can create admin with custom permissions. Created: {response.get('email')} with permissions: {created_permissions}"
+            else:
+                message = f"Super Admin created admin but permissions not set correctly: {created_permissions}"
+                success = False
+        else:
+            if 'already registered' in response.get('detail', ''):
+                message = f"Admin creation skipped - email already exists: {response.get('detail')}"
+                success = True  # This is acceptable
+            else:
+                message = f"Super Admin create admin failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Create Admin Endpoint (Super Admin)", success, message, response)
+
+    def test_create_admin_endpoint_regular_admin(self):
+        """Test POST /api/admins endpoint with Regular Admin access (should be forbidden)"""
+        if not self.regular_admin_token:
+            return self.log_test("Create Admin Endpoint (Regular Admin)", False, "No regular admin token available")
+
+        # Try to create admin (should fail)
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        admin_data = {
+            "email": f"forbidden.admin.{timestamp}@company.com",
+            "password": "admin123",
+            "full_name": "Forbidden Admin",
+            "role": "admin"
+        }
+        
+        success, response = self.make_request('POST', 'admins', admin_data, self.regular_admin_token, expected_status=403)
+        
+        if success:  # success means we got expected 403
+            message = f"Regular Admin correctly forbidden from creating admin: {response.get('detail', 'Super admin access required')}"
+        else:
+            message = f"Regular Admin create admin access control failed. Expected 403 but got {response.get('status_code', 'unknown')}: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Create Admin Endpoint (Regular Admin)", success, message, response)
+
+    def run_admin_permission_tests(self):
+        """Run all admin permission system tests"""
+        print("🔐 Starting Admin Permission System Tests")
+        print("=" * 70)
+        
+        print("\n👑 Phase 1: Super Admin Functionality")
+        print("-" * 50)
+        self.test_super_admin_login()
+        self.test_admin_list_endpoint_super_admin()
+        self.test_create_admin_endpoint_super_admin()
+        
+        print("\n👤 Phase 2: Regular Admin Functionality")
+        print("-" * 50)
+        self.test_regular_admin_login()
+        self.test_admin_list_endpoint_regular_admin()
+        self.test_create_admin_endpoint_regular_admin()
+        
+        print("\n🔧 Phase 3: Permission Update Endpoints")
+        print("-" * 50)
+        self.test_permission_update_endpoint_super_admin()
+        self.test_permission_update_endpoint_regular_admin()
+        
+        print("\n🧠 Phase 4: Backend Permission Logic")
+        print("-" * 50)
+        self.test_backend_permission_logic_verification()
+        
+        print("\n💾 Phase 5: Database Verification")
+        print("-" * 50)
+        self.test_database_verification_super_admin()
+        self.test_database_verification_regular_admin()
+        
+        print("=" * 70)
+        print(f"🏁 Admin Permission System Tests Complete: {self.tests_passed}/{self.tests_run} passed")
+        
+        if self.tests_passed == self.tests_run:
+            print("✅ All admin permission system tests PASSED!")
+        else:
+            print(f"❌ {self.tests_run - self.tests_passed} admin permission system tests FAILED!")
+            
+        return self.tests_passed == self.tests_run
+
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         test_type = sys.argv[1].lower()

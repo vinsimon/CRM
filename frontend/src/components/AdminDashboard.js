@@ -207,6 +207,26 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     }
   };
 
+  const fetchPayrollEmployees = async () => {
+    try {
+      const response = await axiosInstance.get('/payroll/employees');
+      setPayrollEmployees(response.data);
+    } catch (error) {
+      console.error('Error fetching payroll employees:', error);
+      toast.error('Failed to fetch payroll employees');
+    }
+  };
+
+  const fetchPayrollStats = async () => {
+    try {
+      const response = await axiosInstance.get('/payroll/dashboard/stats');
+      setPayrollStats(response.data);
+    } catch (error) {
+      console.error('Error fetching payroll stats:', error);
+      toast.error('Failed to fetch payroll statistics');
+    }
+  };
+
   // Apply filters to attendance data
   const applyFilters = () => {
     let filtered = [...attendance];

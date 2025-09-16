@@ -584,9 +584,9 @@ async def forgot_password(reset_data: dict):
 async def read_users_me(current_user: User = Depends(get_current_user)):
     return UserResponse(**current_user.dict())
 
-# Employee management endpoints (Admin only)
+# Employee management endpoints (HRIS Admin only)
 @api_router.post("/employees", response_model=UserResponse)
-async def create_employee(user_data: UserCreate, admin_user: User = Depends(get_admin_user)):
+async def create_employee(user_data: UserCreate, admin_user: User = Depends(get_hris_admin_user)):
     # Check if email already exists
     existing_user = await db.users.find_one({"email": user_data.email})
     if existing_user:

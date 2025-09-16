@@ -1,94 +1,72 @@
 <analysis>
-The trajectory details a continuous development process for an attendance monitoring system. Initially, the AI engineer focused on refining the HRIS side menu, branding, and fixing authentication issues. Key features like forgot password functionality, dynamic employee filters, branch-based scheduling, and late/undertime tracking were then implemented across multiple phases. A significant challenge involved integrating camera functionality for attendance, which transitioned from a failed Google Drive attempt to a successful local server storage solution. The engineer also tackled dynamic logo animations, including a re-branding phase. The last major task initiated was the development of a Payroll side menu with sub-features, including new models and endpoints, but the trajectory ended during the backend implementation, following a frontend navigation bug related to the Payroll dashboard.
+The AI engineer successfully guided the development of the iSource Suites attendance monitoring system through multiple phases. Initially, core HRIS functionalities, branding, and authentication issues were addressed. This included implementing flexible scheduling, late/undertime tracking, and a robust camera attendance system that transitioned from Google Drive to local storage. Subsequently, a full Payroll module was integrated, encompassing backend models, API endpoints, and comprehensive frontend UI with complex calculation logic. The system then underwent significant UI/UX refinements, including dashboard restructuring, simplifying attendance views, enhancing reports with detailed data, export options, and pagination. Multiple scrolling bugs were meticulously fixed across various dashboards. A crucial security feature, a super admin account with restricted Settings tab visibility, was implemented. The trajectory concludes with the implementation of a granular permission system, allowing the super admin to control other admins' access to main tabs (HRIS, Payroll), with the backend changes complete and frontend settings updated to show the toggles. The immediate next step is to apply these permissions to the frontend navigation.
 </analysis>
 
 <product_requirements>
-The application is an attendance monitoring system named iSource Suites with distinct Admin and Employee interfaces.
-**Employee Interface:** Features a real-time clock (UTC+8 Taipei), Time In / Time Out with mandatory geotagging, a comment box, and camera capture for photos during attendance.
-**Admin Interface:** A comprehensive dashboard with a main HRIS side menu, including sub-menus for Dashboard, Employees, Reports, and Schedule. A Settings menu at the bottom manages admin accounts.
-**Implemented Features (So Far):**
-1.  **Reporting:** View/export attendance reports (PDF/CSV) with custom date ranges, branch filtering, and a manual employee search input. Now includes late/undertime status.
-2.  **Branding:** iSource logo (resized), Created BY ALVIN SIMON footer text, iSource Suites application title.
-3.  **Scheduling:** Replaced per-employee with branch-based daily schedules (Start/End times for all employees in a branch).
-4.  **Employee Details:** Added Branch, Position, Department fields.
-5.  **Dashboard Stats:** Present Today count, plus new Late Today and Undertime Today counts.
-6.  **Admin Management:** Full CRUD for admin accounts within the Settings menu.
-7.  **Attendance Record Management:** Edit/delete functionality for records.
-8.  **UI Cleanup:** Removed Made with Emergent branding/links.
-9.  **Timezone:** Consistent UTC+8 (Taipei) for display and storage.
-10. **Bug Fixes:** Time Out button, date boundary, authentication 401 errors, corrected Payroll Dashboard navigation (partially fixed).
-11. **Authentication:** Extended JWT expiration, Remember me, and a two-step direct password reset (email verification then direct new password input, no email link).
-12. **Day Cutoff:** Adjusted to 00:01 AM - 11:59 PM.
-13. **Camera Attendance:** Capture employee photos during time-in/out, stored on local server, displayed as thumbnails/modal in admin reports, with graceful fallback.
-14. **Late/Undertime Tracking:** Calculated based on branch schedules (1+ min late for clock-in, 1+ min early for clock-out is undertime), displayed on dashboard and reports, and added as a filter in reports.
-15. **Payroll Side Menu:** New main side menu Payroll with sub-menus New Employee, Employee Management, Attendance, Payslip. Currently being implemented.
+The application iSource Suites is an attendance monitoring system.
+**Employee Interface:** Real-time UTC+8 clock, Time In/Time Out with geotagging, comments, and camera photo capture.
+**Admin Interface:** HRIS side menu (Dashboard, Employees, Reports, Schedule), Payroll side menu (New Employee, Employee Management, Attendance, Payslip), and Settings (admin management).
+**Implemented Features:**
+- **Payroll System:** Daily rate formulas (313, 261), per-minute late/undertime deduction (Salary/8/60), integrated with existing employee data. Payslip format includes name, basic salary, working vs. actual present days, allowances, deductions, net pay.
+- **Navigation:** Attendance monitoring dashboard moved into HRIS dropdown; Human Resource System header removed.
+- **HRIS Attendance:** Simplified to On Duty and Absent sections, showing only employee name and branch. Stationary header and scrollable table body.
+- **HRIS Reports:** Includes Location and Comments columns (clickable for full details). Print-ready, CSV, and PDF download. Fixed filter section, header, and scrollable report details. Pagination (default 20, options for 30, 40, 50).
+- **HRIS Employees:** Stationary header and scrollable table body.
+- **Late/Undertime:** Late if time-in after schedule until 1 hour; Undertime if time-out 30 mins before scheduled end. No tagging in between.
+- **Super Admin:**  () created. Settings tab visible only to super admin.
+- **Admin Permissions:** Super admin can restrict main tab access (HRIS, Payroll) for regular admins via on/off toggles in Settings.
 </product_requirements>
 
 <key_technical_concepts>
--   **Full-Stack:** React frontend, FastAPI backend, MongoDB database.
--   **Authentication:** JWT, two-step direct password reset.
--   **UI/UX:** Shadcn UI, Tailwind CSS, responsive design.
--   **Data Management:** UUIDs, timezone-aware datetime (UTC+8), ISO string serialization, unlimited record fetching, local file storage for photos.
--   **Reporting:** Client-side PDF/CSV export (, , ).
--   **Email:**  for SMTP (initially, later removed for direct password reset).
--   **Camera/Photo:** HTML MediaDevices API for camera access, local server storage and serving.
+- **Full-Stack:** React, FastAPI, MongoDB.
+- **Authentication:** JWT, two-step password reset, Super Admin role-based access.
+- **UI/UX:** Shadcn UI, Tailwind CSS, fixed headers, scrollable tables, pagination.
+- **Data Management:** UUIDs, timezone-aware datetime (UTC+8), local photo storage.
+- **Reporting:** Client-side PDF/CSV export.
+- **Camera/Photo:** HTML MediaDevices API for capture.
 </key_technical_concepts>
 
 <code_architecture>
+The application employs a full-stack architecture with a React frontend, a FastAPI backend, and a MongoDB database.
+
 
 
 -   **/app/backend/server.py**:
-    -   **Importance**: Central FastAPI application with Pydantic models, database connection, JWT, and all API endpoints.
-    -   **Changes Made**: Initial setup, employee details, flexible daily schedule models.  for timezone.  model. Removed  limits. Fixed JWT import. Implemented SMTP email functionality (later removed for direct password reset). Added new  models and replaced old schedule CRUD with branch-based endpoints. Added  functions. Updated  and  models with , , . Updated  to store photo URLs and late/undertime status. Updated dashboard stats with late/undertime counts. Replaced Google Drive photo upload with local photo service. Added  serving and a direct photo serving endpoint. Revised  to allow direct password reset without email tokens. Started adding Payroll models (, , , ) and endpoints.
+    -   **Importance**: Central FastAPI application, handling Pydantic models, database, JWT, and all API endpoints.
+    -   **Changes Made**: Implemented employee details, branch-based schedules, late/undertime tracking, and local photo service. Added Payroll models and API endpoints. Updated  for new late/undertime rules. User model now includes  and . Super admin auto-creation and admin permission management endpoints were added.
 -   **/app/frontend/src/App.js**:
-    -   **Importance**: Manages client-side routing, renders main layout.
-    -   **Changes Made**:  interceptor for JWT. Added and later removed  component and its related state/logic. Added and later removed  route.
+    -   **Importance**: Manages client-side routing and main layout.
+    -   **Changes Made**: Configured  for JWT.
 -   **/app/frontend/src/components/LoginPage.js**:
     -   **Importance**: Login interface.
-    -   **Changes Made**: Removed Made with Emergent branding. Increased iSOURCE logo size. Added Created BY ALVIN SIMON footer. Remember me checkbox. Forgot Password? button. Modified Forgot Password? flow to a two-step direct password reset (verify email, then set new password).
+    -   **Changes Made**: Branding updates, Remember me checkbox, and a direct password reset flow.
 -   **/app/frontend/src/components/AdminDashboard.js**:
-    -   **Importance**: Central control panel for administrators.
-    -   **Changes Made**: HRIS side menu with iSource Suites title, collapsed by default. Added Settings menu with admin management. Replaced employee filter with manual search input. Replaced per-employee schedule management with branch-based UI. Added Late Today and Undertime Today dashboard cards. Added Status column to attendance reports with late/undertime display. Added Photo column to reports with thumbnail and modal view. Added late/undertime filters to reports. Added Payroll side menu with new state variables, content renderers (, , , , ), and menu items.
--   **/app/frontend/src/components/EmployeeDashboard.js**:
-    -   **Importance**: Primary interface for employees.
-    -   **Changes Made**: Real-time UTC+8 clock, time in/out buttons, location permission, comment box, flexible schedules. Fixed Time Out button bug. Removed client-side  from  data. Integrated  component for photo capture during time in/out.
--   **/app/frontend/public/index.html**:
-    -   **Importance**: Root HTML file.
-    -   **Changes Made**: Removed Made with Emergent branding link.
--   **/app/frontend/src/components/ui/popover.jsx, calendar.jsx**:
-    -   **Importance**: Shadcn UI components.
-    -   **Changes Made**: Utilized for date pickers.
--   **/app/frontend/src/components/ResetPassword.js**:
-    -   **Importance**: Dedicated component for password reset.
-    -   **Changes Made**: Created for email-based password reset, then *deleted* after implementing direct password reset in .
--   **/app/frontend/src/components/CameraCapture.js**:
-    -   **Importance**: Handles camera access and photo capture.
-    -   **Changes Made**: New component created to facilitate employee photo capture.
--   **/app/frontend/src/components/PhotoModal.js**:
-    -   **Importance**: Displays full-size photos in a modal.
-    -   **Changes Made**: New component created for viewing attendance photos in Admin Dashboard.
--   **/app/backend/google_drive_service.py**:
-    -   **Importance**: Handles Google Drive photo uploads.
-    -   **Changes Made**: Created with placeholder credentials, later made obsolete by  due to credential issues.
+    -   **Importance**: Primary administrative interface.
+    -   **Changes Made**: Significantly updated for Payroll integration (menu, fetch functions, create employee). Navigation restructured (Dashboard moved under HRIS, Human Resource System header removed). Attendance view simplified (On Duty/Absent with name/branch) and later formatted with fixed header/scrollable body. Reports gained Location/Comments columns, print/download, pagination, and fixed scrolling layout. Employee tab also received fixed header/scrollable body. Settings tab visibility is now restricted to super admins, and the  function was updated to display permission toggles for regular admins.
 -   **/app/backend/local_photo_service.py**:
-    -   **Importance**: Handles local server photo storage and URL generation.
-    -   **Changes Made**: New service created to replace Google Drive integration for photo uploads.
--   **/app/uploads/photos/**:
-    -   **Importance**: Directory structure for storing uploaded photos locally.
-    -   **Changes Made**: Created to house photos categorized by date.
+    -   **Importance**: Manages local server photo storage.
+    -   **Changes Made**: Created to replace problematic Google Drive integration.
 </code_architecture>
 
 <pending_tasks>
--   Complete the backend endpoints for the Payroll side menu system, specifically for New Employee, Employee Management, Attendance, and Payslip functionalities.
--   Implement the frontend logic and UI for the Payroll sub-menus in .
--   Fix the minor navigation issue where the Payroll Dashboard button directs to the main HRIS dashboard.
+-   Update the frontend () to apply the newly implemented permission checks and conditionally hide/show the main sidebar tabs (HRIS, Payroll) for regular admin accounts based on their  settings.
 </pending_tasks>
 
 <current_work>
-Immediately before this summary request, the AI engineer was implementing the backend for the newly requested Payroll system.
-The previous action involved adding new Pydantic models for Payroll-related entities (, , , , etc.) to . The AI was in the process of adding the corresponding API endpoints for these Payroll functionalities after the existing API endpoints in . The trajectory ended during an  operation for adding these endpoints, which indicated a failure to execute the command, suggesting an issue in the search/replace pattern or target. Concurrently, the frontend  had already been updated to include the Payroll main side menu, its sub-menus (New Employee, Employee Management, Attendance, Payslip), and placeholder content renderers, although a minor bug with the Payroll Dashboard navigation was noted earlier.
+Immediately before this summary request, the AI engineer was implementing a granular permission system for admin accounts, controllable by a super admin.
+
+On the backend ():
+1.  **User Model Modification**: The  Pydantic model was extended to include a  field (e.g., , ).
+2.  **API Endpoints**: A new endpoint (e.g., ) was added to allow a super admin to update specific admin's permissions.
+3.  **Migration/Login Logic**: Startup logic () and the login endpoint were updated to ensure existing users are assigned default permissions and that permission data is included in the user object and JWT token upon login. The  endpoint was also re-added after an accidental removal.
+The backend changes were applied and the server restarted successfully.
+
+On the frontend ():
+1.  ** Function Update**: The  function, accessible only to super admins, was refactored. It now displays a list of administrators, and for each regular admin, it includes on/off toggle buttons (e.g., for HRIS and Payroll access). These toggles, once interacted with, will likely call the new backend permission update endpoint.
+
+The trajectory concludes after the  file was successfully updated to include these permission controls within the Settings tab. The immediate next step is to leverage these  to dynamically control the visibility of the main navigation tabs in the sidebar for regular administrators.
 </current_work>
 
 <optional_next_step>
-Continue implementing the Payroll backend endpoints in .
+Modify the  sidebar to hide HRIS and Payroll tabs based on user permissions.
 </optional_next_step>

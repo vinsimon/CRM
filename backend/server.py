@@ -97,6 +97,7 @@ class UserResponse(BaseModel):
     email: str
     full_name: str
     role: str
+    is_super_admin: bool
     employee_id: Optional[str] = None
     branch: Optional[str] = None
     position: Optional[str] = None

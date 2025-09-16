@@ -5305,20 +5305,20 @@ class LateUndertimeCalculationTester:
         return overall_success
 
 if __name__ == "__main__":
-    # Run comprehensive payroll system tests as requested
-    print("🚀 Starting Comprehensive Payroll System Backend API Tests")
+    # Run late/undertime calculation tests as requested in the review
+    print("🚀 Starting Late/Undertime Calculation Tests")
     print("=" * 80)
     
-    payroll_tester = PayrollSystemTester()
-    payroll_passed = payroll_tester.run_payroll_system_tests()
+    late_tester = LateUndertimeCalculationTester()
+    late_passed = late_tester.run_late_undertime_calculation_tests()
     
     print("\n" + "=" * 80)
-    print("🏁 PAYROLL SYSTEM TESTS COMPLETE")
+    print("🏁 LATE/UNDERTIME CALCULATION TESTS COMPLETE")
     print("=" * 80)
     
-    if payroll_passed:
-        print("✅ ALL PAYROLL TESTS PASSED!")
+    if late_passed:
+        print("✅ ALL LATE/UNDERTIME CALCULATION TESTS PASSED!")
         sys.exit(0)
     else:
-        print("❌ SOME PAYROLL TESTS FAILED!")
+        print("❌ SOME LATE/UNDERTIME CALCULATION TESTS FAILED!")
         sys.exit(1)

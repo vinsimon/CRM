@@ -3178,79 +3178,81 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
             </div>
           )}
 
-          {/* Payroll Dropdown */}
-          <div className="mt-2">
-            <button
-              onClick={() => setIsPayrollOpen(!isPayrollOpen)}
-              className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left transition-colors text-gray-700 hover:bg-gray-100"
-            >
-              <div className="flex items-center gap-3">
-                <FileText className="h-4 w-4" />
-                Payroll
-              </div>
-              {isPayrollOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-            </button>
-            
-            {isPayrollOpen && (
-              <div className="ml-6 mt-2 space-y-1">
-                <button
-                  onClick={() => setActiveMenuItem('payroll-dashboard')}
-                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
-                    activeMenuItem === 'payroll-dashboard' 
-                      ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`}
-                >
-                  <Home className="h-3 w-3" />
-                  Dashboard
-                </button>
-                <button
-                  onClick={() => setActiveMenuItem('new-employee')}
-                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
-                    activeMenuItem === 'new-employee' 
-                      ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`}
-                >
-                  <Plus className="h-3 w-3" />
-                  New Employee
-                </button>
-                <button
-                  onClick={() => setActiveMenuItem('employee-management')}
-                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
-                    activeMenuItem === 'employee-management' 
-                      ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`}
-                >
-                  <Users className="h-3 w-3" />
-                  Employee Management
-                </button>
-                <button
-                  onClick={() => setActiveMenuItem('payroll-attendance')}
-                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
-                    activeMenuItem === 'payroll-attendance' 
-                      ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`}
-                >
-                  <CalendarCheck className="h-3 w-3" />
-                  Attendance
-                </button>
-                <button
-                  onClick={() => setActiveMenuItem('payslip')}
-                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
-                    activeMenuItem === 'payslip' 
-                      ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`}
-                >
-                  <FileText className="h-3 w-3" />
-                  Payslip
-                </button>
-              </div>
-            )}
-          </div>
+          {/* Payroll Dropdown - Show only if user has Payroll access or is super admin */}
+          {(user.is_super_admin || user.permissions?.payroll_access) && (
+            <div className="mt-2">
+              <button
+                onClick={() => setIsPayrollOpen(!isPayrollOpen)}
+                className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left transition-colors text-gray-700 hover:bg-gray-100"
+              >
+                <div className="flex items-center gap-3">
+                  <FileText className="h-4 w-4" />
+                  Payroll
+                </div>
+                {isPayrollOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+              </button>
+              
+              {isPayrollOpen && (
+                <div className="ml-6 mt-2 space-y-1">
+                  <button
+                    onClick={() => setActiveMenuItem('payroll-dashboard')}
+                    className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                      activeMenuItem === 'payroll-dashboard' 
+                        ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
+                        : 'text-gray-600 hover:bg-gray-50'
+                    }`}
+                  >
+                    <Home className="h-3 w-3" />
+                    Dashboard
+                  </button>
+                  <button
+                    onClick={() => setActiveMenuItem('new-employee')}
+                    className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                      activeMenuItem === 'new-employee' 
+                        ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
+                        : 'text-gray-600 hover:bg-gray-50'
+                    }`}
+                  >
+                    <Plus className="h-3 w-3" />
+                    New Employee
+                  </button>
+                  <button
+                    onClick={() => setActiveMenuItem('employee-management')}
+                    className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                      activeMenuItem === 'employee-management' 
+                        ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
+                        : 'text-gray-600 hover:bg-gray-50'
+                    }`}
+                  >
+                    <Users className="h-3 w-3" />
+                    Employee Management
+                  </button>
+                  <button
+                    onClick={() => setActiveMenuItem('payroll-attendance')}
+                    className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                      activeMenuItem === 'payroll-attendance' 
+                        ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
+                        : 'text-gray-600 hover:bg-gray-50'
+                    }`}
+                  >
+                    <CalendarCheck className="h-3 w-3" />
+                    Attendance
+                  </button>
+                  <button
+                    onClick={() => setActiveMenuItem('payslip')}
+                    className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                      activeMenuItem === 'payslip' 
+                        ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
+                        : 'text-gray-600 hover:bg-gray-50'
+                    }`}
+                  >
+                    <FileText className="h-3 w-3" />
+                    Payslip
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Settings Menu - Only visible to Super Admin */}
           {user.is_super_admin && (

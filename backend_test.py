@@ -4674,8 +4674,12 @@ class PayrollSystemTester:
     # PAYSLIP FUNCTIONALITY TESTS
     def test_create_payslip_item(self):
         """Test POST /api/payroll/payslips - Creating payslip items (income/deduction)"""
-        if not self.admin_token or not self.test_payroll_employee_id:
-            return self.log_test("Create Payslip Item", False, "No admin token or payroll employee ID available")
+        if not self.admin_token:
+            return self.log_test("Create Payslip Item", False, "No admin token available")
+        
+        # Ensure we have a valid payroll employee
+        if not self.ensure_test_payroll_employee():
+            return self.log_test("Create Payslip Item", False, "Failed to ensure test payroll employee exists")
 
         # Test creating income item
         income_data = {
@@ -4710,8 +4714,12 @@ class PayrollSystemTester:
 
     def test_get_payslip_items(self):
         """Test GET /api/payroll/payslips/{employee_id} - Retrieving payslip items for employees"""
-        if not self.admin_token or not self.test_payroll_employee_id:
-            return self.log_test("Get Payslip Items", False, "No admin token or payroll employee ID available")
+        if not self.admin_token:
+            return self.log_test("Get Payslip Items", False, "No admin token available")
+        
+        # Ensure we have a valid payroll employee
+        if not self.ensure_test_payroll_employee():
+            return self.log_test("Get Payslip Items", False, "Failed to ensure test payroll employee exists")
 
         success, response = self.make_request(
             'GET', f'payroll/payslips/{self.test_payroll_employee_id}', 
@@ -4741,8 +4749,11 @@ class PayrollSystemTester:
 
     def test_delete_payslip_item(self):
         """Test DELETE /api/payroll/payslips/{item_id} - Deleting payslip items"""
-        if not self.admin_token or not self.test_payslip_item_id:
-            return self.log_test("Delete Payslip Item", False, "No admin token or payslip item ID available")
+        if not self.admin_token:
+            return self.log_test("Delete Payslip Item", False, "No admin token available")
+        
+        if not self.test_payslip_item_id:
+            return self.log_test("Delete Payslip Item", False, "No payslip item ID available")
 
         success, response = self.make_request(
             'DELETE', f'payroll/payslips/{self.test_payslip_item_id}', 

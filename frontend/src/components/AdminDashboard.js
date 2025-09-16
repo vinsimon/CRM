@@ -1805,7 +1805,10 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
               >
                 Cancel
               </Button>
-              <Button className="bg-indigo-600 hover:bg-indigo-700">
+              <Button 
+                className="bg-indigo-600 hover:bg-indigo-700"
+                onClick={handleCreatePayrollEmployee}
+              >
                 Register Employee
               </Button>
             </div>

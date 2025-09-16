@@ -474,6 +474,15 @@ async def login(login_data: LoginRequest):
             {"$set": {"is_super_admin": False}}
         )
     
+    # Handle migration for existing users without permissions field
+    if 'permissions' not in user_doc:
+        user_doc['permissions'] = {"hris_access": True, "payroll_access": True}
+        # Update the database record to include the field
+        await db.users.update_one(
+            {"_id": user_doc["_id"]},
+            {"$set": {"permissions": {"hris_access": True, "payroll_access": True}}}
+        )
+    
     user_response = UserResponse(**user_doc)
     return {"access_token": access_token, "token_type": "bearer", "user": user_response}
 

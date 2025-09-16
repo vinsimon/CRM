@@ -1106,6 +1106,11 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     );
   };
 
+  // Reset pagination when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [reportFilters.startDate, reportFilters.endDate, reportFilters.employeeId, reportFilters.branch, reportFilters.status]);
+
   // Reports Content (existing reports tab)
   const renderReports = () => {
     // Calculate pagination
@@ -1114,11 +1119,6 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     const startIndex = (currentPage - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
     const currentRecords = filteredAttendance.slice(startIndex, endIndex);
-    
-    // Reset to page 1 when filters change
-    React.useEffect(() => {
-      setCurrentPage(1);
-    }, [reportFilters.startDate, reportFilters.endDate, reportFilters.employeeId, reportFilters.branch, reportFilters.status]);
     
     return (
       <div className="h-full flex flex-col">

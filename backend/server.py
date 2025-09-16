@@ -535,6 +535,17 @@ async def get_employees(admin_user: User = Depends(get_admin_user)):
 @api_router.get("/admins", response_model=List[UserResponse])
 async def get_admins(super_admin_user: User = Depends(get_super_admin_user)):
     admins = await db.users.find({"$or": [{"role": "admin"}, {"is_super_admin": True}]}).to_list(None)
+    
+    # Handle migration for existing admins without is_super_admin field
+    for admin in admins:
+        if 'is_super_admin' not in admin:
+            admin['is_super_admin'] = False
+            # Update the database record to include the field
+            await db.users.update_one(
+                {"_id": admin["_id"]},
+                {"$set": {"is_super_admin": False}}
+            )
+    
     return [UserResponse(**admin) for admin in admins]
 
 @api_router.post("/admins", response_model=UserResponse)

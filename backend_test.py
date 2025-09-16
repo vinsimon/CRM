@@ -6123,6 +6123,487 @@ class AdminPermissionSystemTester:
             
         return self.tests_passed == self.tests_run
 
+class EmployeeAdminListTester:
+    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.super_admin_token = None
+        self.regular_admin_token = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name, success, message="", response_data=None):
+        """Log test results"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            status = "✅ PASS"
+        else:
+            status = "❌ FAIL"
+        
+        result = f"{status} - {name}: {message}"
+        print(result)
+        self.test_results.append({
+            "name": name,
+            "success": success,
+            "message": message,
+            "response_data": response_data
+        })
+        return success
+
+    def make_request(self, method, endpoint, data=None, token=None, expected_status=200):
+        """Make HTTP request with error handling"""
+        url = f"{self.api_url}/{endpoint}"
+        headers = {'Content-Type': 'application/json'}
+        
+        if token:
+            headers['Authorization'] = f'Bearer {token}'
+
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, timeout=10)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=headers, timeout=10)
+            else:
+                return False, {"error": "Invalid HTTP method"}
+
+            success = response.status_code == expected_status
+            try:
+                response_data = response.json()
+            except:
+                response_data = {"status_code": response.status_code, "text": response.text}
+
+            return success, response_data
+
+        except requests.exceptions.RequestException as e:
+            return False, {"error": str(e)}
+
+    def setup_authentication(self):
+        """Setup authentication tokens for testing"""
+        print("🔐 Setting up authentication...")
+        
+        # Login as super admin
+        super_admin_login = {
+            "email": "vinsimon23@gmail.com",
+            "password": "rEdzErO23"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', super_admin_login)
+        if success and 'access_token' in response:
+            self.super_admin_token = response['access_token']
+            user_data = response.get('user', {})
+            print(f"✅ Super admin login successful: {user_data.get('email')} (is_super_admin: {user_data.get('is_super_admin')})")
+        else:
+            print(f"❌ Super admin login failed: {response.get('detail', 'Unknown error')}")
+            return False
+
+        # Login as regular admin
+        regular_admin_login = {
+            "email": "admin@example.com",
+            "password": "admin123"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', regular_admin_login)
+        if success and 'access_token' in response:
+            self.regular_admin_token = response['access_token']
+            user_data = response.get('user', {})
+            print(f"✅ Regular admin login successful: {user_data.get('email')} (permissions: {user_data.get('permissions')})")
+        else:
+            print(f"❌ Regular admin login failed: {response.get('detail', 'Unknown error')}")
+            # Try to create the regular admin if it doesn't exist
+            if self.super_admin_token:
+                print("🔧 Attempting to create regular admin account...")
+                admin_data = {
+                    "email": "admin@example.com",
+                    "password": "admin123",
+                    "full_name": "Regular Admin",
+                    "role": "admin",
+                    "is_super_admin": False,
+                    "permissions": {
+                        "hris_access": True,
+                        "payroll_access": True
+                    }
+                }
+                
+                create_success, create_response = self.make_request('POST', 'admins', admin_data, self.super_admin_token)
+                if create_success:
+                    print("✅ Regular admin account created successfully")
+                    # Try login again
+                    success, response = self.make_request('POST', 'auth/login', regular_admin_login)
+                    if success and 'access_token' in response:
+                        self.regular_admin_token = response['access_token']
+                        user_data = response.get('user', {})
+                        print(f"✅ Regular admin login successful after creation: {user_data.get('email')}")
+                    else:
+                        print(f"❌ Regular admin login still failed after creation: {response.get('detail', 'Unknown error')}")
+                        return False
+                else:
+                    print(f"❌ Failed to create regular admin: {create_response.get('detail', 'Unknown error')}")
+                    return False
+
+        return True
+
+    def test_employee_data_check(self):
+        """Test GET /api/employees endpoint to check if there are employees in the database"""
+        if not self.super_admin_token:
+            return self.log_test("Employee Data Check", False, "No super admin token available")
+
+        success, response = self.make_request('GET', 'employees', token=self.super_admin_token)
+        
+        if success:
+            employees_count = len(response) if isinstance(response, list) else 0
+            
+            if employees_count > 0:
+                # Analyze employee data structure
+                first_employee = response[0]
+                required_fields = ['id', 'email', 'full_name', 'role', 'employee_id', 'branch', 'position', 'department', 'is_active']
+                present_fields = [field for field in required_fields if field in first_employee]
+                missing_fields = [field for field in required_fields if field not in first_employee]
+                
+                message = f"Found {employees_count} employees in database. "
+                message += f"Sample employee: {first_employee.get('full_name')} ({first_employee.get('email')}) - "
+                message += f"Branch: {first_employee.get('branch', 'N/A')}, Position: {first_employee.get('position', 'N/A')}, "
+                message += f"Department: {first_employee.get('department', 'N/A')}, Active: {first_employee.get('is_active', 'N/A')}. "
+                
+                if missing_fields:
+                    message += f"Missing fields: {missing_fields}. "
+                    success = False
+                else:
+                    message += "All required fields present."
+                    
+                # Show all employees for debugging
+                print(f"📋 All {employees_count} employees:")
+                for i, emp in enumerate(response[:10]):  # Show first 10
+                    print(f"  {i+1}. {emp.get('full_name')} ({emp.get('email')}) - {emp.get('branch', 'No Branch')} - Active: {emp.get('is_active', 'Unknown')}")
+                if employees_count > 10:
+                    print(f"  ... and {employees_count - 10} more employees")
+                    
+            else:
+                message = "No employees found in database - this explains why employee list shows empty"
+                # This is actually a finding, not a failure
+                success = True
+        else:
+            message = f"Failed to retrieve employees: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Employee Data Check", success, message, response)
+
+    def test_admin_data_check(self):
+        """Test GET /api/admins endpoint to check if there are admins in the database"""
+        if not self.super_admin_token:
+            return self.log_test("Admin Data Check", False, "No super admin token available")
+
+        success, response = self.make_request('GET', 'admins', token=self.super_admin_token)
+        
+        if success:
+            admins_count = len(response) if isinstance(response, list) else 0
+            
+            if admins_count > 0:
+                # Analyze admin data structure
+                first_admin = response[0]
+                required_fields = ['id', 'email', 'full_name', 'role', 'is_super_admin', 'permissions', 'is_active']
+                present_fields = [field for field in required_fields if field in first_admin]
+                missing_fields = [field for field in required_fields if field not in first_admin]
+                
+                message = f"Found {admins_count} admins in database. "
+                
+                # Count super admins vs regular admins
+                super_admins = [admin for admin in response if admin.get('is_super_admin', False)]
+                regular_admins = [admin for admin in response if not admin.get('is_super_admin', False)]
+                
+                message += f"Super admins: {len(super_admins)}, Regular admins: {len(regular_admins)}. "
+                
+                if missing_fields:
+                    message += f"Missing fields in admin records: {missing_fields}. "
+                    success = False
+                else:
+                    message += "All required fields present. "
+                    
+                # Show all admins for debugging
+                print(f"👑 All {admins_count} admins:")
+                for i, admin in enumerate(response):
+                    admin_type = "Super Admin" if admin.get('is_super_admin', False) else "Regular Admin"
+                    permissions = admin.get('permissions', {})
+                    print(f"  {i+1}. {admin.get('full_name')} ({admin.get('email')}) - {admin_type} - Active: {admin.get('is_active', 'Unknown')}")
+                    if not admin.get('is_super_admin', False):
+                        print(f"      Permissions: HRIS={permissions.get('hris_access', 'N/A')}, Payroll={permissions.get('payroll_access', 'N/A')}")
+                    
+            else:
+                message = "No admins found in database - this explains why admin list shows empty"
+                # This is actually a finding, not a failure
+                success = True
+        else:
+            message = f"Failed to retrieve admins: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Admin Data Check", success, message, response)
+
+    def test_regular_admin_employee_access(self):
+        """Test regular admin access to employee list"""
+        if not self.regular_admin_token:
+            return self.log_test("Regular Admin Employee Access", False, "No regular admin token available")
+
+        success, response = self.make_request('GET', 'employees', token=self.regular_admin_token)
+        
+        if success:
+            employees_count = len(response) if isinstance(response, list) else 0
+            message = f"Regular admin can access employee list. Found {employees_count} employees."
+            
+            if employees_count == 0:
+                message += " This confirms the user's report that regular admin sees empty employee list."
+        else:
+            if response.get('status_code') == 403:
+                message = f"Regular admin forbidden from accessing employee list: {response.get('detail', 'Forbidden')}"
+                success = False  # This would be a permission issue
+            else:
+                message = f"Regular admin employee access failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Regular Admin Employee Access", success, message, response)
+
+    def test_super_admin_admin_access(self):
+        """Test super admin access to admin list"""
+        if not self.super_admin_token:
+            return self.log_test("Super Admin Admin Access", False, "No super admin token available")
+
+        success, response = self.make_request('GET', 'admins', token=self.super_admin_token)
+        
+        if success:
+            admins_count = len(response) if isinstance(response, list) else 0
+            message = f"Super admin can access admin list. Found {admins_count} admins."
+            
+            if admins_count == 0:
+                message += " This would explain why super admin sees empty admin list, but user reported seeing 12 admins in screenshot."
+            elif admins_count > 0:
+                message += f" This contradicts user's report of empty admin list - {admins_count} admins are present."
+        else:
+            message = f"Super admin admin access failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Super Admin Admin Access", success, message, response)
+
+    def test_create_test_employees(self):
+        """Create test employees to verify frontend can display them"""
+        if not self.super_admin_token:
+            return self.log_test("Create Test Employees", False, "No super admin token available")
+
+        test_employees = [
+            {
+                "email": "john.doe@company.com",
+                "password": "password123",
+                "full_name": "John Doe",
+                "role": "employee",
+                "employee_id": "EMP001",
+                "branch": "Main Office",
+                "position": "Software Engineer",
+                "department": "IT"
+            },
+            {
+                "email": "jane.smith@company.com",
+                "password": "password123",
+                "full_name": "Jane Smith",
+                "role": "employee",
+                "employee_id": "EMP002",
+                "branch": "Branch Office",
+                "position": "HR Manager",
+                "department": "Human Resources"
+            },
+            {
+                "email": "mike.johnson@company.com",
+                "password": "password123",
+                "full_name": "Mike Johnson",
+                "role": "employee",
+                "employee_id": "EMP003",
+                "branch": "Main Office",
+                "position": "Accountant",
+                "department": "Finance"
+            }
+        ]
+
+        created_count = 0
+        messages = []
+        
+        for emp_data in test_employees:
+            success, response = self.make_request('POST', 'employees', emp_data, self.super_admin_token)
+            
+            if success:
+                created_count += 1
+                messages.append(f"✅ Created {emp_data['full_name']} ({emp_data['email']})")
+            else:
+                if 'already registered' in response.get('detail', ''):
+                    messages.append(f"⚠️ {emp_data['full_name']} already exists")
+                    created_count += 1  # Count as success since employee exists
+                else:
+                    messages.append(f"❌ Failed to create {emp_data['full_name']}: {response.get('detail', 'Unknown error')}")
+
+        overall_success = created_count >= 2  # At least 2 employees should be available
+        message = f"Test employee creation: {created_count}/{len(test_employees)} employees available. " + "; ".join(messages)
+        
+        return self.log_test("Create Test Employees", overall_success, message, {"created": created_count, "total": len(test_employees)})
+
+    def test_response_structure_analysis(self):
+        """Analyze response structure to ensure it matches frontend expectations"""
+        if not self.super_admin_token:
+            return self.log_test("Response Structure Analysis", False, "No super admin token available")
+
+        # Test employee response structure
+        emp_success, emp_response = self.make_request('GET', 'employees', token=self.super_admin_token)
+        admin_success, admin_response = self.make_request('GET', 'admins', token=self.super_admin_token)
+        
+        issues = []
+        
+        if emp_success and isinstance(emp_response, list) and len(emp_response) > 0:
+            emp_sample = emp_response[0]
+            # Check for expected fields that frontend might need
+            expected_emp_fields = ['id', 'email', 'full_name', 'role', 'employee_id', 'branch', 'position', 'department', 'is_active', 'created_at']
+            missing_emp_fields = [field for field in expected_emp_fields if field not in emp_sample]
+            
+            if missing_emp_fields:
+                issues.append(f"Employee response missing fields: {missing_emp_fields}")
+            
+            # Check data types
+            if not isinstance(emp_sample.get('is_active'), bool):
+                issues.append(f"Employee is_active should be boolean, got: {type(emp_sample.get('is_active'))}")
+                
+        else:
+            issues.append("No employees available for structure analysis")
+
+        if admin_success and isinstance(admin_response, list) and len(admin_response) > 0:
+            admin_sample = admin_response[0]
+            # Check for expected fields that frontend might need
+            expected_admin_fields = ['id', 'email', 'full_name', 'role', 'is_super_admin', 'permissions', 'is_active', 'created_at']
+            missing_admin_fields = [field for field in expected_admin_fields if field not in admin_sample]
+            
+            if missing_admin_fields:
+                issues.append(f"Admin response missing fields: {missing_admin_fields}")
+            
+            # Check permissions structure
+            permissions = admin_sample.get('permissions', {})
+            if not isinstance(permissions, dict):
+                issues.append(f"Admin permissions should be dict, got: {type(permissions)}")
+            else:
+                expected_permissions = ['hris_access', 'payroll_access']
+                missing_permissions = [perm for perm in expected_permissions if perm not in permissions]
+                if missing_permissions:
+                    issues.append(f"Admin permissions missing keys: {missing_permissions}")
+                    
+        else:
+            issues.append("No admins available for structure analysis")
+
+        if issues:
+            success = False
+            message = f"Response structure issues found: {'; '.join(issues)}"
+        else:
+            success = True
+            message = "Response structures match expected frontend requirements"
+        
+        return self.log_test("Response Structure Analysis", success, message, {"issues": issues})
+
+    def test_permission_based_access(self):
+        """Test if permission-based access affects data visibility"""
+        if not self.regular_admin_token:
+            return self.log_test("Permission Based Access", False, "No regular admin token available")
+
+        # Get current user info to check permissions
+        user_success, user_response = self.make_request('GET', 'auth/me', token=self.regular_admin_token)
+        
+        if not user_success:
+            return self.log_test("Permission Based Access", False, f"Failed to get user info: {user_response.get('detail', 'Unknown error')}")
+
+        user_permissions = user_response.get('permissions', {})
+        hris_access = user_permissions.get('hris_access', False)
+        
+        # Test employee access based on HRIS permission
+        emp_success, emp_response = self.make_request('GET', 'employees', token=self.regular_admin_token)
+        
+        if hris_access:
+            if emp_success:
+                employees_count = len(emp_response) if isinstance(emp_response, list) else 0
+                message = f"Regular admin has HRIS access and can see {employees_count} employees. "
+                if employees_count == 0:
+                    message += "Empty list suggests no employees in database, not a permission issue."
+                success = True
+            else:
+                message = f"Regular admin has HRIS access but employee access failed: {emp_response.get('detail', 'Unknown error')}"
+                success = False
+        else:
+            if emp_success:
+                message = f"Regular admin lacks HRIS access but can still see employees - permission system may not be working correctly"
+                success = False
+            else:
+                message = f"Regular admin lacks HRIS access and correctly cannot see employees: {emp_response.get('detail', 'Forbidden')}"
+                success = True
+
+        return self.log_test("Permission Based Access", success, message, {
+            "hris_access": hris_access,
+            "employee_access_success": emp_success,
+            "employee_count": len(emp_response) if emp_success and isinstance(emp_response, list) else 0
+        })
+
+    def run_employee_admin_list_tests(self):
+        """Run all employee and admin list debugging tests"""
+        print("🔍 Starting Employee and Admin List Display Debugging")
+        print("=" * 70)
+        
+        # Setup authentication
+        if not self.setup_authentication():
+            print("❌ Failed to setup authentication - cannot proceed with tests")
+            return False
+        
+        print("\n📊 Phase 1: Data Availability Check")
+        print("-" * 50)
+        self.test_employee_data_check()
+        self.test_admin_data_check()
+        
+        print("\n🔐 Phase 2: Permission Testing")
+        print("-" * 50)
+        self.test_regular_admin_employee_access()
+        self.test_super_admin_admin_access()
+        self.test_permission_based_access()
+        
+        print("\n🧪 Phase 3: Test Data Creation")
+        print("-" * 50)
+        self.test_create_test_employees()
+        
+        print("\n📋 Phase 4: Response Analysis")
+        print("-" * 50)
+        self.test_response_structure_analysis()
+        
+        print("=" * 70)
+        print(f"🏁 Employee/Admin List Tests Complete: {self.tests_passed}/{self.tests_run} passed")
+        
+        # Summary of findings
+        print("\n📝 DEBUGGING SUMMARY:")
+        print("-" * 30)
+        
+        # Re-check data after all tests
+        if self.super_admin_token:
+            emp_success, emp_response = self.make_request('GET', 'employees', token=self.super_admin_token)
+            admin_success, admin_response = self.make_request('GET', 'admins', token=self.super_admin_token)
+            
+            emp_count = len(emp_response) if emp_success and isinstance(emp_response, list) else 0
+            admin_count = len(admin_response) if admin_success and isinstance(admin_response, list) else 0
+            
+            print(f"📊 Final Data Count:")
+            print(f"   Employees: {emp_count}")
+            print(f"   Admins: {admin_count}")
+            
+            if emp_count == 0:
+                print("🔍 FINDING: Employee list is empty - this explains why regular admin sees no employees")
+            
+            if admin_count == 0:
+                print("🔍 FINDING: Admin list is empty - but user reported seeing 12 admins in screenshot")
+            elif admin_count > 0:
+                print(f"🔍 FINDING: {admin_count} admins exist - user's empty admin list may be a frontend issue")
+        
+        if self.tests_passed == self.tests_run:
+            print("✅ All debugging tests completed successfully!")
+        else:
+            print(f"⚠️ {self.tests_run - self.tests_passed} issues found during debugging!")
+            
+        return self.tests_passed == self.tests_run
+
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         test_type = sys.argv[1].lower()

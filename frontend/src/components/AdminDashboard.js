@@ -4730,6 +4730,179 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Payslip Modal */}
+      <Dialog open={isPayslipModalOpen} onOpenChange={setIsPayslipModalOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold text-indigo-700">
+              Employee Payslip
+            </DialogTitle>
+          </DialogHeader>
+          
+          {payrollAttendanceFilters.name ? (
+            <div className="space-y-6">
+              {/* Employee Details Header */}
+              <div className="bg-indigo-50 p-6 rounded-lg border border-indigo-200">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <h3 className="font-bold text-indigo-800 text-lg mb-2">Employee Information</h3>
+                    <div className="space-y-1 text-sm">
+                      <p><span className="font-medium text-indigo-700">Name:</span> {payrollAttendanceFilters.name}</p>
+                      <p><span className="font-medium text-indigo-700">ID#:</span> {payrollAttendanceFilters.name}</p>
+                      <p><span className="font-medium text-indigo-700">Branch:</span> {payrollAttendanceFilters.branch !== 'all' ? payrollAttendanceFilters.branch : 'All Branches'}</p>
+                      <p><span className="font-medium text-indigo-700">Period:</span> {payrollAttendanceFilters.start_date} to {payrollAttendanceFilters.end_date}</p>
+                    </div>
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-indigo-800 text-lg mb-2">Salary Package</h3>
+                    <div className="space-y-1 text-sm">
+                      <p><span className="font-medium text-indigo-700">Basic Salary:</span> ₱25,000.00</p>
+                      <p><span className="font-medium text-indigo-700">Daily Rate:</span> ₱961.54</p>
+                      <p><span className="font-medium text-indigo-700">Hourly Rate:</span> ₱120.19</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Payslip Content */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Additional Income */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-green-700">Additional Income</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                        <span className="text-gray-700">MF Allowance</span>
+                        <span className="font-medium text-green-600">₱2,000.00</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                        <span className="text-gray-700">Gas Allowance</span>
+                        <span className="font-medium text-green-600">₱1,500.00</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                        <span className="text-gray-700">Load Allowance</span>
+                        <span className="font-medium text-green-600">₱500.00</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                        <span className="text-gray-700">Housing Allowance</span>
+                        <span className="font-medium text-green-600">₱3,000.00</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 font-bold text-green-700 border-t-2 border-green-200 mt-3">
+                        <span>Total Additional Income</span>
+                        <span>₱7,000.00</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Deductions */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-red-700">Deductions</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                        <span className="text-gray-700">SSS Contribution</span>
+                        <span className="font-medium text-red-600">₱1,125.00</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                        <span className="text-gray-700">PhilHealth</span>
+                        <span className="font-medium text-red-600">₱1,250.00</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                        <span className="text-gray-700">HDMF (Pag-IBIG)</span>
+                        <span className="font-medium text-red-600">₱100.00</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                        <span className="text-gray-700">Withholding Tax</span>
+                        <span className="font-medium text-red-600">₱2,500.00</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                        <span className="text-gray-700">Late Deduction</span>
+                        <span className="font-medium text-red-600">₱{Math.round(payrollAttendanceAnalytics.total_minutes_late * 5.77)}.00</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                        <span className="text-gray-700">Undertime Deduction</span>
+                        <span className="font-medium text-red-600">₱{Math.round(payrollAttendanceAnalytics.total_minutes_undertime * 5.77)}.00</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 font-bold text-red-700 border-t-2 border-red-200 mt-3">
+                        <span>Total Deductions</span>
+                        <span>₱{4975 + Math.round(payrollAttendanceAnalytics.total_minutes_late * 5.77) + Math.round(payrollAttendanceAnalytics.total_minutes_undertime * 5.77)}.00</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Summary */}
+              <Card className="bg-blue-50 border-blue-200">
+                <CardContent className="p-6">
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center text-lg">
+                      <span className="font-semibold text-blue-800">Gross Pay:</span>
+                      <span className="font-bold text-blue-900">₱32,000.00</span>
+                    </div>
+                    <div className="flex justify-between items-center text-lg">
+                      <span className="font-semibold text-blue-800">Total Deductions:</span>
+                      <span className="font-bold text-red-700">₱{4975 + Math.round(payrollAttendanceAnalytics.total_minutes_late * 5.77) + Math.round(payrollAttendanceAnalytics.total_minutes_undertime * 5.77)}.00</span>
+                    </div>
+                    <hr className="border-blue-300" />
+                    <div className="flex justify-between items-center text-xl">
+                      <span className="font-bold text-blue-800">Net Pay:</span>
+                      <span className="font-bold text-green-700">₱{32000 - 4975 - Math.round(payrollAttendanceAnalytics.total_minutes_late * 5.77) - Math.round(payrollAttendanceAnalytics.total_minutes_undertime * 5.77)}.00</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Action Buttons */}
+              <div className="flex justify-end space-x-2 pt-4">
+                <Button 
+                  variant="outline"
+                  onClick={() => window.print()}
+                >
+                  <Printer className="h-4 w-4 mr-2" />
+                  Print
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={() => {
+                    // PDF download functionality
+                    const element = document.querySelector('[data-payslip-content]');
+                    if (element) {
+                      html2canvas(element).then(canvas => {
+                        const pdf = new jsPDF();
+                        const imgData = canvas.toDataURL('image/png');
+                        pdf.addImage(imgData, 'PNG', 10, 10, 190, 250);
+                        pdf.save(`payslip-${payrollAttendanceFilters.name}-${payrollAttendanceFilters.start_date}.pdf`);
+                      });
+                    }
+                  }}
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  Download PDF
+                </Button>
+                <Button 
+                  onClick={() => setIsPayslipModalOpen(false)}
+                  className="bg-indigo-600 hover:bg-indigo-700"
+                >
+                  Close
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="text-center py-12">
+              <FileText className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No Employee Selected</h3>
+              <p className="text-gray-500">Please enter an employee name or ID in the filters to generate a payslip.</p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

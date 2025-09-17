@@ -594,7 +594,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Test fixed permission enforcement for employee endpoints"
+    - "Debug payroll employee fetching issue"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"

@@ -241,6 +241,7 @@ class PayrollEmployeeCreate(BaseModel):
 class PayrollEmployeeUpdate(BaseModel):
     salary: Optional[float] = None
     is_minimum_wage: Optional[bool] = None
+    tax_enabled: Optional[bool] = None
     leave_credits: Optional[int] = None
     allowances: Optional[dict] = None
     deductions: Optional[dict] = None

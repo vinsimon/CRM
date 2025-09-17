@@ -3592,6 +3592,65 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Tax Information Modal */}
+      <Dialog open={showTaxInfoModal} onOpenChange={setShowTaxInfoModal}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold text-blue-700">
+              BIR Withholding Tax Table (Effective January 1, 2023)
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {/* Tax Rules Description */}
+            <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+              <h3 className="font-semibold text-blue-800 mb-3">Monthly Tax Deduction Formula:</h3>
+              <div className="space-y-2 text-sm text-blue-700">
+                <div className="flex justify-between">
+                  <span className="font-medium">₱20,833 and below:</span>
+                  <span>0% tax</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="font-medium">₱20,834 - ₱33,332:</span>
+                  <span>(amount - ₱20,833) × 15%</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="font-medium">₱33,333 - ₱66,666:</span>
+                  <span>(amount - ₱33,333) × 20% + ₱1,875</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="font-medium">₱66,667 - ₱166,666:</span>
+                  <span>(amount - ₱66,667) × 25% + ₱8,541.80</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="font-medium">₱166,667 - ₱666,666:</span>
+                  <span>(amount - ₱166,667) × 30% + ₱33,541.80</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="font-medium">₱666,667 and above:</span>
+                  <span>(amount - ₱666,667) × 35% + ₱183,541.80</span>
+                </div>
+              </div>
+              <p className="text-xs text-blue-600 mt-3 italic">
+                * Tax deduction is applied monthly only when "Tax Enabled" is activated
+              </p>
+            </div>
+            
+            {/* BIR Tax Table Image */}
+            <div className="bg-white border border-gray-200 rounded-lg p-4">
+              <h4 className="font-semibold text-gray-800 mb-3">Official BIR Withholding Tax Table:</h4>
+              <div className="flex justify-center">
+                <img 
+                  src="https://customer-assets.emergentagent.com/job_attendancesuite/artifacts/7cdveomq_BIR-Withholding-Tax-Table-effective-January-1-2023-2048x1054.png"
+                  alt="BIR Withholding Tax Table"
+                  className="max-w-full h-auto rounded-lg shadow-md"
+                  style={{ maxHeight: '600px' }}
+                />
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

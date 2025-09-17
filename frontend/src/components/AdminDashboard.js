@@ -398,6 +398,112 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     fetchPayrollStats();
   }, [user.is_super_admin]);
 
+  const calculateEmployeeRunningStats = async (employee) => {
+    if (!employee) return;
+    
+    try {
+      // Get all-time attendance records for this employee
+      const attendanceResponse = await axiosInstance.get('/attendance');
+      const allAttendanceRecords = attendanceResponse.data;
+      
+      // Filter records for selected employee
+      const employeeRecords = allAttendanceRecords.filter(record => 
+        record.user_id === employee.id
+      );
+      
+      // Get payroll employee data for salary information
+      const payrollResponse = await axiosInstance.get('/payroll/employees');
+      const payrollEmployees = payrollResponse.data;
+      const payrollEmployee = payrollEmployees.find(emp => emp.employee_id === employee.id);
+      
+      // Group records by date to count present/absent days
+      const recordsByDate = {};
+      let totalLateMinutes = 0;
+      let totalUndertimeMinutes = 0;
+      
+      employeeRecords.forEach(record => {
+        const recordDate = record.timestamp ? record.timestamp.split('T')[0] : null;
+        if (!recordDate) return;
+        
+        if (!recordsByDate[recordDate]) {
+          recordsByDate[recordDate] = { present: false, late: 0, undertime: 0 };
+        }
+        
+        // Mark as present if there's a time_in record
+        if (record.type === 'time_in') {
+          recordsByDate[recordDate].present = true;
+          
+          // Extract late minutes from status_message if available
+          if (record.status === 'late' && record.status_message) {
+            const lateMatch = record.status_message.match(/Late by (\d+) hours? (\d+) minutes?/);
+            if (lateMatch) {
+              const hours = parseInt(lateMatch[1]) || 0;
+              const minutes = parseInt(lateMatch[2]) || 0;
+              const totalMinutes = hours * 60 + minutes;
+              recordsByDate[recordDate].late = totalMinutes;
+              totalLateMinutes += totalMinutes;
+            }
+          }
+        }
+        
+        // Extract undertime minutes from status_message if available
+        if (record.type === 'time_out' && record.status === 'undertime' && record.status_message) {
+          const undertimeMatch = record.status_message.match(/Undertime by (\d+) hours? (\d+) minutes?/);
+          if (undertimeMatch) {
+            const hours = parseInt(undertimeMatch[1]) || 0;
+            const minutes = parseInt(undertimeMatch[2]) || 0;
+            const totalMinutes = hours * 60 + minutes;
+            recordsByDate[recordDate].undertime = totalMinutes;
+            totalUndertimeMinutes += totalMinutes;
+          }
+        }
+      });
+      
+      // Calculate stats
+      const presentDays = Object.values(recordsByDate).filter(day => day.present).length;
+      const totalDays = Object.keys(recordsByDate).length;
+      const absentDays = Math.max(0, totalDays - presentDays); // Simple calculation, could be enhanced
+      
+      // Calculate deductions if payroll employee exists
+      let totalDeductions = 0;
+      let netSalary = 0;
+      
+      if (payrollEmployee) {
+        const monthlySalary = parseFloat(payrollEmployee.salary) || 0;
+        const dailyRate = (monthlySalary * 12) / 313; // Using 313 formula as default
+        
+        // Calculate late/undertime deductions
+        const lateDeductions = (totalLateMinutes * dailyRate) / (8 * 60); // per minute deduction
+        const undertimeDeductions = (totalUndertimeMinutes * dailyRate) / (8 * 60);
+        
+        // Add government deductions (sample calculation)
+        let governmentDeductions = 0;
+        if (payrollEmployee.deductions?.sss) governmentDeductions += monthlySalary * 0.045; // 4.5% SSS
+        if (payrollEmployee.deductions?.phic) governmentDeductions += Math.min(monthlySalary * 0.05, 5000); // PhilHealth
+        if (payrollEmployee.deductions?.hdmf) governmentDeductions += 100; // HDMF fixed
+        if (payrollEmployee.tax_enabled && !payrollEmployee.is_minimum_wage) {
+          governmentDeductions += monthlySalary * 0.1; // Simplified tax calculation
+        }
+        
+        totalDeductions = lateDeductions + undertimeDeductions + governmentDeductions;
+        netSalary = monthlySalary - totalDeductions;
+      }
+      
+      setEmployeeRunningStats({
+        present_days: presentDays,
+        absent_days: absentDays,
+        total_lates: totalLateMinutes,
+        total_undertime: totalUndertimeMinutes,
+        total_deductions: totalDeductions,
+        net_salary: Math.max(0, netSalary)
+      });
+      
+    } catch (error) {
+      console.error('Error calculating employee running stats:', error);
+      toast.error('Failed to calculate employee statistics');
+    }
+  };
+
   const calculateDailyRate = (formula) => {
     const salary = parseFloat(payrollData.salary) || 0;
     if (salary === 0) {

@@ -370,6 +370,20 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const [isPayslipModalOpen, setIsPayslipModalOpen] = useState(false);
   const [dailyRateFormula, setDailyRateFormula] = useState(null); // '313' or '261'
   const [calculatedDailyRate, setCalculatedDailyRate] = useState(0);
+  
+  // Employee Running Status states
+  const [employeeStatusFilters, setEmployeeStatusFilters] = useState({
+    employee_query: ''
+  });
+  const [selectedStatusEmployee, setSelectedStatusEmployee] = useState(null);
+  const [employeeRunningStats, setEmployeeRunningStats] = useState({
+    present_days: 0,
+    absent_days: 0,
+    total_lates: 0,
+    total_undertime: 0,
+    total_deductions: 0,
+    net_salary: 0
+  });
 
   useEffect(() => {
     fetchEmployees();

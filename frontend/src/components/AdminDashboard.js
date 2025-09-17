@@ -3082,14 +3082,19 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                           </tr>
                         </thead>
                         <tbody>
-                          {payrollAttendanceData.slice(0, 50).map((record, index) => (
-                            <tr key={`${record.user_id}-${record.date}-${record.type}`} className={`${index % 2 === 0 ? 'bg-white bg-opacity-30' : 'bg-gray-50 bg-opacity-30'} hover:bg-indigo-50 hover:bg-opacity-50 transition-colors`}>
+                          {payrollAttendanceData.slice(0, 50).map((record, index) => {
+                            // Extract date and time from timestamp
+                            const recordDate = record.timestamp ? record.timestamp.split('T')[0] : 'N/A';
+                            const recordTime = record.timestamp ? record.timestamp.split('T')[1]?.split('.')[0] : 'N/A';
+                            
+                            return (
+                            <tr key={`${record.user_id}-${record.timestamp}-${record.type}-${index}`} className={`${index % 2 === 0 ? 'bg-white bg-opacity-30' : 'bg-gray-50 bg-opacity-30'} hover:bg-indigo-50 hover:bg-opacity-50 transition-colors`}>
                               <td className="px-6 py-4 whitespace-nowrap">
                                 <div className="font-medium text-gray-900">{record.user_name}</div>
                                 <div className="text-sm text-gray-600">{record.user_id}</div>
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap text-gray-600">
-                                {record.date}
+                                {recordDate}
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap">
                                 <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
@@ -3101,7 +3106,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                                 </span>
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap text-gray-600">
-                                {record.time}
+                                {recordTime}
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap">
                                 <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
@@ -3131,7 +3136,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                                 )}
                               </td>
                             </tr>
-                          ))}
+                            );
+                          })}
                         </tbody>
                       </table>
                       {payrollAttendanceData.length > 50 && (

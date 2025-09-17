@@ -368,6 +368,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const [payslipIncomes, setPayslipIncomes] = useState([]);
   const [payslipDeductions, setPayslipDeductions] = useState([]);
   const [isPayslipModalOpen, setIsPayslipModalOpen] = useState(false);
+  const [dailyRateFormula, setDailyRateFormula] = useState(null); // '313' or '261'
+  const [calculatedDailyRate, setCalculatedDailyRate] = useState(0);
 
   useEffect(() => {
     fetchEmployees();

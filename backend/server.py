@@ -257,6 +257,7 @@ class PayrollEmployeeResponse(BaseModel):
     department: str
     salary: float
     is_minimum_wage: bool
+    tax_enabled: bool
     leave_credits: int
     allowances: dict
     deductions: dict

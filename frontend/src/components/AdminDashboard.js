@@ -4299,7 +4299,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
           {activeMenuItem === 'new-employee' && renderNewEmployee()}
           {activeMenuItem === 'employee-management' && renderEmployeeManagement()}
           {activeMenuItem === 'payroll-attendance' && renderPayrollAttendance()}
-          {activeMenuItem === 'payslip' && renderPayslip()}
+          {activeMenuItem === 'employee-running-status' && renderEmployeeRunningStatus()}
         </div>
       </div>
 

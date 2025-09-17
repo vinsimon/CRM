@@ -458,6 +458,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   };
 
   const fetchPayrollAttendanceData = async () => {
+    console.log('fetchPayrollAttendanceData called with filters:', payrollAttendanceFilters);
+    
     if (!payrollAttendanceFilters.start_date || !payrollAttendanceFilters.end_date) {
       toast.error('Please select both start and end dates');
       return;
@@ -474,18 +476,24 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         ...(payrollAttendanceFilters.branch !== 'all' && { branch: payrollAttendanceFilters.branch })
       });
 
+      console.log('Fetching attendance with params:', params.toString());
       const response = await axiosInstance.get(`/attendance?${params}`);
       const attendanceRecords = response.data;
+      console.log('Attendance records fetched:', attendanceRecords.length);
       
       // Get payroll employees to filter only relevant attendance
       const payrollResponse = await axiosInstance.get('/payroll/employees');
       const payrollEmployees = payrollResponse.data;
+      console.log('Payroll employees fetched:', payrollEmployees.length);
+      
       const payrollEmployeeIds = new Set(payrollEmployees.map(emp => emp.employee_id));
+      console.log('Payroll employee IDs:', Array.from(payrollEmployeeIds));
       
       // Filter attendance records for payroll employees only
       const payrollAttendance = attendanceRecords.filter(record => 
         payrollEmployeeIds.has(record.user_id)
       );
+      console.log('Filtered payroll attendance records:', payrollAttendance.length);
 
       setPayrollAttendanceData(payrollAttendance);
       

@@ -360,13 +360,6 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     working_days: 0
   });
   const [isLoadingPayrollAttendance, setIsLoadingPayrollAttendance] = useState(false);
-  const [payslipFilters, setPayslipFilters] = useState({
-    employee_query: '',
-    segment: 'mf' // 'mf' or 'payroll'
-  });
-  const [selectedPayslipEmployee, setSelectedPayslipEmployee] = useState(null);
-  const [payslipIncomes, setPayslipIncomes] = useState([]);
-  const [payslipDeductions, setPayslipDeductions] = useState([]);
   const [isPayslipModalOpen, setIsPayslipModalOpen] = useState(false);
   const [dailyRateFormula, setDailyRateFormula] = useState(null); // '313' or '261'
   const [calculatedDailyRate, setCalculatedDailyRate] = useState(0);

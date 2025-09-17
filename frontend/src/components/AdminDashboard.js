@@ -531,10 +531,16 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     console.log('Processing attendance records:', attendanceRecords.length);
     
     attendanceRecords.forEach(record => {
-      const recordDate = record.date; // Use the date as provided from backend
+      // Extract date from timestamp field (backend returns timestamp, not date)
+      const recordDate = record.timestamp ? record.timestamp.split('T')[0] : null; // Convert '2025-09-17T06:49:38.457000' to '2025-09-17'
       const employeeId = record.user_id;
       
       console.log(`Processing record: ${record.user_name} - ${recordDate} - ${record.type}`);
+      
+      if (!recordDate) {
+        console.warn(`Skipping record with missing date: ${record.id}`);
+        return;
+      }
       
       if (!employeeAttendance[employeeId]) {
         employeeAttendance[employeeId] = {};

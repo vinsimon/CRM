@@ -384,6 +384,25 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     fetchPayrollStats();
   }, [user.is_super_admin]);
 
+  const calculateDailyRate = (formula) => {
+    const salary = parseFloat(payrollData.salary) || 0;
+    if (salary === 0) {
+      toast.error('Please enter a salary amount first');
+      return;
+    }
+    
+    let dailyRate = 0;
+    if (formula === '313') {
+      dailyRate = (salary * 12) / 313;
+    } else if (formula === '261') {
+      dailyRate = (salary * 12) / 261;
+    }
+    
+    setDailyRateFormula(formula);
+    setCalculatedDailyRate(dailyRate);
+    toast.success(`Daily rate calculated using ${formula} formula: ₱${dailyRate.toFixed(2)}`);
+  };
+
   const fetchEmployees = async () => {
     try {
       const response = await axiosInstance.get('/employees');

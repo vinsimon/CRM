@@ -6,7 +6,7 @@ import jwt
 from datetime import datetime
 
 class AuthenticationTester:
-    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None
@@ -304,7 +304,7 @@ class AuthenticationTester:
         return self.tests_passed == self.tests_run
 
 class EnhancedAttendanceSystemTester:
-    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None
@@ -769,7 +769,7 @@ class EnhancedAttendanceSystemTester:
         return self.tests_passed == self.tests_run
 
 class SuperAdminTester:
-    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.super_admin_token = None
@@ -1194,7 +1194,7 @@ class SuperAdminTester:
         return self.tests_passed == self.tests_run
 
 class AttendanceGPSAPITester:
-    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None
@@ -3072,7 +3072,7 @@ class AttendanceGPSAPITester:
         return self.tests_passed == self.tests_run
 
 class PasswordResetTester:
-    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None
@@ -3440,7 +3440,7 @@ class PasswordResetTester:
 class ComprehensiveAttendanceSystemTester:
     """Comprehensive tester for the complete attendance system with photo uploads"""
     
-    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None
@@ -3910,7 +3910,7 @@ class ComprehensiveAttendanceSystemTester:
         return self.tests_passed == self.tests_run
 
 class SimplifiedForgotPasswordTester:
-    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None
@@ -4317,7 +4317,7 @@ def main():
     return 0 if forgot_password_success else 1
 
 class ForgotPasswordDiagnosticTester:
-    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None
@@ -4621,7 +4621,7 @@ class ForgotPasswordDiagnosticTester:
         return self.tests_passed == self.tests_run
 
 class PayrollSystemTester:
-    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None
@@ -5368,7 +5368,7 @@ class PayrollSystemTester:
         return self.tests_passed == self.tests_run
 
 class LateUndertimeCalculationTester:
-    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None
@@ -5730,7 +5730,7 @@ class LateUndertimeCalculationTester:
         return overall_success
 
 class AdminPermissionSystemTester:
-    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.super_admin_token = None
@@ -6124,7 +6124,7 @@ class AdminPermissionSystemTester:
         return self.tests_passed == self.tests_run
 
 class EmployeeAdminListTester:
-    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.super_admin_token = None
@@ -6604,7 +6604,7 @@ class EmployeeAdminListTester:
         return self.tests_passed == self.tests_run
 
 class DeployedEmployeeEndpointTester:
-    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.super_admin_token = None
@@ -7035,7 +7035,7 @@ class DeployedEmployeeEndpointTester:
         return self.tests_passed == self.tests_run
 
 class PermissionEnforcementTester:
-    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.super_admin_token = None
@@ -7584,7 +7584,7 @@ class PermissionEnforcementTester:
         return self.tests_passed == self.tests_run
 
 class HRISPermissionTester:
-    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.super_admin_token = None
@@ -7912,7 +7912,7 @@ class HRISPermissionTester:
         return self.tests_passed == self.tests_run
 
 class PayrollEmployeeTester:
-    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.super_admin_token = None
@@ -8281,7 +8281,7 @@ class PayrollEmployeeTester:
         return self.tests_passed == self.tests_run
 
 class PayrollAttendanceTester:
-    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.super_admin_token = None
@@ -8745,7 +8745,7 @@ class PayrollAttendanceTester:
         return self.tests_passed == self.tests_run
 
 class AttendanceRecordStructureTester:
-    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None

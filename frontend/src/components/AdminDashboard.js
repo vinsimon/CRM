@@ -1183,8 +1183,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         return renderEmployeeManagement();
       case 'payroll-attendance':
         return renderPayrollAttendance();
-      case 'payslip':
-        return renderPayslip();
+      case 'employee-running-status':
+        return renderEmployeeRunningStatus();
       default:
         return renderDashboard();
     }

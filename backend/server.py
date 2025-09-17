@@ -1001,13 +1001,54 @@ async def create_attendance(
         )
 
 @api_router.get("/attendance", response_model=List[AttendanceResponse])
-async def get_attendance(current_user: User = Depends(get_current_user)):
-    if current_user.role == "admin":
-        # Admin can see all attendance records
-        attendance_records = await db.attendance.find().sort("timestamp", -1).to_list(None)
-    else:
+async def get_attendance(
+    current_user: User = Depends(get_current_user),
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    name: Optional[str] = None,
+    branch: Optional[str] = None
+):
+    # Build the query filter
+    query_filter = {}
+    
+    if current_user.role != "admin":
         # Employee can only see their own records
-        attendance_records = await db.attendance.find({"user_id": current_user.id}).sort("timestamp", -1).to_list(None)
+        query_filter["user_id"] = current_user.id
+    
+    # Add date filtering if provided
+    if start_date and end_date:
+        # Convert date strings to datetime range
+        start_datetime = datetime.fromisoformat(f"{start_date}T00:00:00").replace(tzinfo=TAIPEI_TZ)
+        end_datetime = datetime.fromisoformat(f"{end_date}T23:59:59").replace(tzinfo=TAIPEI_TZ)
+        
+        query_filter["timestamp"] = {
+            "$gte": start_datetime,
+            "$lte": end_datetime
+        }
+    
+    # Add name filtering if provided
+    if name:
+        query_filter["user_name"] = {"$regex": name, "$options": "i"}
+    
+    # Add branch filtering if provided (assuming branch is stored in user data)
+    if branch and branch != "all":
+        # For branch filtering, we need to join with user data
+        # For now, we'll filter by branch in the application layer
+        pass
+    
+    attendance_records = await db.attendance.find(query_filter).sort("timestamp", -1).to_list(None)
+    
+    # Filter by branch in application layer if needed
+    if branch and branch != "all":
+        # Get user data to filter by branch
+        user_ids = list(set(record["user_id"] for record in attendance_records))
+        if user_ids:
+            users = await db.users.find({"id": {"$in": user_ids}}).to_list(None)
+            user_branches = {user["id"]: user.get("branch", "") for user in users}
+            attendance_records = [
+                record for record in attendance_records 
+                if user_branches.get(record["user_id"], "").lower() == branch.lower()
+            ]
     
     return [AttendanceResponse(**record) for record in attendance_records]
 

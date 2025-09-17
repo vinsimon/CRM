@@ -423,6 +423,120 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     fetchPayrollStats();
   }, [user.is_super_admin]);
 
+  const fetchAndCalculatePayslip = async () => {
+    if (!payrollAttendanceFilters.name.trim()) {
+      toast.error('Please enter an employee name or ID');
+      return;
+    }
+
+    try {
+      // Find employee from HRIS database
+      const matchedEmployee = employees.find(emp => 
+        emp.full_name?.toLowerCase().includes(payrollAttendanceFilters.name.toLowerCase()) ||
+        emp.employee_id?.toLowerCase().includes(payrollAttendanceFilters.name.toLowerCase())
+      );
+
+      if (!matchedEmployee) {
+        toast.error('Employee not found in HRIS database');
+        return;
+      }
+
+      // Find corresponding payroll employee
+      const payrollEmployee = payrollEmployees.find(emp => emp.employee_id === matchedEmployee.id);
+      
+      if (!payrollEmployee) {
+        toast.error('Employee not found in payroll database');
+        return;
+      }
+
+      setSelectedPayslipEmployee(matchedEmployee);
+      setPayrollEmployeeData(payrollEmployee);
+
+      // Set deduction toggles based on payroll employee settings
+      setPayslipDeductions({
+        sss: payrollEmployee.deductions?.sss || false,
+        phic: payrollEmployee.deductions?.phic || false,
+        hdmf: payrollEmployee.deductions?.hdmf || false,
+        tax: payrollEmployee.tax_enabled || false
+      });
+
+      // Calculate payslip data
+      const basicSalary = parseFloat(payrollEmployee.salary) || 0;
+      const dailyRate = (basicSalary * 12) / 313; // Using 313 formula as default
+      const hourlyRate = dailyRate / 8;
+
+      // Get allowances
+      const allowances = {
+        mf: parseFloat(payrollEmployee.allowances?.mf) || 0,
+        gas_allowance: parseFloat(payrollEmployee.allowances?.gas_allowance) || 0,
+        load_allowance: parseFloat(payrollEmployee.allowances?.load_allowance) || 0,
+        housing_allowance: parseFloat(payrollEmployee.allowances?.housing_allowance) || 0
+      };
+
+      // Calculate late and undertime deductions from attendance analytics
+      const lateDeduction = (payrollAttendanceAnalytics.total_minutes_late * dailyRate) / (8 * 60);
+      const undertimeDeduction = (payrollAttendanceAnalytics.total_minutes_undertime * dailyRate) / (8 * 60);
+
+      // Calculate government deductions
+      let sssDeduction = 0;
+      let phicDeduction = 0;
+      let hdmfDeduction = 0;
+      let taxDeduction = 0;
+
+      if (payslipDeductions.sss) {
+        // SSS calculation (simplified - real calculation should use the bracket system)
+        sssDeduction = Math.min(basicSalary * 0.045, 1125); // 4.5% capped at 1125
+      }
+
+      if (payslipDeductions.phic) {
+        // PhilHealth calculation
+        phicDeduction = Math.min(basicSalary * 0.05, 5000); // 5% capped at 5000
+      }
+
+      if (payslipDeductions.hdmf) {
+        // HDMF calculation
+        hdmfDeduction = Math.min(basicSalary * 0.02, 100); // 2% capped at 100
+      }
+
+      if (payslipDeductions.tax && !payrollEmployee.is_minimum_wage) {
+        // Simplified tax calculation (real calculation should use tax brackets)
+        const taxableIncome = basicSalary - sssDeduction - phicDeduction - hdmfDeduction;
+        if (taxableIncome > 20833) { // Above minimum threshold
+          taxDeduction = (taxableIncome - 20833) * 0.20; // 20% on excess
+        }
+      }
+
+      const deductions = {
+        sss: sssDeduction,
+        phic: phicDeduction,
+        hdmf: hdmfDeduction,
+        tax: taxDeduction,
+        late: lateDeduction,
+        undertime: undertimeDeduction
+      };
+
+      const grossPay = basicSalary + Object.values(allowances).reduce((sum, val) => sum + val, 0);
+      const totalDeductions = Object.values(deductions).reduce((sum, val) => sum + val, 0);
+      const netPay = grossPay - totalDeductions;
+
+      setCalculatedPayslip({
+        basicSalary,
+        dailyRate,
+        hourlyRate,
+        allowances,
+        deductions,
+        grossPay,
+        totalDeductions,
+        netPay: Math.max(0, netPay)
+      });
+
+      toast.success('Payslip calculated successfully');
+    } catch (error) {
+      console.error('Error calculating payslip:', error);
+      toast.error('Failed to calculate payslip');
+    }
+  };
+
   const calculateEmployeeRunningStats = async (employee) => {
     if (!employee) return;
     

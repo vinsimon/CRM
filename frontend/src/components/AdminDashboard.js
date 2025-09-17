@@ -3604,6 +3604,39 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                 </div>
               </div>
               
+              {/* Password Section */}
+              <div className="border-t pt-4 mt-4">
+                <h3 className="text-sm font-semibold text-gray-700 mb-3">Change Password (Optional)</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>New Password</Label>
+                    <Input
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Leave blank to keep current password"
+                      minLength={6}
+                    />
+                  </div>
+                  <div>
+                    <Label>Confirm New Password</Label>
+                    <Input
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Confirm new password"
+                      minLength={6}
+                    />
+                  </div>
+                </div>
+                {newPassword && newPassword.length > 0 && newPassword.length < 6 && (
+                  <p className="text-red-500 text-xs mt-1">Password must be at least 6 characters long</p>
+                )}
+                {newPassword && confirmPassword && newPassword !== confirmPassword && (
+                  <p className="text-red-500 text-xs mt-1">Passwords do not match</p>
+                )}
+              </div>
+              
               <div className="flex justify-end space-x-2">
                 <Button
                   type="button"

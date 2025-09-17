@@ -4425,6 +4425,87 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         </DialogContent>
       </Dialog>
 
+      {/* PhilHealth Information Modal */}
+      <Dialog open={showPhilHealthInfoModal} onOpenChange={setShowPhilHealthInfoModal}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold text-red-700">
+              PhilHealth Deduction Formula
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="bg-red-50 p-4 rounded-lg border border-red-200">
+              <h3 className="font-semibold text-red-800 mb-3">Monthly PhilHealth Deduction:</h3>
+              <div className="space-y-3">
+                <div className="bg-white p-3 rounded border border-red-200">
+                  <p className="text-lg font-medium text-red-800 mb-2">Formula:</p>
+                  <p className="text-2xl font-bold text-red-900 text-center bg-red-100 p-3 rounded">
+                    (Salary × 5%) ÷ 2
+                  </p>
+                </div>
+                <div className="text-sm text-red-700">
+                  <p className="mb-2"><strong>Explanation:</strong></p>
+                  <ul className="list-disc pl-5 space-y-1">
+                    <li>PhilHealth contribution is 5% of monthly salary</li>
+                    <li>Employee pays half (50%) of the total contribution</li>
+                    <li>Employer pays the other half (50%)</li>
+                    <li>Therefore: Employee Deduction = (Salary × 5%) ÷ 2</li>
+                  </ul>
+                </div>
+                <div className="bg-red-100 p-3 rounded border border-red-300">
+                  <p className="text-sm text-red-800"><strong>Example:</strong></p>
+                  <p className="text-sm text-red-700">If salary = ₱30,000:</p>
+                  <p className="text-sm text-red-700">PhilHealth deduction = (₱30,000 × 5%) ÷ 2 = ₱750</p>
+                </div>
+              </div>
+              <p className="text-xs text-red-600 mt-3 italic">
+                * Deduction is applied monthly only when "PhilHealth" is enabled
+              </p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* HDMF (Pag-IBIG) Information Modal */}
+      <Dialog open={showHDMFInfoModal} onOpenChange={setShowHDMFInfoModal}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold text-purple-700">
+              HDMF (Pag-IBIG) Deduction Information
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+              <h3 className="font-semibold text-purple-800 mb-3">Monthly HDMF Deduction:</h3>
+              <div className="space-y-3">
+                <div className="bg-white p-3 rounded border border-purple-200">
+                  <p className="text-lg font-medium text-purple-800 mb-2">Fixed Rate:</p>
+                  <p className="text-4xl font-bold text-purple-900 text-center bg-purple-100 p-4 rounded">
+                    ₱200
+                  </p>
+                </div>
+                <div className="text-sm text-purple-700">
+                  <p className="mb-2"><strong>HDMF (Home Development Mutual Fund) Details:</strong></p>
+                  <ul className="list-disc pl-5 space-y-1">
+                    <li>Also known as Pag-IBIG Fund</li>
+                    <li>Fixed monthly contribution of ₱200 for employees</li>
+                    <li>Employer also contributes ₱200 monthly</li>
+                    <li>Used for housing loans, savings, and other benefits</li>
+                  </ul>
+                </div>
+                <div className="bg-purple-100 p-3 rounded border border-purple-300">
+                  <p className="text-sm text-purple-800"><strong>Note:</strong></p>
+                  <p className="text-sm text-purple-700">This is a standard fixed rate regardless of salary amount</p>
+                </div>
+              </div>
+              <p className="text-xs text-purple-600 mt-3 italic">
+                * Deduction is applied monthly only when "HDMF (Pag-IBIG)" is enabled
+              </p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Tax Information Modal */}
       <Dialog open={showTaxInfoModal} onOpenChange={setShowTaxInfoModal}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto">

@@ -1381,6 +1381,7 @@ def calculate_payroll_summary(payroll_employee: dict, working_days: int = 22, pr
     """
     basic_salary = payroll_employee.get('salary', 0)
     allowances = payroll_employee.get('allowances', {})
+    deductions_config = payroll_employee.get('deductions', {})
     is_minimum_wage = payroll_employee.get('is_minimum_wage', False)
     tax_enabled = payroll_employee.get('tax_enabled', True) and not is_minimum_wage
     
@@ -1400,18 +1401,27 @@ def calculate_payroll_summary(payroll_employee: dict, working_days: int = 22, pr
     
     gross_pay = prorated_salary + total_allowances
     
-    # Calculate deductions
-    deductions_dict = payroll_employee.get('deductions', {})
+    # Calculate mandatory deductions
     mandatory_deductions = 0
+    deduction_breakdown = {}
     
-    # SSS, PhilHealth, HDMF deductions would be calculated here
-    # For now, using basic calculation
-    if deductions_dict.get('sss', False):
-        mandatory_deductions += gross_pay * 0.045  # Example SSS rate
-    if deductions_dict.get('phic', False):
-        mandatory_deductions += gross_pay * 0.015  # Example PhilHealth rate
-    if deductions_dict.get('hdmf', False):
-        mandatory_deductions += min(gross_pay * 0.02, 100)  # Example HDMF rate (capped at 100)
+    # SSS deduction (example calculation - adjust as needed)
+    if deductions_config.get('sss', False):
+        sss_deduction = gross_pay * 0.045  # 4.5% employee share
+        mandatory_deductions += sss_deduction
+        deduction_breakdown['sss'] = sss_deduction
+    
+    # PhilHealth deduction: (salary × 5%) ÷ 2
+    if deductions_config.get('phic', False):
+        philhealth_deduction = (gross_pay * 0.05) / 2  # 5% total, employee pays half
+        mandatory_deductions += philhealth_deduction
+        deduction_breakdown['philhealth'] = philhealth_deduction
+    
+    # HDMF (Pag-IBIG) deduction: Fixed rate ₱200
+    if deductions_config.get('hdmf', False):
+        hdmf_deduction = 200.0  # Fixed rate
+        mandatory_deductions += hdmf_deduction
+        deduction_breakdown['hdmf'] = hdmf_deduction
     
     # Calculate net salary before tax
     net_before_tax = gross_pay - mandatory_deductions
@@ -1428,6 +1438,7 @@ def calculate_payroll_summary(payroll_employee: dict, working_days: int = 22, pr
         'total_allowances': total_allowances,
         'gross_pay': gross_pay,
         'mandatory_deductions': mandatory_deductions,
+        'deduction_breakdown': deduction_breakdown,
         'net_before_tax': net_before_tax,
         'monthly_tax': monthly_tax,
         'net_salary': net_salary,

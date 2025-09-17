@@ -8344,8 +8344,14 @@ if __name__ == "__main__":
             success = tester.run_employee_admin_list_tests()
             sys.exit(0 if success else 1)
             
+        elif test_type == "payroll-debug":
+            print("💰 Running Payroll Employee Fetching Debug Tests Only")
+            tester = PayrollEmployeeTester()
+            success = tester.run_payroll_employee_tests()
+            sys.exit(0 if success else 1)
+            
         else:
-            print("❌ Invalid test type. Use: superadmin, late, auth, enhanced, gps, payroll, permissions, enforcement, hris, or debug")
+            print("❌ Invalid test type. Use: superadmin, late, auth, enhanced, gps, payroll, permissions, enforcement, hris, debug, or payroll-debug")
             sys.exit(1)
     else:
         # Default behavior - run super admin tests as requested in the review

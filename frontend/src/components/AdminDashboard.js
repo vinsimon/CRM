@@ -2882,8 +2882,12 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
             </div>
           </div>
           <div className="flex space-x-2 mt-4">
-            <Button className="bg-indigo-600 hover:bg-indigo-700">
-              Apply Filters
+            <Button 
+              onClick={fetchPayrollAttendanceData}
+              disabled={isLoadingPayrollAttendance}
+              className="bg-indigo-600 hover:bg-indigo-700"
+            >
+              {isLoadingPayrollAttendance ? 'Loading...' : 'Apply Filters'}
             </Button>
             <Button variant="outline">
               <Printer className="h-4 w-4 mr-2" />

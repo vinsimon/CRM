@@ -1540,9 +1540,9 @@ def calculate_payroll_summary(payroll_employee: dict, working_days: int = 22, pr
     mandatory_deductions = 0
     deduction_breakdown = {}
     
-    # SSS deduction (example calculation - adjust as needed)
+    # SSS deduction (bracket-based calculation)
     if deductions_config.get('sss', False):
-        sss_deduction = gross_pay * 0.045  # 4.5% employee share
+        sss_deduction = calculate_sss_deduction(gross_pay)
         mandatory_deductions += sss_deduction
         deduction_breakdown['sss'] = sss_deduction
     

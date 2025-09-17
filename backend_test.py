@@ -3071,6 +3071,467 @@ class AttendanceGPSAPITester:
         
         return self.tests_passed == self.tests_run
 
+class PayrollSystemTester:
+    def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.admin_token = None
+        self.payroll_employee_id = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name, success, message="", response_data=None):
+        """Log test results"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            status = "✅ PASS"
+        else:
+            status = "❌ FAIL"
+        
+        result = f"{status} - {name}: {message}"
+        print(result)
+        self.test_results.append({
+            "name": name,
+            "success": success,
+            "message": message,
+            "response_data": response_data
+        })
+        return success
+
+    def make_request(self, method, endpoint, data=None, token=None, expected_status=200, params=None):
+        """Make HTTP request with error handling"""
+        url = f"{self.api_url}/{endpoint}"
+        headers = {'Content-Type': 'application/json'}
+        
+        if token:
+            headers['Authorization'] = f'Bearer {token}'
+
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, params=params, timeout=10)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=headers, timeout=10)
+            else:
+                return False, {"error": "Invalid HTTP method"}
+
+            success = response.status_code == expected_status
+            try:
+                response_data = response.json()
+            except:
+                response_data = {"status_code": response.status_code, "text": response.text}
+
+            return success, response_data
+
+        except requests.exceptions.RequestException as e:
+            return False, {"error": str(e)}
+
+    def test_admin_authentication(self):
+        """Test login with admin@example.com/admin123 to get valid JWT token"""
+        login_data = {
+            "email": "admin@example.com",
+            "password": "admin123"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+        
+        if success and 'access_token' in response:
+            self.admin_token = response['access_token']
+            user_data = response.get('user', {})
+            permissions = user_data.get('permissions', {})
+            message = f"Admin login successful. Email: {user_data.get('email')}, Role: {user_data.get('role')}, Payroll Access: {permissions.get('payroll_access', False)}"
+        else:
+            message = f"Admin login failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Admin Authentication", success, message, response)
+
+    def test_payroll_employees_get(self):
+        """Test GET /api/payroll/employees - verify employee list with all fields including tax_enabled"""
+        if not self.admin_token:
+            return self.log_test("GET Payroll Employees", False, "No admin token available")
+
+        success, response = self.make_request('GET', 'payroll/employees', token=self.admin_token)
+        
+        if success:
+            employees_count = len(response) if isinstance(response, list) else 0
+            message = f"Retrieved {employees_count} payroll employees"
+            
+            if employees_count > 0:
+                first_employee = response[0]
+                required_fields = ['id', 'employee_id', 'full_name', 'email', 'branch', 'position', 
+                                 'department', 'salary', 'is_minimum_wage', 'tax_enabled', 'leave_credits', 
+                                 'allowances', 'deductions', 'status', 'created_at', 'updated_at']
+                missing_fields = [field for field in required_fields if field not in first_employee]
+                
+                if missing_fields:
+                    message += f" but missing fields: {missing_fields}"
+                    success = False
+                else:
+                    # Verify deduction structure
+                    deductions = first_employee.get('deductions', {})
+                    expected_deductions = ['sss', 'phic', 'hdmf']
+                    missing_deductions = [d for d in expected_deductions if d not in deductions]
+                    
+                    if missing_deductions:
+                        message += f" but missing deduction fields: {missing_deductions}"
+                        success = False
+                    else:
+                        message += f" with correct structure including tax_enabled: {first_employee.get('tax_enabled')}"
+        else:
+            message = f"Failed to get payroll employees: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("GET Payroll Employees", success, message, response)
+
+    def test_payroll_employee_update(self):
+        """Test PUT /api/payroll/employees/{id} - test updating employee with new deductions structure"""
+        if not self.admin_token:
+            return self.log_test("UPDATE Payroll Employee", False, "No admin token available")
+
+        # First get existing payroll employees
+        get_success, get_response = self.make_request('GET', 'payroll/employees', token=self.admin_token)
+        if not get_success or not get_response:
+            return self.log_test("UPDATE Payroll Employee", False, "No payroll employees available to update")
+
+        employee_id = get_response[0]['id']
+        update_data = {
+            "salary": 35000.0,
+            "tax_enabled": True,
+            "deductions": {
+                "sss": True,
+                "phic": True,
+                "hdmf": False
+            },
+            "allowances": {
+                "mf": 2000.0,
+                "gas_allowance": 1500.0,
+                "load_allowance": 500.0,
+                "housing_allowance": 3000.0
+            }
+        }
+        
+        success, response = self.make_request('PUT', f'payroll/employees/{employee_id}', update_data, self.admin_token)
+        
+        if success:
+            # Verify the update was applied correctly
+            updated_deductions = response.get('deductions', {})
+            updated_allowances = response.get('allowances', {})
+            
+            deductions_correct = (updated_deductions.get('sss') == True and 
+                                updated_deductions.get('phic') == True and 
+                                updated_deductions.get('hdmf') == False)
+            
+            allowances_correct = (updated_allowances.get('mf') == 2000.0 and
+                                updated_allowances.get('gas_allowance') == 1500.0)
+            
+            if deductions_correct and allowances_correct:
+                message = f"Employee updated successfully. Salary: {response.get('salary')}, Tax Enabled: {response.get('tax_enabled')}, SSS: {updated_deductions.get('sss')}, PHIC: {updated_deductions.get('phic')}, HDMF: {updated_deductions.get('hdmf')}"
+            else:
+                message = f"Employee updated but deduction/allowance structure incorrect"
+                success = False
+        else:
+            message = f"Employee update failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("UPDATE Payroll Employee", success, message, response)
+
+    def test_attendance_with_date_filtering(self):
+        """Test GET /api/attendance with date range parameters"""
+        if not self.admin_token:
+            return self.log_test("Attendance Date Filtering", False, "No admin token available")
+
+        # Test with date range parameters
+        params = {
+            'start_date': '2025-01-01',
+            'end_date': '2025-01-31'
+        }
+        
+        success, response = self.make_request('GET', 'attendance', token=self.admin_token, params=params)
+        
+        if success:
+            records_count = len(response) if isinstance(response, list) else 0
+            message = f"Retrieved {records_count} attendance records with date filtering (2025-01-01 to 2025-01-31)"
+            
+            if records_count > 0:
+                first_record = response[0]
+                required_fields = ['id', 'user_id', 'user_name', 'type', 'timestamp', 'status', 'status_message']
+                missing_fields = [field for field in required_fields if field not in first_record]
+                
+                if missing_fields:
+                    message += f" but missing fields for analytics: {missing_fields}"
+                    success = False
+                else:
+                    # Check for late_minutes and undertime_minutes equivalent fields
+                    has_status = first_record.get('status') is not None
+                    has_status_message = first_record.get('status_message') is not None
+                    
+                    if has_status and has_status_message:
+                        message += f" with proper fields for days absent calculation (status: {first_record.get('status')})"
+                    else:
+                        message += f" but missing status fields for analytics"
+                        success = False
+        else:
+            message = f"Failed to get attendance with date filtering: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Attendance Date Filtering", success, message, response)
+
+    def test_payroll_dashboard_stats(self):
+        """Test payroll dashboard statistics endpoint"""
+        if not self.admin_token:
+            return self.log_test("Payroll Dashboard Stats", False, "No admin token available")
+
+        success, response = self.make_request('GET', 'payroll/dashboard/stats', token=self.admin_token)
+        
+        if success:
+            required_stats = ['total_payroll_employees', 'active_employees', 'minimum_wage_employees', 
+                            'above_minimum_wage_employees', 'total_monthly_payroll', 'average_salary']
+            missing_stats = [stat for stat in required_stats if stat not in response]
+            
+            if missing_stats:
+                message = f"Dashboard stats retrieved but missing fields: {missing_stats}"
+                success = False
+            else:
+                message = f"Dashboard stats complete: Total Employees: {response.get('total_payroll_employees')}, Active: {response.get('active_employees')}, Min Wage: {response.get('minimum_wage_employees')}, Above Min: {response.get('above_minimum_wage_employees')}, Total Payroll: ₱{response.get('total_monthly_payroll'):,.2f}, Avg Salary: ₱{response.get('average_salary'):,.2f}"
+        else:
+            message = f"Failed to get payroll dashboard stats: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Payroll Dashboard Stats", success, message, response)
+
+    def test_payroll_calculation_endpoints(self):
+        """Test payroll calculation endpoints for deduction formulas"""
+        if not self.admin_token:
+            return self.log_test("Payroll Calculations", False, "No admin token available")
+
+        # Test daily rate calculation endpoint
+        calc_data = {
+            "salary": 30000,
+            "formula_type": "313"
+        }
+        
+        success, response = self.make_request('POST', 'payroll/calculate-daily-rate', calc_data, self.admin_token)
+        
+        if success:
+            daily_rate_313 = response.get('daily_rate')
+            expected_313 = (30000 * 12) / 313
+            
+            # Test 261 formula
+            calc_data_261 = {
+                "salary": 30000,
+                "formula_type": "261"
+            }
+            
+            success_261, response_261 = self.make_request('POST', 'payroll/calculate-daily-rate', calc_data_261, self.admin_token)
+            
+            if success_261:
+                daily_rate_261 = response_261.get('daily_rate')
+                expected_261 = (30000 * 12) / 261
+                
+                # Verify calculations are correct (within small tolerance for floating point)
+                calc_313_correct = abs(daily_rate_313 - expected_313) < 0.01
+                calc_261_correct = abs(daily_rate_261 - expected_261) < 0.01
+                
+                if calc_313_correct and calc_261_correct:
+                    message = f"Daily rate calculations correct: Formula 313: ₱{daily_rate_313:.2f}, Formula 261: ₱{daily_rate_261:.2f}"
+                else:
+                    message = f"Daily rate calculations incorrect: 313: {daily_rate_313} (expected {expected_313:.2f}), 261: {daily_rate_261} (expected {expected_261:.2f})"
+                    success = False
+            else:
+                message = f"261 formula calculation failed: {response_261.get('detail', 'Unknown error')}"
+                success = False
+        else:
+            message = f"Daily rate calculation failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Payroll Calculations", success, message, response)
+
+    def test_deduction_calculations(self):
+        """Test deduction calculation formulas (SSS, PhilHealth, HDMF, Tax)"""
+        if not self.admin_token:
+            return self.log_test("Deduction Calculations", False, "No admin token available")
+
+        # Test late/undertime deduction calculation
+        deduction_data = {
+            "salary": 30000,
+            "late_minutes": 60,  # 1 hour late
+            "undertime_minutes": 30  # 30 minutes undertime
+        }
+        
+        success, response = self.make_request('POST', 'payroll/calculate-deductions', deduction_data, self.admin_token)
+        
+        if success:
+            per_minute_rate = response.get('per_minute_deduction')
+            late_deduction = response.get('late_deduction')
+            undertime_deduction = response.get('undertime_deduction')
+            
+            # Verify per-minute calculation: salary / 8 / 60
+            expected_per_minute = 30000 / 8 / 60
+            expected_late = expected_per_minute * 60
+            expected_undertime = expected_per_minute * 30
+            
+            per_minute_correct = abs(per_minute_rate - expected_per_minute) < 0.01
+            late_correct = abs(late_deduction - expected_late) < 0.01
+            undertime_correct = abs(undertime_deduction - expected_undertime) < 0.01
+            
+            if per_minute_correct and late_correct and undertime_correct:
+                message = f"Deduction calculations correct: Per minute: ₱{per_minute_rate:.2f}, Late (60 min): ₱{late_deduction:.2f}, Undertime (30 min): ₱{undertime_deduction:.2f}"
+            else:
+                message = f"Deduction calculations incorrect: Per minute: {per_minute_rate} (expected {expected_per_minute:.2f})"
+                success = False
+        else:
+            message = f"Deduction calculation failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Deduction Calculations", success, message, response)
+
+    def test_data_validation_payroll_structure(self):
+        """Verify payroll employee data structure matches frontend expectations"""
+        if not self.admin_token:
+            return self.log_test("Data Validation - Payroll Structure", False, "No admin token available")
+
+        success, response = self.make_request('GET', 'payroll/employees', token=self.admin_token)
+        
+        if success and response:
+            first_employee = response[0]
+            
+            # Check frontend expected structure
+            frontend_expected_fields = {
+                'id': str,
+                'employee_id': str,
+                'full_name': str,
+                'email': str,
+                'branch': str,
+                'position': str,
+                'department': str,
+                'salary': (int, float),
+                'is_minimum_wage': bool,
+                'tax_enabled': bool,
+                'leave_credits': int,
+                'allowances': dict,
+                'deductions': dict,
+                'status': str
+            }
+            
+            validation_errors = []
+            for field, expected_type in frontend_expected_fields.items():
+                if field not in first_employee:
+                    validation_errors.append(f"Missing field: {field}")
+                elif not isinstance(first_employee[field], expected_type):
+                    validation_errors.append(f"Wrong type for {field}: expected {expected_type}, got {type(first_employee[field])}")
+            
+            # Validate deductions structure
+            deductions = first_employee.get('deductions', {})
+            expected_deduction_keys = ['sss', 'phic', 'hdmf']
+            missing_deduction_keys = [key for key in expected_deduction_keys if key not in deductions]
+            
+            if missing_deduction_keys:
+                validation_errors.append(f"Missing deduction keys: {missing_deduction_keys}")
+            
+            # Validate allowances structure
+            allowances = first_employee.get('allowances', {})
+            expected_allowance_keys = ['mf', 'gas_allowance', 'load_allowance', 'housing_allowance']
+            missing_allowance_keys = [key for key in expected_allowance_keys if key not in allowances]
+            
+            if missing_allowance_keys:
+                validation_errors.append(f"Missing allowance keys: {missing_allowance_keys}")
+            
+            if not validation_errors:
+                message = f"Payroll data structure validation passed. All required fields present with correct types."
+            else:
+                message = f"Payroll data structure validation failed: {'; '.join(validation_errors)}"
+                success = False
+        else:
+            message = f"Failed to get payroll data for validation: {response.get('detail', 'No data') if isinstance(response, dict) else 'No response'}"
+            success = False
+        
+        return self.log_test("Data Validation - Payroll Structure", success, message, response)
+
+    def test_attendance_record_structure_for_analytics(self):
+        """Check attendance record structure for proper analytics calculation"""
+        if not self.admin_token:
+            return self.log_test("Data Validation - Attendance Structure", False, "No admin token available")
+
+        success, response = self.make_request('GET', 'attendance', token=self.admin_token)
+        
+        if success and response:
+            first_record = response[0]
+            
+            # Check fields needed for days absent calculation
+            analytics_required_fields = {
+                'id': str,
+                'user_id': str,
+                'user_name': str,
+                'type': str,  # time_in/time_out
+                'timestamp': str,
+                'status': str,  # equivalent to late_minutes indicator
+                'status_message': str  # equivalent to undertime_minutes details
+            }
+            
+            validation_errors = []
+            for field, expected_type in analytics_required_fields.items():
+                if field not in first_record:
+                    validation_errors.append(f"Missing field: {field}")
+                elif first_record[field] is not None and not isinstance(first_record[field], expected_type):
+                    validation_errors.append(f"Wrong type for {field}: expected {expected_type}, got {type(first_record[field])}")
+            
+            if not validation_errors:
+                # Check if status contains late/undertime information
+                status = first_record.get('status', '')
+                status_message = first_record.get('status_message', '')
+                
+                has_late_info = 'late' in status.lower() if status else False
+                has_undertime_info = 'undertime' in status.lower() if status else False
+                has_detailed_message = len(status_message) > 0 if status_message else False
+                
+                message = f"Attendance structure validation passed. Status info available: Late={has_late_info}, Undertime={has_undertime_info}, Detailed={has_detailed_message}"
+            else:
+                message = f"Attendance structure validation failed: {'; '.join(validation_errors)}"
+                success = False
+        else:
+            message = f"Failed to get attendance data for validation: {response.get('detail', 'No data') if isinstance(response, dict) else 'No response'}"
+            success = False
+        
+        return self.log_test("Data Validation - Attendance Structure", success, message, response)
+
+    def run_payroll_system_tests(self):
+        """Run all payroll system tests"""
+        print("💰 Starting Payroll System Comprehensive Testing")
+        print("=" * 70)
+        
+        print("\n🔐 Phase 1: Authentication & Permissions")
+        print("-" * 50)
+        self.test_admin_authentication()
+        
+        print("\n👥 Phase 2: Payroll Employee Management APIs")
+        print("-" * 50)
+        self.test_payroll_employees_get()
+        self.test_payroll_employee_update()
+        
+        print("\n📊 Phase 3: Attendance Analytics for Generate Tab")
+        print("-" * 50)
+        self.test_attendance_with_date_filtering()
+        
+        print("\n🧮 Phase 4: Payroll Calculations Backend")
+        print("-" * 50)
+        self.test_payroll_dashboard_stats()
+        self.test_payroll_calculation_endpoints()
+        self.test_deduction_calculations()
+        
+        print("\n✅ Phase 5: Data Validation")
+        print("-" * 50)
+        self.test_data_validation_payroll_structure()
+        self.test_attendance_record_structure_for_analytics()
+        
+        print("=" * 70)
+        print(f"🏁 Payroll System Tests Complete: {self.tests_passed}/{self.tests_run} passed")
+        
+        if self.tests_passed == self.tests_run:
+            print("✅ All payroll system tests PASSED!")
+        else:
+            print(f"❌ {self.tests_run - self.tests_passed} payroll system tests FAILED!")
+            
+        return self.tests_passed == self.tests_run
+
 class PasswordResetTester:
     def __init__(self, base_url="https://payroll-management.preview.emergentagent.com"):
         self.base_url = base_url

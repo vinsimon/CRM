@@ -3423,7 +3423,10 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
             {payrollAttendanceFilters.name && (
               <Button 
                 variant="outline"
-                onClick={() => setIsPayslipModalOpen(true)}
+                onClick={() => {
+                  setIsPayslipModalOpen(true);
+                  fetchAndCalculatePayslip();
+                }}
                 className="bg-green-50 border-green-200 text-green-700 hover:bg-green-100"
               >
                 <FileText className="h-4 w-4 mr-2" />

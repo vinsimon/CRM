@@ -322,6 +322,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const [showTaxInfoModal, setShowTaxInfoModal] = useState(false);
   const [showPhilHealthInfoModal, setShowPhilHealthInfoModal] = useState(false);
   const [showHDMFInfoModal, setShowHDMFInfoModal] = useState(false);
+  const [showSSSInfoModal, setShowSSSInfoModal] = useState(false);
   const [editingPayrollEmployee, setEditingPayrollEmployee] = useState(null);
   const [isEditPayrollDialogOpen, setIsEditPayrollDialogOpen] = useState(false);
   const [payrollData, setPayrollData] = useState({

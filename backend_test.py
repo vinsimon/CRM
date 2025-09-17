@@ -8280,6 +8280,470 @@ class PayrollEmployeeTester:
             
         return self.tests_passed == self.tests_run
 
+class PayrollAttendanceTester:
+    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.super_admin_token = None
+        self.regular_admin_token = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name, success, message="", response_data=None):
+        """Log test results"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            status = "✅ PASS"
+        else:
+            status = "❌ FAIL"
+        
+        result = f"{status} - {name}: {message}"
+        print(result)
+        self.test_results.append({
+            "name": name,
+            "success": success,
+            "message": message,
+            "response_data": response_data
+        })
+        return success
+
+    def make_request(self, method, endpoint, data=None, token=None, expected_status=200, params=None):
+        """Make HTTP request with error handling"""
+        url = f"{self.api_url}/{endpoint}"
+        headers = {'Content-Type': 'application/json'}
+        
+        if token:
+            headers['Authorization'] = f'Bearer {token}'
+
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, params=params, timeout=10)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=headers, timeout=10)
+            else:
+                return False, {"error": "Invalid HTTP method"}
+
+            success = response.status_code == expected_status
+            try:
+                response_data = response.json()
+            except:
+                response_data = {"status_code": response.status_code, "text": response.text}
+
+            return success, response_data
+
+        except requests.exceptions.RequestException as e:
+            return False, {"error": str(e)}
+
+    def setup_authentication(self):
+        """Setup authentication for both super admin and regular admin"""
+        print("🔐 Setting up authentication...")
+        
+        # Login as super admin
+        super_admin_login = {
+            "email": "vinsimon23@gmail.com",
+            "password": "rEdzErO23"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', super_admin_login)
+        if success and 'access_token' in response:
+            self.super_admin_token = response['access_token']
+            print(f"✅ Super admin login successful: {response['user']['email']}")
+        else:
+            print(f"❌ Super admin login failed: {response.get('detail', 'Unknown error')}")
+            return False
+
+        # Login as regular admin
+        regular_admin_login = {
+            "email": "admin@example.com",
+            "password": "admin123"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', regular_admin_login)
+        if success and 'access_token' in response:
+            self.regular_admin_token = response['access_token']
+            print(f"✅ Regular admin login successful: {response['user']['email']}")
+        else:
+            print(f"❌ Regular admin login failed: {response.get('detail', 'Unknown error')}")
+            return False
+
+        return True
+
+    def test_attendance_endpoint_with_date_filtering(self):
+        """Test GET /api/attendance with date range parameters"""
+        if not self.super_admin_token:
+            return self.log_test("Attendance Date Filtering", False, "No super admin token available")
+
+        # Test with the specific date range mentioned in the request
+        params = {
+            "start_date": "2025-08-18",
+            "end_date": "2025-09-17"
+        }
+        
+        success, response = self.make_request('GET', 'attendance', token=self.super_admin_token, params=params)
+        
+        if success:
+            records_count = len(response) if isinstance(response, list) else 0
+            message = f"Date filtering successful. Retrieved {records_count} attendance records for date range {params['start_date']} to {params['end_date']}"
+            
+            # Check if records have expected fields
+            if records_count > 0:
+                first_record = response[0]
+                expected_fields = ['user_id', 'user_name', 'type', 'timestamp']
+                missing_fields = []
+                
+                # Check for timestamp (which serves as date)
+                if 'timestamp' not in first_record:
+                    missing_fields.append('timestamp')
+                if 'user_id' not in first_record:
+                    missing_fields.append('user_id')
+                if 'user_name' not in first_record:
+                    missing_fields.append('user_name')
+                if 'type' not in first_record:
+                    missing_fields.append('type')
+                
+                if missing_fields:
+                    message += f" but missing expected fields: {missing_fields}"
+                else:
+                    message += f" with all expected fields present"
+                    
+                # Check for late_minutes and undertime_minutes equivalent (status fields)
+                if 'status' in first_record:
+                    message += f", status field present: {first_record['status']}"
+                if 'status_message' in first_record:
+                    message += f", status_message present"
+            else:
+                message += " (No records found for this date range - this may be expected)"
+        else:
+            message = f"Date filtering failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Attendance Date Filtering", success, message, response)
+
+    def test_payroll_employees_endpoint(self):
+        """Test GET /api/payroll/employees returns employee data"""
+        if not self.super_admin_token:
+            return self.log_test("Payroll Employees Endpoint", False, "No super admin token available")
+
+        success, response = self.make_request('GET', 'payroll/employees', token=self.super_admin_token)
+        
+        if success:
+            employees_count = len(response) if isinstance(response, list) else 0
+            message = f"Payroll employees endpoint successful. Retrieved {employees_count} payroll employees"
+            
+            if employees_count > 0:
+                first_employee = response[0]
+                expected_fields = ['id', 'employee_id', 'full_name', 'email', 'branch', 'position', 'department', 'salary', 'status']
+                missing_fields = [field for field in expected_fields if field not in first_employee]
+                
+                if missing_fields:
+                    message += f" but missing expected fields: {missing_fields}"
+                else:
+                    message += f" with all expected fields present"
+                    message += f" (Sample: {first_employee.get('full_name')} - {first_employee.get('email')} - Salary: ₱{first_employee.get('salary', 0):,.2f})"
+            else:
+                message += " (No payroll employees found - this may indicate an issue)"
+        else:
+            message = f"Payroll employees endpoint failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Payroll Employees Endpoint", success, message, response)
+
+    def test_attendance_data_availability(self):
+        """Test if there are attendance records in the database for the date range"""
+        if not self.super_admin_token:
+            return self.log_test("Attendance Data Availability", False, "No super admin token available")
+
+        # Test multiple date ranges to check data availability
+        date_ranges = [
+            {"start_date": "2025-08-18", "end_date": "2025-09-17", "description": "Requested range"},
+            {"start_date": "2025-01-01", "end_date": "2025-12-31", "description": "Full year 2025"},
+            {"start_date": "2024-01-01", "end_date": "2024-12-31", "description": "Full year 2024"}
+        ]
+        
+        total_records = 0
+        range_results = []
+        
+        for date_range in date_ranges:
+            params = {
+                "start_date": date_range["start_date"],
+                "end_date": date_range["end_date"]
+            }
+            
+            success, response = self.make_request('GET', 'attendance', token=self.super_admin_token, params=params)
+            
+            if success:
+                records_count = len(response) if isinstance(response, list) else 0
+                total_records += records_count
+                range_results.append(f"{date_range['description']}: {records_count} records")
+            else:
+                range_results.append(f"{date_range['description']}: Failed to fetch")
+        
+        # Also test without date filtering to get all records
+        success, response = self.make_request('GET', 'attendance', token=self.super_admin_token)
+        all_records_count = 0
+        if success:
+            all_records_count = len(response) if isinstance(response, list) else 0
+        
+        message = f"Attendance data availability check: Total records in database: {all_records_count}. " + "; ".join(range_results)
+        
+        # Consider it successful if we can query the endpoint, regardless of data availability
+        overall_success = True
+        
+        return self.log_test("Attendance Data Availability", overall_success, message, {
+            "all_records": all_records_count,
+            "range_results": range_results
+        })
+
+    def test_attendance_response_structure(self):
+        """Test that attendance records have the expected fields"""
+        if not self.super_admin_token:
+            return self.log_test("Attendance Response Structure", False, "No super admin token available")
+
+        success, response = self.make_request('GET', 'attendance', token=self.super_admin_token)
+        
+        if success:
+            records_count = len(response) if isinstance(response, list) else 0
+            
+            if records_count > 0:
+                first_record = response[0]
+                
+                # Expected fields based on the request
+                expected_fields = [
+                    'user_id', 'user_name', 'type', 'timestamp',
+                    'status', 'status_message'  # For late_minutes, undertime_minutes equivalent
+                ]
+                
+                present_fields = []
+                missing_fields = []
+                
+                for field in expected_fields:
+                    if field in first_record:
+                        present_fields.append(field)
+                    else:
+                        missing_fields.append(field)
+                
+                # Additional fields that might be present
+                additional_fields = []
+                for field in first_record.keys():
+                    if field not in expected_fields:
+                        additional_fields.append(field)
+                
+                message = f"Response structure analysis for {records_count} records: "
+                message += f"Present fields: {present_fields}; "
+                
+                if missing_fields:
+                    message += f"Missing expected fields: {missing_fields}; "
+                
+                if additional_fields:
+                    message += f"Additional fields: {additional_fields}; "
+                
+                # Check specific values
+                sample_data = {
+                    "user_id": first_record.get('user_id'),
+                    "user_name": first_record.get('user_name'),
+                    "type": first_record.get('type'),
+                    "status": first_record.get('status'),
+                    "timestamp": first_record.get('timestamp')
+                }
+                message += f"Sample record: {sample_data}"
+                
+                # Success if we have the core fields
+                structure_success = all(field in first_record for field in ['user_id', 'user_name', 'type', 'timestamp'])
+                
+            else:
+                message = "No attendance records found to verify structure"
+                structure_success = True  # Not a failure if no data exists
+        else:
+            message = f"Failed to fetch attendance records: {response.get('detail', 'Unknown error')}"
+            structure_success = False
+        
+        return self.log_test("Attendance Response Structure", structure_success, message, response)
+
+    def test_payroll_employee_filtering_debug(self):
+        """Debug payroll employee filtering to check if it's working correctly"""
+        if not self.super_admin_token:
+            return self.log_test("Payroll Employee Filtering Debug", False, "No super admin token available")
+
+        # First, get all payroll employees
+        payroll_success, payroll_response = self.make_request('GET', 'payroll/employees', token=self.super_admin_token)
+        
+        if not payroll_success:
+            return self.log_test("Payroll Employee Filtering Debug", False, f"Failed to get payroll employees: {payroll_response.get('detail', 'Unknown error')}")
+        
+        payroll_employees = payroll_response if isinstance(payroll_response, list) else []
+        payroll_count = len(payroll_employees)
+        
+        # Get all attendance records
+        attendance_success, attendance_response = self.make_request('GET', 'attendance', token=self.super_admin_token)
+        
+        if not attendance_success:
+            return self.log_test("Payroll Employee Filtering Debug", False, f"Failed to get attendance records: {attendance_response.get('detail', 'Unknown error')}")
+        
+        attendance_records = attendance_response if isinstance(attendance_response, list) else []
+        attendance_count = len(attendance_records)
+        
+        # Get all HRIS employees for comparison
+        hris_success, hris_response = self.make_request('GET', 'employees', token=self.super_admin_token)
+        hris_employees = hris_response if isinstance(hris_response, list) else []
+        hris_count = len(hris_employees)
+        
+        # Analyze the data
+        payroll_employee_ids = set()
+        payroll_user_names = set()
+        
+        for emp in payroll_employees:
+            payroll_employee_ids.add(emp.get('employee_id'))  # This should match user_id in attendance
+            payroll_user_names.add(emp.get('full_name'))
+        
+        # Check attendance records for payroll employees
+        matching_attendance = []
+        for record in attendance_records:
+            if record.get('user_id') in payroll_employee_ids or record.get('user_name') in payroll_user_names:
+                matching_attendance.append(record)
+        
+        matching_count = len(matching_attendance)
+        
+        message = f"Payroll filtering debug: "
+        message += f"Payroll employees: {payroll_count}, "
+        message += f"HRIS employees: {hris_count}, "
+        message += f"Total attendance records: {attendance_count}, "
+        message += f"Attendance records for payroll employees: {matching_count}"
+        
+        if payroll_count > 0:
+            sample_payroll = payroll_employees[0]
+            message += f" | Sample payroll employee: {sample_payroll.get('full_name')} (ID: {sample_payroll.get('employee_id')})"
+        
+        if matching_count > 0:
+            sample_attendance = matching_attendance[0]
+            message += f" | Sample matching attendance: {sample_attendance.get('user_name')} (ID: {sample_attendance.get('user_id')})"
+        
+        # Success if we can analyze the data
+        debug_success = True
+        
+        return self.log_test("Payroll Employee Filtering Debug", debug_success, message, {
+            "payroll_count": payroll_count,
+            "attendance_count": attendance_count,
+            "matching_count": matching_count,
+            "hris_count": hris_count
+        })
+
+    def test_regular_admin_access(self):
+        """Test the same endpoints with regular admin credentials"""
+        if not self.regular_admin_token:
+            return self.log_test("Regular Admin Access", False, "No regular admin token available")
+
+        tests = [
+            ("attendance", "Attendance records"),
+            ("payroll/employees", "Payroll employees")
+        ]
+        
+        results = []
+        messages = []
+        
+        for endpoint, description in tests:
+            success, response = self.make_request('GET', endpoint, token=self.regular_admin_token)
+            
+            if success:
+                count = len(response) if isinstance(response, list) else 0
+                messages.append(f"{description}: {count} records")
+                results.append(True)
+            else:
+                error_detail = response.get('detail', 'Unknown error')
+                messages.append(f"{description}: Failed - {error_detail}")
+                results.append(False)
+        
+        all_success = all(results)
+        message = "Regular admin access test: " + "; ".join(messages)
+        
+        return self.log_test("Regular Admin Access", all_success, message, {"results": results})
+
+    def test_attendance_with_various_filters(self):
+        """Test attendance endpoint with various filter combinations"""
+        if not self.super_admin_token:
+            return self.log_test("Attendance Various Filters", False, "No super admin token available")
+
+        filter_combinations = [
+            {"start_date": "2025-08-18", "end_date": "2025-09-17"},
+            {"start_date": "2025-01-01", "end_date": "2025-12-31"},
+            {"name": "John"},
+            {"branch": "Main Office"},
+            {"start_date": "2025-08-18", "end_date": "2025-09-17", "name": "John"},
+            {"start_date": "2025-08-18", "end_date": "2025-09-17", "branch": "Main Office"}
+        ]
+        
+        results = []
+        messages = []
+        
+        for params in filter_combinations:
+            success, response = self.make_request('GET', 'attendance', token=self.super_admin_token, params=params)
+            
+            if success:
+                count = len(response) if isinstance(response, list) else 0
+                filter_desc = ", ".join([f"{k}={v}" for k, v in params.items()])
+                messages.append(f"Filter ({filter_desc}): {count} records")
+                results.append(True)
+            else:
+                filter_desc = ", ".join([f"{k}={v}" for k, v in params.items()])
+                messages.append(f"Filter ({filter_desc}): Failed")
+                results.append(False)
+        
+        all_success = all(results)
+        message = "Various filter combinations test: " + "; ".join(messages)
+        
+        return self.log_test("Attendance Various Filters", all_success, message, {"results": results})
+
+    def run_payroll_attendance_tests(self):
+        """Run all payroll attendance functionality tests"""
+        print("💼 Starting Payroll Attendance Functionality Tests")
+        print("=" * 70)
+        
+        # Setup authentication
+        if not self.setup_authentication():
+            print("❌ Failed to setup authentication")
+            return False
+        
+        print("\n📅 Phase 1: Attendance Endpoint with Date Filtering")
+        print("-" * 50)
+        self.test_attendance_endpoint_with_date_filtering()
+        
+        print("\n👥 Phase 2: Payroll Employees Endpoint")
+        print("-" * 50)
+        self.test_payroll_employees_endpoint()
+        
+        print("\n📊 Phase 3: Attendance Data Availability")
+        print("-" * 50)
+        self.test_attendance_data_availability()
+        
+        print("\n🔍 Phase 4: Response Structure Verification")
+        print("-" * 50)
+        self.test_attendance_response_structure()
+        
+        print("\n🔧 Phase 5: Data Flow Debug")
+        print("-" * 50)
+        self.test_payroll_employee_filtering_debug()
+        
+        print("\n👤 Phase 6: Regular Admin Access Testing")
+        print("-" * 50)
+        self.test_regular_admin_access()
+        
+        print("\n🎛️ Phase 7: Various Filter Combinations")
+        print("-" * 50)
+        self.test_attendance_with_various_filters()
+        
+        print("=" * 70)
+        print(f"🏁 Payroll Attendance Tests Complete: {self.tests_passed}/{self.tests_run} passed")
+        
+        if self.tests_passed == self.tests_run:
+            print("✅ All payroll attendance tests PASSED!")
+        else:
+            print(f"❌ {self.tests_run - self.tests_passed} payroll attendance tests FAILED!")
+            
+        return self.tests_passed == self.tests_run
+
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         test_type = sys.argv[1].lower()

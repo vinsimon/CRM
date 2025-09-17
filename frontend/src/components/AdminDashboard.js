@@ -3641,7 +3641,12 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setIsEditDialogOpen(false)}
+                  onClick={() => {
+                    setIsEditDialogOpen(false);
+                    setSelectedEmployee(null);
+                    setNewPassword('');
+                    setConfirmPassword('');
+                  }}
                 >
                   Cancel
                 </Button>

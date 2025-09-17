@@ -528,9 +528,13 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     // Group records by employee and date
     const employeeAttendance = {};
     
+    console.log('Processing attendance records:', attendanceRecords.length);
+    
     attendanceRecords.forEach(record => {
-      const recordDate = record.date;
+      const recordDate = record.date; // Use the date as provided from backend
       const employeeId = record.user_id;
+      
+      console.log(`Processing record: ${record.user_name} - ${recordDate} - ${record.type}`);
       
       if (!employeeAttendance[employeeId]) {
         employeeAttendance[employeeId] = {};
@@ -547,6 +551,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
       // Mark as present if there's a time_in record
       if (record.type === 'time_in') {
         employeeAttendance[employeeId][recordDate].present = true;
+        console.log(`Marked ${record.user_name} present on ${recordDate}`);
         
         // Calculate late minutes
         if (record.late_minutes > 0) {
@@ -560,35 +565,42 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
       }
     });
 
-    // Calculate analytics
+    // Calculate analytics - count actual present days from attendance records
     let totalDaysPresent = 0;
     let totalDaysAbsent = 0;
     let totalMinutesLate = 0;
     let totalMinutesUndertime = 0;
     
-    const employeeIds = Object.keys(employeeAttendance);
+    // Get payroll employee IDs for proper counting
+    const payrollEmployeeIds = payrollEmployees.map(emp => emp.employee_id);
+    console.log('Payroll employee IDs for analytics:', payrollEmployeeIds);
     
-    employeeIds.forEach(employeeId => {
-      const employeeDates = employeeAttendance[employeeId];
+    // Count present days directly from attendance records
+    payrollEmployeeIds.forEach(employeeId => {
+      const employeeDates = employeeAttendance[employeeId] || {};
+      const presentDates = Object.keys(employeeDates).filter(date => employeeDates[date].present);
       
-      // Check each working day in the date range
-      let currentDate = new Date(startDate);
-      while (currentDate <= endDate) {
-        const dayOfWeek = currentDate.getDay();
-        if (dayOfWeek !== 0 && dayOfWeek !== 6) { // Working day
-          const dateStr = currentDate.toISOString().split('T')[0];
-          
-          if (employeeDates[dateStr] && employeeDates[dateStr].present) {
-            totalDaysPresent++;
-            totalMinutesLate += employeeDates[dateStr].late_minutes;
-            totalMinutesUndertime += employeeDates[dateStr].undertime_minutes;
-          } else {
-            totalDaysAbsent++;
-          }
-        }
-        currentDate.setDate(currentDate.getDate() + 1);
-      }
+      console.log(`Employee ${employeeId}: Present on ${presentDates.length} days:`, presentDates);
+      
+      presentDates.forEach(date => {
+        totalDaysPresent++;
+        totalMinutesLate += employeeDates[date].late_minutes || 0;
+        totalMinutesUndertime += employeeDates[date].undertime_minutes || 0;
+      });
     });
+    
+    // Calculate total expected days (payroll employees × working days)
+    const totalExpectedDays = payrollEmployeeIds.length * workingDays;
+    totalDaysAbsent = totalExpectedDays - totalDaysPresent;
+    
+    console.log('Analytics Summary:');
+    console.log(`- Payroll employees: ${payrollEmployees.length}`);
+    console.log(`- Working days in range: ${workingDays}`);
+    console.log(`- Total expected days: ${totalExpectedDays}`);
+    console.log(`- Days present: ${totalDaysPresent}`);
+    console.log(`- Days absent: ${totalDaysAbsent}`);
+    console.log(`- Late minutes: ${totalMinutesLate}`);
+    console.log(`- Undertime minutes: ${totalMinutesUndertime}`);
 
     setPayrollAttendanceAnalytics({
       total_employees: payrollEmployees.length,

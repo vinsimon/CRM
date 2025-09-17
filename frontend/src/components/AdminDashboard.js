@@ -423,6 +423,56 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     fetchPayrollStats();
   }, [user.is_super_admin]);
 
+  const recalculateDeductions = () => {
+    if (!payrollEmployeeData) return;
+
+    const basicSalary = calculatedPayslip.basicSalary;
+    const dailyRate = calculatedPayslip.dailyRate;
+
+    // Recalculate government deductions based on current toggle states
+    let sssDeduction = 0;
+    let phicDeduction = 0;
+    let hdmfDeduction = 0;
+    let taxDeduction = 0;
+
+    if (payslipDeductions.sss) {
+      sssDeduction = Math.min(basicSalary * 0.045, 1125);
+    }
+
+    if (payslipDeductions.phic) {
+      phicDeduction = Math.min(basicSalary * 0.05, 5000);
+    }
+
+    if (payslipDeductions.hdmf) {
+      hdmfDeduction = Math.min(basicSalary * 0.02, 100);
+    }
+
+    if (payslipDeductions.tax && !payrollEmployeeData.is_minimum_wage) {
+      const taxableIncome = basicSalary - sssDeduction - phicDeduction - hdmfDeduction;
+      if (taxableIncome > 20833) {
+        taxDeduction = (taxableIncome - 20833) * 0.20;
+      }
+    }
+
+    const updatedDeductions = {
+      ...calculatedPayslip.deductions,
+      sss: sssDeduction,
+      phic: phicDeduction,
+      hdmf: hdmfDeduction,
+      tax: taxDeduction
+    };
+
+    const totalDeductions = Object.values(updatedDeductions).reduce((sum, val) => sum + val, 0);
+    const netPay = calculatedPayslip.grossPay - totalDeductions;
+
+    setCalculatedPayslip({
+      ...calculatedPayslip,
+      deductions: updatedDeductions,
+      totalDeductions,
+      netPay: Math.max(0, netPay)
+    });
+  };
+
   const fetchAndCalculatePayslip = async () => {
     if (!payrollAttendanceFilters.name.trim()) {
       toast.error('Please enter an employee name or ID');

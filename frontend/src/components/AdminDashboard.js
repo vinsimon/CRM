@@ -2661,8 +2661,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
               <div className="max-h-40 overflow-y-auto border rounded-lg">
                 {payrollEmployees
                   .filter(emp => 
-                    emp.full_name.toLowerCase().includes(payslipFilters.employee_query.toLowerCase()) ||
-                    emp.employee_id.toLowerCase().includes(payslipFilters.employee_query.toLowerCase())
+                    (emp.full_name?.toLowerCase().includes(payslipFilters.employee_query.toLowerCase())) ||
+                    (emp.employee_id?.toLowerCase().includes(payslipFilters.employee_query.toLowerCase()))
                   )
                   .map(employee => (
                     <div

@@ -3597,6 +3597,235 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     </div>
   );
 
+  // Employee Running Status Content
+  const renderEmployeeRunningStatus = () => (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-gray-900">Employee Running Status</h2>
+        <p className="text-gray-600">View comprehensive running statistics for individual employees</p>
+      </div>
+
+      {/* Employee Search */}
+      <Card className="glass shadow-lg border-0">
+        <CardHeader>
+          <CardTitle>Search Employee</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label>Employee Name or ID Number</Label>
+            <Input
+              placeholder="Enter employee name or ID number to view statistics..."
+              value={employeeStatusFilters.employee_query}
+              onChange={(e) => setEmployeeStatusFilters({
+                ...employeeStatusFilters, 
+                employee_query: e.target.value
+              })}
+            />
+          </div>
+          
+          {employeeStatusFilters.employee_query && (
+            <div className="space-y-2">
+              <Label>Search Results</Label>
+              <div className="max-h-40 overflow-y-auto border rounded-lg">
+                {employees
+                  .filter(emp => 
+                    (emp.full_name?.toLowerCase().includes(employeeStatusFilters.employee_query.toLowerCase())) ||
+                    (emp.employee_id?.toLowerCase().includes(employeeStatusFilters.employee_query.toLowerCase()))
+                  )
+                  .map(employee => (
+                    <div
+                      key={employee.id}
+                      onClick={() => {
+                        setSelectedStatusEmployee(employee);
+                        calculateEmployeeRunningStats(employee);
+                      }}
+                      className={`p-3 cursor-pointer hover:bg-gray-50 border-b ${
+                        selectedStatusEmployee?.id === employee.id ? 'bg-indigo-50' : ''
+                      }`}
+                    >
+                      <div className="font-medium">{employee.full_name}</div>
+                      <div className="text-sm text-gray-500">
+                        ID: {employee.employee_id} | {employee.email} | {employee.branch}
+                      </div>
+                    </div>
+                  ))
+                }
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Employee Running Statistics */}
+      {!selectedStatusEmployee ? (
+        <Card className="glass shadow-lg border-0">
+          <CardContent className="py-12">
+            <div className="text-center">
+              <BarChart3 className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No Employee Selected</h3>
+              <p className="text-gray-500">Please search and select an employee to view their running status</p>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-6">
+          {/* Employee Info Header */}
+          <Card className="glass shadow-lg border-0 bg-indigo-50 border-indigo-200">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-4">
+                <div className="flex-shrink-0">
+                  <div className="w-16 h-16 bg-indigo-600 rounded-full flex items-center justify-center">
+                    <span className="text-2xl font-bold text-white">
+                      {selectedStatusEmployee.full_name?.charAt(0).toUpperCase()}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-xl font-bold text-indigo-800">{selectedStatusEmployee.full_name}</h3>
+                  <p className="text-indigo-600">ID: {selectedStatusEmployee.employee_id}</p>
+                  <p className="text-indigo-600">{selectedStatusEmployee.email}</p>
+                  <p className="text-indigo-600">Branch: {selectedStatusEmployee.branch}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Running Statistics Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* Present Days */}
+            <Card className="bg-green-50 border-green-200">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-green-700">Total Present Days</p>
+                    <p className="text-3xl font-bold text-green-900">{employeeRunningStats.present_days}</p>
+                    <p className="text-xs text-green-600">Overall attendance</p>
+                  </div>
+                  <CalendarCheck className="h-8 w-8 text-green-600" />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Absent Days */}
+            <Card className="bg-red-50 border-red-200">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-red-700">Total Absent Days</p>
+                    <p className="text-3xl font-bold text-red-900">{employeeRunningStats.absent_days}</p>
+                    <p className="text-xs text-red-600">Days missed</p>
+                  </div>
+                  <Calendar className="h-8 w-8 text-red-600" />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Late Minutes */}
+            <Card className="bg-orange-50 border-orange-200">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-orange-700">Total Late Minutes</p>
+                    <p className="text-3xl font-bold text-orange-900">{employeeRunningStats.total_lates}</p>
+                    <p className="text-xs text-orange-600">≈ {Math.round(employeeRunningStats.total_lates / 60 * 100) / 100} hours</p>
+                  </div>
+                  <Clock className="h-8 w-8 text-orange-600" />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Undertime Minutes */}
+            <Card className="bg-purple-50 border-purple-200">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-purple-700">Total Undertime Minutes</p>
+                    <p className="text-3xl font-bold text-purple-900">{employeeRunningStats.total_undertime}</p>
+                    <p className="text-xs text-purple-600">≈ {Math.round(employeeRunningStats.total_undertime / 60 * 100) / 100} hours</p>
+                  </div>
+                  <Clock className="h-8 w-8 text-purple-600" />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Total Deductions */}
+            <Card className="bg-gray-50 border-gray-200">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-gray-700">Total Deductions</p>
+                    <p className="text-3xl font-bold text-gray-900">₱{employeeRunningStats.total_deductions.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</p>
+                    <p className="text-xs text-gray-600">All deductions combined</p>
+                  </div>
+                  <FileText className="h-8 w-8 text-gray-600" />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Net Salary */}
+            <Card className="bg-blue-50 border-blue-200">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-blue-700">Net Salary</p>
+                    <p className="text-3xl font-bold text-blue-900">₱{employeeRunningStats.net_salary.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</p>
+                    <p className="text-xs text-blue-600">After all deductions</p>
+                  </div>
+                  <Users className="h-8 w-8 text-blue-600" />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Summary Card */}
+          <Card className="bg-gradient-to-r from-indigo-50 to-purple-50 border-indigo-200">
+            <CardHeader>
+              <CardTitle className="text-indigo-800">Employee Performance Summary</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <h4 className="font-semibold text-indigo-700 mb-2">Attendance Overview</h4>
+                  <div className="space-y-1 text-sm">
+                    <p className="flex justify-between">
+                      <span>Present Days:</span>
+                      <span className="font-medium text-green-600">{employeeRunningStats.present_days}</span>
+                    </p>
+                    <p className="flex justify-between">
+                      <span>Absent Days:</span>
+                      <span className="font-medium text-red-600">{employeeRunningStats.absent_days}</span>
+                    </p>
+                    <p className="flex justify-between">
+                      <span>Attendance Rate:</span>
+                      <span className="font-medium text-indigo-600">
+                        {employeeRunningStats.present_days + employeeRunningStats.absent_days > 0 
+                          ? Math.round((employeeRunningStats.present_days / (employeeRunningStats.present_days + employeeRunningStats.absent_days)) * 100) 
+                          : 0}%
+                      </span>
+                    </p>
+                  </div>
+                </div>
+                <div>
+                  <h4 className="font-semibold text-indigo-700 mb-2">Financial Overview</h4>
+                  <div className="space-y-1 text-sm">
+                    <p className="flex justify-between">
+                      <span>Total Deductions:</span>
+                      <span className="font-medium text-red-600">₱{employeeRunningStats.total_deductions.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </p>
+                    <p className="flex justify-between">
+                      <span>Net Salary:</span>
+                      <span className="font-medium text-green-600">₱{employeeRunningStats.net_salary.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+
   // Employees Content
   const renderEmployees = () => (
     <div className="h-full flex flex-col">

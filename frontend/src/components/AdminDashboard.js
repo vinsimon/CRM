@@ -4438,6 +4438,107 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         </DialogContent>
       </Dialog>
 
+      {/* SSS Information Modal */}
+      <Dialog open={showSSSInfoModal} onOpenChange={setShowSSSInfoModal}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold text-blue-700">
+              SSS Deduction Brackets (2025)
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+              <h3 className="font-semibold text-blue-800 mb-3">Monthly SSS Deduction (Employee Share):</h3>
+              <p className="text-sm text-blue-700 mb-4">
+                SSS deduction is based on salary brackets. Find your salary range below to see your monthly contribution.
+              </p>
+              
+              {/* SSS Brackets Table */}
+              <div className="bg-white rounded-lg border border-blue-200 overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-blue-100">
+                    <tr>
+                      <th className="px-4 py-3 text-left text-blue-800 font-semibold">Salary Range</th>
+                      <th className="px-4 py-3 text-center text-blue-800 font-semibold">Employee Deduction</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-blue-100">
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">Below ₱5,250</td><td className="px-4 py-2 text-center font-medium">₱250</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱5,250 - ₱5,749.99</td><td className="px-4 py-2 text-center font-medium">₱275</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱5,750 - ₱6,249.99</td><td className="px-4 py-2 text-center font-medium">₱300</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱6,250 - ₱6,749.99</td><td className="px-4 py-2 text-center font-medium">₱325</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱6,750 - ₱7,249.99</td><td className="px-4 py-2 text-center font-medium">₱350</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱7,250 - ₱7,749.99</td><td className="px-4 py-2 text-center font-medium">₱375</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱7,750 - ₱8,249.99</td><td className="px-4 py-2 text-center font-medium">₱400</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱8,250 - ₱8,749.99</td><td className="px-4 py-2 text-center font-medium">₱425</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱8,750 - ₱9,249.99</td><td className="px-4 py-2 text-center font-medium">₱450</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱9,250 - ₱9,749.99</td><td className="px-4 py-2 text-center font-medium">₱475</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱9,750 - ₱10,249.99</td><td className="px-4 py-2 text-center font-medium">₱500</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱10,250 - ₱10,749.99</td><td className="px-4 py-2 text-center font-medium">₱525</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱10,750 - ₱11,249.99</td><td className="px-4 py-2 text-center font-medium">₱550</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱11,250 - ₱11,749.99</td><td className="px-4 py-2 text-center font-medium">₱575</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱11,750 - ₱12,249.99</td><td className="px-4 py-2 text-center font-medium">₱600</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱12,250 - ₱12,749.99</td><td className="px-4 py-2 text-center font-medium">₱625</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱12,750 - ₱13,249.99</td><td className="px-4 py-2 text-center font-medium">₱650</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱13,250 - ₱13,749.99</td><td className="px-4 py-2 text-center font-medium">₱675</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱13,750 - ₱14,249.99</td><td className="px-4 py-2 text-center font-medium">₱700</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱14,250 - ₱14,749.99</td><td className="px-4 py-2 text-center font-medium">₱725</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱14,750 - ₱15,249.99</td><td className="px-4 py-2 text-center font-medium">₱750</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱15,250 - ₱15,749.99</td><td className="px-4 py-2 text-center font-medium">₱775</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱15,750 - ₱16,249.99</td><td className="px-4 py-2 text-center font-medium">₱800</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱16,250 - ₱16,749.99</td><td className="px-4 py-2 text-center font-medium">₱825</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱16,750 - ₱17,249.99</td><td className="px-4 py-2 text-center font-medium">₱850</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱17,250 - ₱17,749.99</td><td className="px-4 py-2 text-center font-medium">₱875</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱17,750 - ₱18,249.99</td><td className="px-4 py-2 text-center font-medium">₱900</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱18,250 - ₱18,749.99</td><td className="px-4 py-2 text-center font-medium">₱925</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱18,750 - ₱19,249.99</td><td className="px-4 py-2 text-center font-medium">₱950</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱19,250 - ₱19,749.99</td><td className="px-4 py-2 text-center font-medium">₱975</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱19,750 - ₱20,249.99</td><td className="px-4 py-2 text-center font-medium">₱1,000</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱20,250 - ₱20,749.99</td><td className="px-4 py-2 text-center font-medium">₱1,025</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱20,750 - ₱21,249.99</td><td className="px-4 py-2 text-center font-medium">₱1,050</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱21,250 - ₱21,749.99</td><td className="px-4 py-2 text-center font-medium">₱1,075</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱21,750 - ₱22,249.99</td><td className="px-4 py-2 text-center font-medium">₱1,100</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱22,250 - ₱22,749.99</td><td className="px-4 py-2 text-center font-medium">₱1,125</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱22,750 - ₱23,249.99</td><td className="px-4 py-2 text-center font-medium">₱1,150</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱23,250 - ₱23,749.99</td><td className="px-4 py-2 text-center font-medium">₱1,175</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱23,750 - ₱24,249.99</td><td className="px-4 py-2 text-center font-medium">₱1,200</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱24,250 - ₱24,749.99</td><td className="px-4 py-2 text-center font-medium">₱1,225</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱24,750 - ₱25,249.99</td><td className="px-4 py-2 text-center font-medium">₱1,250</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱25,250 - ₱25,749.99</td><td className="px-4 py-2 text-center font-medium">₱1,275</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱25,750 - ₱26,249.99</td><td className="px-4 py-2 text-center font-medium">₱1,300</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱26,250 - ₱26,749.99</td><td className="px-4 py-2 text-center font-medium">₱1,325</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱26,750 - ₱27,249.99</td><td className="px-4 py-2 text-center font-medium">₱1,350</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱27,250 - ₱27,749.99</td><td className="px-4 py-2 text-center font-medium">₱1,375</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱27,750 - ₱28,249.99</td><td className="px-4 py-2 text-center font-medium">₱1,400</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱28,250 - ₱28,749.99</td><td className="px-4 py-2 text-center font-medium">₱1,425</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱28,750 - ₱29,249.99</td><td className="px-4 py-2 text-center font-medium">₱1,450</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱29,250 - ₱29,749.99</td><td className="px-4 py-2 text-center font-medium">₱1,475</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱29,750 - ₱30,249.99</td><td className="px-4 py-2 text-center font-medium">₱1,500</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱30,250 - ₱30,749.99</td><td className="px-4 py-2 text-center font-medium">₱1,525</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱30,750 - ₱31,249.99</td><td className="px-4 py-2 text-center font-medium">₱1,550</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱31,250 - ₱31,749.99</td><td className="px-4 py-2 text-center font-medium">₱1,575</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱31,750 - ₱32,249.99</td><td className="px-4 py-2 text-center font-medium">₱1,600</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱32,250 - ₱32,749.99</td><td className="px-4 py-2 text-center font-medium">₱1,625</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱32,750 - ₱33,249.99</td><td className="px-4 py-2 text-center font-medium">₱1,650</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱33,250 - ₱33,749.99</td><td className="px-4 py-2 text-center font-medium">₱1,675</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱33,750 - ₱34,249.99</td><td className="px-4 py-2 text-center font-medium">₱1,700</td></tr>
+                    <tr className="hover:bg-blue-50"><td className="px-4 py-2">₱34,250 - ₱34,749.99</td><td className="px-4 py-2 text-center font-medium">₱1,725</td></tr>
+                    <tr className="hover:bg-blue-50 bg-blue-200"><td className="px-4 py-2 font-semibold">₱34,750 and above</td><td className="px-4 py-2 text-center font-bold">₱1,750</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              
+              <p className="text-xs text-blue-600 mt-3 italic">
+                * SSS deduction is applied monthly only when "SSS" is enabled
+              </p>
+              <p className="text-xs text-blue-600 mt-1 italic">
+                * Deduction amount is based on gross salary (before other deductions)
+              </p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* PhilHealth Information Modal */}
       <Dialog open={showPhilHealthInfoModal} onOpenChange={setShowPhilHealthInfoModal}>
         <DialogContent className="max-w-2xl">

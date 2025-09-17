@@ -62,6 +62,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const [isCreateAdminDialogOpen, setIsCreateAdminDialogOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [selectedAdmin, setSelectedAdmin] = useState(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [newEmployee, setNewEmployee] = useState({
     email: '',
     password: '',

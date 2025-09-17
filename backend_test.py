@@ -9636,7 +9636,7 @@ if __name__ == "__main__":
         elif test_type == "payroll":
             print("💰 Running Payroll System Tests Only")
             tester = PayrollSystemTester()
-            success = tester.run_payroll_tests()
+            success = tester.run_payroll_system_tests()
             sys.exit(0 if success else 1)
             
         elif test_type == "permissions":

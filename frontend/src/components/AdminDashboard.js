@@ -2739,7 +2739,19 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                       )}
                     </label>
                   </div>
-                  <Label htmlFor="phic" className="cursor-pointer">PhilHealth</Label>
+                  <div className="flex items-center space-x-2">
+                    <Label htmlFor="phic" className="cursor-pointer">PhilHealth</Label>
+                    <button
+                      type="button"
+                      onClick={() => setShowPhilHealthInfoModal(true)}
+                      className="flex items-center justify-center w-4 h-4 rounded-full bg-red-100 hover:bg-red-200 text-red-600 transition-colors duration-200"
+                      title="View PhilHealth Deduction Formula"
+                    >
+                      <svg className="w-2 h-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clipRule="evenodd" />
+                      </svg>
+                    </button>
+                  </div>
                 </div>
 
                 {/* HDMF Deduction */}
@@ -2770,7 +2782,19 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                       )}
                     </label>
                   </div>
-                  <Label htmlFor="hdmf" className="cursor-pointer">HDMF (Pag-IBIG)</Label>
+                  <div className="flex items-center space-x-2">
+                    <Label htmlFor="hdmf" className="cursor-pointer">HDMF (Pag-IBIG)</Label>
+                    <button
+                      type="button"
+                      onClick={() => setShowHDMFInfoModal(true)}
+                      className="flex items-center justify-center w-4 h-4 rounded-full bg-purple-100 hover:bg-purple-200 text-purple-600 transition-colors duration-200"
+                      title="View HDMF Deduction Information"
+                    >
+                      <svg className="w-2 h-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clipRule="evenodd" />
+                      </svg>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

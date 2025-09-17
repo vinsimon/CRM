@@ -2397,6 +2397,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                     employee_id: '',
                     salary: '',
                     is_minimum_wage: false,
+                    tax_enabled: true, // Reset to default (enabled)
                     leave_credits: '',
                     allowances: { mf: '', gas_allowance: '', load_allowance: '', housing_allowance: '' },
                     deductions: { sss: false, phic: false, hdmf: false }

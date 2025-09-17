@@ -1332,6 +1332,141 @@ def calculate_per_minute_deduction(salary: float) -> float:
     """
     return salary / 8 / 60
 
+def calculate_sss_deduction(gross_salary: float) -> float:
+    """
+    Calculate SSS deduction based on salary brackets (Employee share)
+    
+    Args:
+        gross_salary: Monthly gross salary amount
+    
+    Returns:
+        SSS deduction amount (employee share)
+    """
+    # SSS Brackets for 2025 (Employee Share)
+    if gross_salary < 5250:
+        return 250.0
+    elif gross_salary < 5750:
+        return 275.0
+    elif gross_salary < 6250:
+        return 300.0
+    elif gross_salary < 6750:
+        return 325.0
+    elif gross_salary < 7250:
+        return 350.0
+    elif gross_salary < 7750:
+        return 375.0
+    elif gross_salary < 8250:
+        return 400.0
+    elif gross_salary < 8750:
+        return 425.0
+    elif gross_salary < 9250:
+        return 450.0
+    elif gross_salary < 9750:
+        return 475.0
+    elif gross_salary < 10250:
+        return 500.0
+    elif gross_salary < 10750:
+        return 525.0
+    elif gross_salary < 11250:
+        return 550.0
+    elif gross_salary < 11750:
+        return 575.0
+    elif gross_salary < 12250:
+        return 600.0
+    elif gross_salary < 12750:
+        return 625.0
+    elif gross_salary < 13250:
+        return 650.0
+    elif gross_salary < 13750:
+        return 675.0
+    elif gross_salary < 14250:
+        return 700.0
+    elif gross_salary < 14750:
+        return 725.0
+    elif gross_salary < 15250:
+        return 750.0
+    elif gross_salary < 15750:
+        return 775.0
+    elif gross_salary < 16250:
+        return 800.0
+    elif gross_salary < 16750:
+        return 825.0
+    elif gross_salary < 17250:
+        return 850.0
+    elif gross_salary < 17750:
+        return 875.0
+    elif gross_salary < 18250:
+        return 900.0
+    elif gross_salary < 18750:
+        return 925.0
+    elif gross_salary < 19250:
+        return 950.0
+    elif gross_salary < 19750:
+        return 975.0
+    elif gross_salary < 20250:
+        return 1000.0
+    elif gross_salary < 20750:
+        return 1025.0
+    elif gross_salary < 21250:
+        return 1050.0
+    elif gross_salary < 21750:
+        return 1075.0
+    elif gross_salary < 22250:
+        return 1100.0
+    elif gross_salary < 22750:
+        return 1125.0
+    elif gross_salary < 23250:
+        return 1150.0
+    elif gross_salary < 23750:
+        return 1175.0
+    elif gross_salary < 24250:
+        return 1200.0
+    elif gross_salary < 24750:
+        return 1225.0
+    elif gross_salary < 25250:
+        return 1250.0
+    elif gross_salary < 25750:
+        return 1275.0
+    elif gross_salary < 26250:
+        return 1300.0
+    elif gross_salary < 26750:
+        return 1325.0
+    elif gross_salary < 27250:
+        return 1350.0
+    elif gross_salary < 27750:
+        return 1375.0
+    elif gross_salary < 28250:
+        return 1400.0
+    elif gross_salary < 28750:
+        return 1425.0
+    elif gross_salary < 29250:
+        return 1450.0
+    elif gross_salary < 29750:
+        return 1475.0
+    elif gross_salary < 30250:
+        return 1500.0
+    elif gross_salary < 30750:
+        return 1525.0
+    elif gross_salary < 31250:
+        return 1550.0
+    elif gross_salary < 31750:
+        return 1575.0
+    elif gross_salary < 32250:
+        return 1600.0
+    elif gross_salary < 32750:
+        return 1625.0
+    elif gross_salary < 33250:
+        return 1650.0
+    elif gross_salary < 33750:
+        return 1675.0
+    elif gross_salary < 34250:
+        return 1700.0
+    elif gross_salary < 34750:
+        return 1725.0
+    else:  # 34750 and above
+        return 1750.0
+
+
 def calculate_monthly_tax(net_salary: float, tax_enabled: bool = True) -> float:
     """
     Calculate monthly withholding tax based on BIR tax brackets (effective January 1, 2023)

@@ -2943,8 +2943,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const renderPayrollAttendance = () => (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-gray-900">Attendance Report</h2>
-        <p className="text-gray-600">View attendance data with late and undertime tracking</p>
+        <h2 className="text-2xl font-bold text-gray-900">Generate Payroll Report</h2>
+        <p className="text-gray-600">Generate attendance data and payslips with late and undertime tracking</p>
       </div>
 
       {/* Filters */}
@@ -2955,9 +2955,9 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-              <Label>Employee Name</Label>
+              <Label>Employee Name or ID#</Label>
               <Input
-                placeholder="Enter employee name"
+                placeholder="Enter employee name or ID"
                 value={payrollAttendanceFilters.name}
                 onChange={(e) => setPayrollAttendanceFilters({
                   ...payrollAttendanceFilters, 
@@ -3022,12 +3022,19 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
             </Button>
             <Button variant="outline">
               <Download className="h-4 w-4 mr-2" />
-              Download PDF
+              Export
             </Button>
-            <Button variant="outline">
-              <FileDown className="h-4 w-4 mr-2" />
-              Export CSV
-            </Button>
+            {/* Payslip Button - Only show when name/ID filter is filled */}
+            {payrollAttendanceFilters.name && (
+              <Button 
+                variant="outline"
+                onClick={() => setIsPayslipModalOpen(true)}
+                className="bg-green-50 border-green-200 text-green-700 hover:bg-green-100"
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                Payslip
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>

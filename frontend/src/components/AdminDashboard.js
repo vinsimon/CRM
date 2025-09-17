@@ -316,6 +316,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   });
   const [searchEmployeeQuery, setSearchEmployeeQuery] = useState('');
   const [selectedHRISEmployee, setSelectedHRISEmployee] = useState(null);
+  const [showTaxInfoModal, setShowTaxInfoModal] = useState(false);
   const [payrollData, setPayrollData] = useState({
     employee_id: '',
     salary: '',

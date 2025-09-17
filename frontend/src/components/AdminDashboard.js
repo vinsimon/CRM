@@ -2908,15 +2908,191 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
       {/* Results */}
       <Card className="glass shadow-lg border-0">
         <CardContent>
-          {!payrollAttendanceFilters.name && !payrollAttendanceFilters.start_date ? (
+          {!payrollAttendanceFilters.start_date || !payrollAttendanceFilters.end_date ? (
             <div className="text-center py-12">
               <CalendarCheck className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No filters applied</h3>
-              <p className="text-gray-500">Please apply filters to view attendance data</p>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No date range selected</h3>
+              <p className="text-gray-500">Please select start and end dates to view attendance analytics</p>
+            </div>
+          ) : isLoadingPayrollAttendance ? (
+            <div className="text-center py-12">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">Loading Attendance Data</h3>
+              <p className="text-gray-500">Fetching and analyzing payroll attendance records...</p>
+            </div>
+          ) : payrollAttendanceData.length === 0 && payrollAttendanceAnalytics.total_employees === 0 ? (
+            <div className="text-center py-12">
+              <CalendarCheck className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No attendance data found</h3>
+              <p className="text-gray-500">No payroll employee attendance records found for the selected date range</p>
             </div>
           ) : (
-            <div className="text-center py-8">
-              <p className="text-gray-500">Attendance data will be displayed here based on applied filters</p>
+            <div className="space-y-6">
+              {/* Analytics Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <Card className="bg-blue-50 border-blue-200">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-blue-700">Total Employees</p>
+                        <p className="text-2xl font-bold text-blue-900">{payrollAttendanceAnalytics.total_employees}</p>
+                      </div>
+                      <Users className="h-8 w-8 text-blue-600" />
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                <Card className="bg-green-50 border-green-200">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-green-700">Days Present</p>
+                        <p className="text-2xl font-bold text-green-900">{payrollAttendanceAnalytics.days_present}</p>
+                        <p className="text-xs text-green-600">Working days: {payrollAttendanceAnalytics.working_days}</p>
+                      </div>
+                      <CalendarCheck className="h-8 w-8 text-green-600" />
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                <Card className="bg-red-50 border-red-200">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-red-700">Days Absent</p>
+                        <p className="text-2xl font-bold text-red-900">{payrollAttendanceAnalytics.days_absent}</p>
+                      </div>
+                      <Calendar className="h-8 w-8 text-red-600" />
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                <Card className="bg-orange-50 border-orange-200">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-orange-700">Total Late Minutes</p>
+                        <p className="text-2xl font-bold text-orange-900">{payrollAttendanceAnalytics.total_minutes_late}</p>
+                        <p className="text-xs text-orange-600">≈ {Math.round(payrollAttendanceAnalytics.total_minutes_late / 60 * 100) / 100} hours</p>
+                      </div>
+                      <Clock className="h-8 w-8 text-orange-600" />
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                <Card className="bg-purple-50 border-purple-200">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-purple-700">Total Undertime Minutes</p>
+                        <p className="text-2xl font-bold text-purple-900">{payrollAttendanceAnalytics.total_minutes_undertime}</p>
+                        <p className="text-xs text-purple-600">≈ {Math.round(payrollAttendanceAnalytics.total_minutes_undertime / 60 * 100) / 100} hours</p>
+                      </div>
+                      <Clock className="h-8 w-8 text-purple-600" />
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                <Card className="bg-gray-50 border-gray-200">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-700">Date Range</p>
+                        <p className="text-lg font-bold text-gray-900">
+                          {payrollAttendanceFilters.start_date} to {payrollAttendanceFilters.end_date}
+                        </p>
+                        <p className="text-xs text-gray-600">
+                          {payrollAttendanceFilters.branch !== 'all' ? `Branch: ${payrollAttendanceFilters.branch}` : 'All Branches'}
+                        </p>
+                      </div>
+                      <Calendar className="h-8 w-8 text-gray-600" />
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Detailed Attendance Table */}
+              {payrollAttendanceData.length > 0 && (
+                <Card className="mt-6">
+                  <CardHeader>
+                    <CardTitle>Detailed Attendance Records</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="overflow-x-auto">
+                      <table className="w-full">
+                        <thead>
+                          <tr className="border-b border-gray-200">
+                            <th className="text-left p-4 font-medium text-gray-900">Employee</th>
+                            <th className="text-left p-4 font-medium text-gray-900">Date</th>
+                            <th className="text-left p-4 font-medium text-gray-900">Type</th>
+                            <th className="text-left p-4 font-medium text-gray-900">Time</th>
+                            <th className="text-left p-4 font-medium text-gray-900">Status</th>
+                            <th className="text-left p-4 font-medium text-gray-900">Late (mins)</th>
+                            <th className="text-left p-4 font-medium text-gray-900">Undertime (mins)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {payrollAttendanceData.slice(0, 50).map((record, index) => (
+                            <tr key={`${record.user_id}-${record.date}-${record.type}`} className={`${index % 2 === 0 ? 'bg-white bg-opacity-30' : 'bg-gray-50 bg-opacity-30'} hover:bg-indigo-50 hover:bg-opacity-50 transition-colors`}>
+                              <td className="px-6 py-4 whitespace-nowrap">
+                                <div className="font-medium text-gray-900">{record.user_name}</div>
+                                <div className="text-sm text-gray-600">{record.user_id}</div>
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap text-gray-600">
+                                {record.date}
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap">
+                                <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                                  record.type === 'time_in' 
+                                    ? 'bg-green-100 text-green-800' 
+                                    : 'bg-blue-100 text-blue-800'
+                                }`}>
+                                  {record.type === 'time_in' ? 'Time In' : 'Time Out'}
+                                </span>
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap text-gray-600">
+                                {record.time}
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap">
+                                <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                                  record.status === 'on_time' 
+                                    ? 'bg-green-100 text-green-800' 
+                                    : record.status === 'late'
+                                    ? 'bg-orange-100 text-orange-800'
+                                    : record.status === 'undertime'
+                                    ? 'bg-purple-100 text-purple-800'
+                                    : 'bg-gray-100 text-gray-800'
+                                }`}>
+                                  {record.status || 'Normal'}
+                                </span>
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap text-center">
+                                {record.late_minutes > 0 ? (
+                                  <span className="text-orange-600 font-medium">{record.late_minutes}</span>
+                                ) : (
+                                  <span className="text-gray-400">-</span>
+                                )}
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap text-center">
+                                {record.undertime_minutes > 0 ? (
+                                  <span className="text-purple-600 font-medium">{record.undertime_minutes}</span>
+                                ) : (
+                                  <span className="text-gray-400">-</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      {payrollAttendanceData.length > 50 && (
+                        <div className="text-center py-4 text-gray-500 text-sm">
+                          Showing first 50 records out of {payrollAttendanceData.length} total records
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
             </div>
           )}
         </CardContent>

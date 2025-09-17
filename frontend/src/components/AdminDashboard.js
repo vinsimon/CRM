@@ -677,6 +677,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
       // Reset form
       setSelectedHRISEmployee(null);
       setSearchEmployeeQuery('');
+      setDailyRateFormula(null);
+      setCalculatedDailyRate(0);
       setPayrollData({
         employee_id: '',
         salary: '',

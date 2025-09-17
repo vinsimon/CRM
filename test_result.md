@@ -178,6 +178,7 @@ test_plan:
     - "Test Generate tab functionality and payslip modal"
     - "Test updated payroll system deduction calculations"
     - "Test days absent calculation fix"
+    - "Test daily rate calculation buttons in New Employee tab"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"

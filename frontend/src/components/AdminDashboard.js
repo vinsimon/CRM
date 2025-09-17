@@ -378,6 +378,38 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     net_salary: 0
   });
 
+  // Payslip Modal states
+  const [selectedPayslipEmployee, setSelectedPayslipEmployee] = useState(null);
+  const [payrollEmployeeData, setPayrollEmployeeData] = useState(null);
+  const [payslipDeductions, setPayslipDeductions] = useState({
+    sss: true,
+    phic: true,
+    hdmf: true,
+    tax: true
+  });
+  const [calculatedPayslip, setCalculatedPayslip] = useState({
+    basicSalary: 0,
+    dailyRate: 0,
+    hourlyRate: 0,
+    allowances: {
+      mf: 0,
+      gas_allowance: 0,
+      load_allowance: 0,
+      housing_allowance: 0
+    },
+    deductions: {
+      sss: 0,
+      phic: 0,
+      hdmf: 0,
+      tax: 0,
+      late: 0,
+      undertime: 0
+    },
+    grossPay: 0,
+    totalDeductions: 0,
+    netPay: 0
+  });
+
   useEffect(() => {
     fetchEmployees();
     // Only fetch admins if user is super admin

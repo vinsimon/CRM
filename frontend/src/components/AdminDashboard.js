@@ -504,6 +504,81 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     }
   };
 
+  const handleEditPayrollEmployee = (employee) => {
+    setEditingPayrollEmployee(employee);
+    setPayrollData({
+      employee_id: employee.employee_id,
+      salary: employee.salary.toString(),
+      is_minimum_wage: employee.is_minimum_wage,
+      tax_enabled: employee.tax_enabled || true,
+      leave_credits: employee.leave_credits.toString(),
+      allowances: employee.allowances,
+      deductions: employee.deductions
+    });
+    setIsEditPayrollDialogOpen(true);
+  };
+
+  const handleUpdatePayrollEmployee = async (e) => {
+    e.preventDefault();
+    
+    if (!editingPayrollEmployee) {
+      toast.error('No employee selected for editing');
+      return;
+    }
+
+    try {
+      const updateData = {
+        salary: parseFloat(payrollData.salary),
+        is_minimum_wage: payrollData.is_minimum_wage,
+        tax_enabled: payrollData.tax_enabled,
+        leave_credits: parseInt(payrollData.leave_credits) || 0,
+        allowances: {
+          mf: parseFloat(payrollData.allowances.mf) || 0,
+          gas_allowance: parseFloat(payrollData.allowances.gas_allowance) || 0,
+          load_allowance: parseFloat(payrollData.allowances.load_allowance) || 0,
+          housing_allowance: parseFloat(payrollData.allowances.housing_allowance) || 0
+        },
+        deductions: payrollData.deductions
+      };
+
+      await axiosInstance.put(`/payroll/employees/${editingPayrollEmployee.id}`, updateData);
+      
+      toast.success('Payroll employee updated successfully!');
+      setIsEditPayrollDialogOpen(false);
+      setEditingPayrollEmployee(null);
+      fetchPayrollEmployees();
+      
+      // Reset form
+      setPayrollData({
+        employee_id: '',
+        salary: '',
+        is_minimum_wage: false,
+        tax_enabled: true,
+        leave_credits: '',
+        allowances: { mf: '', gas_allowance: '', load_allowance: '', housing_allowance: '' },
+        deductions: { sss: false, phic: false, hdmf: false }
+      });
+    } catch (error) {
+      console.error('Error updating payroll employee:', error);
+      toast.error(error.response?.data?.detail || 'Failed to update payroll employee');
+    }
+  };
+
+  const handleDeletePayrollEmployee = async (employee) => {
+    if (!window.confirm(`Are you sure you want to delete ${employee.full_name} from payroll? This action cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      await axiosInstance.delete(`/payroll/employees/${employee.id}`);
+      toast.success(`${employee.full_name} has been removed from payroll successfully!`);
+      fetchPayrollEmployees();
+    } catch (error) {
+      console.error('Error deleting payroll employee:', error);
+      toast.error(error.response?.data?.detail || 'Failed to delete payroll employee');
+    }
+  };
+
   // Apply filters to attendance data
   const applyFilters = () => {
     let filtered = [...attendance];

@@ -1291,6 +1291,111 @@ def calculate_per_minute_deduction(salary: float) -> float:
     """
     return salary / 8 / 60
 
+def calculate_monthly_tax(net_salary: float, tax_enabled: bool = True) -> float:
+    """
+    Calculate monthly withholding tax based on BIR tax brackets (effective January 1, 2023)
+    
+    Args:
+        net_salary: Monthly net salary amount
+        tax_enabled: Whether tax calculation is enabled
+    
+    Returns:
+        Monthly tax deduction amount
+    """
+    if not tax_enabled or net_salary <= 20833:
+        return 0.0
+    
+    if net_salary <= 33332:
+        # 20,834 - 33,332: (amount - 20,833) × 15%
+        return (net_salary - 20833) * 0.15
+    
+    elif net_salary <= 66666:
+        # 33,333 - 66,666: (amount - 33,333) × 20% + 1,875
+        return (net_salary - 33333) * 0.20 + 1875
+    
+    elif net_salary <= 166666:
+        # 66,667 - 166,666: (amount - 66,667) × 25% + 8,541.80
+        return (net_salary - 66667) * 0.25 + 8541.80
+    
+    elif net_salary <= 666666:
+        # 166,667 - 666,666: (amount - 166,667) × 30% + 33,541.80
+        return (net_salary - 166667) * 0.30 + 33541.80
+    
+    else:
+        # 666,667 and above: (amount - 666,667) × 35% + 183,541.80
+        return (net_salary - 666667) * 0.35 + 183541.80
+
+
+def calculate_payroll_summary(payroll_employee: dict, working_days: int = 22, present_days: int = 22) -> dict:
+    """
+    Calculate comprehensive payroll summary including tax deductions
+    
+    Args:
+        payroll_employee: PayrollEmployee document
+        working_days: Total working days in the month
+        present_days: Actual present days
+    
+    Returns:
+        Dictionary with payroll calculations
+    """
+    basic_salary = payroll_employee.get('salary', 0)
+    allowances = payroll_employee.get('allowances', {})
+    is_minimum_wage = payroll_employee.get('is_minimum_wage', False)
+    tax_enabled = payroll_employee.get('tax_enabled', True) and not is_minimum_wage
+    
+    # Calculate gross salary
+    total_allowances = sum([
+        allowances.get('mf', 0),
+        allowances.get('gas_allowance', 0),
+        allowances.get('load_allowance', 0),
+        allowances.get('housing_allowance', 0)
+    ])
+    
+    # Prorate salary based on attendance
+    if working_days > 0:
+        prorated_salary = (basic_salary / working_days) * present_days
+    else:
+        prorated_salary = basic_salary
+    
+    gross_pay = prorated_salary + total_allowances
+    
+    # Calculate deductions
+    deductions_dict = payroll_employee.get('deductions', {})
+    mandatory_deductions = 0
+    
+    # SSS, PhilHealth, HDMF deductions would be calculated here
+    # For now, using basic calculation
+    if deductions_dict.get('sss', False):
+        mandatory_deductions += gross_pay * 0.045  # Example SSS rate
+    if deductions_dict.get('phic', False):
+        mandatory_deductions += gross_pay * 0.015  # Example PhilHealth rate
+    if deductions_dict.get('hdmf', False):
+        mandatory_deductions += min(gross_pay * 0.02, 100)  # Example HDMF rate (capped at 100)
+    
+    # Calculate net salary before tax
+    net_before_tax = gross_pay - mandatory_deductions
+    
+    # Calculate tax
+    monthly_tax = calculate_monthly_tax(net_before_tax, tax_enabled)
+    
+    # Final net salary
+    net_salary = net_before_tax - monthly_tax
+    
+    return {
+        'basic_salary': basic_salary,
+        'prorated_salary': prorated_salary,
+        'total_allowances': total_allowances,
+        'gross_pay': gross_pay,
+        'mandatory_deductions': mandatory_deductions,
+        'net_before_tax': net_before_tax,
+        'monthly_tax': monthly_tax,
+        'net_salary': net_salary,
+        'working_days': working_days,
+        'present_days': present_days,
+        'tax_enabled': tax_enabled,
+        'is_minimum_wage': is_minimum_wage
+    }
+
 @api_router.post("/payroll/employees", response_model=PayrollEmployeeResponse)
 async def create_payroll_employee(payroll_data: PayrollEmployeeCreate, admin_user: User = Depends(get_payroll_admin_user)):
     """Create a new payroll employee from existing HRIS employee"""

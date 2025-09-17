@@ -7911,6 +7911,375 @@ class HRISPermissionTester:
             
         return self.tests_passed == self.tests_run
 
+class PayrollEmployeeTester:
+    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.super_admin_token = None
+        self.regular_admin_token = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name, success, message="", response_data=None):
+        """Log test results"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            status = "✅ PASS"
+        else:
+            status = "❌ FAIL"
+        
+        result = f"{status} - {name}: {message}"
+        print(result)
+        self.test_results.append({
+            "name": name,
+            "success": success,
+            "message": message,
+            "response_data": response_data
+        })
+        return success
+
+    def make_request(self, method, endpoint, data=None, token=None, expected_status=200):
+        """Make HTTP request with error handling"""
+        url = f"{self.api_url}/{endpoint}"
+        headers = {'Content-Type': 'application/json'}
+        
+        if token:
+            headers['Authorization'] = f'Bearer {token}'
+
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, timeout=10)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=headers, timeout=10)
+            else:
+                return False, {"error": "Invalid HTTP method"}
+
+            success = response.status_code == expected_status
+            try:
+                response_data = response.json()
+            except:
+                response_data = {"status_code": response.status_code, "text": response.text}
+
+            return success, response_data
+
+        except requests.exceptions.RequestException as e:
+            return False, {"error": str(e)}
+
+    def test_super_admin_login(self):
+        """Test super admin login with vinsimon23@gmail.com / rEdzErO23"""
+        login_data = {
+            "email": "vinsimon23@gmail.com",
+            "password": "rEdzErO23"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+        
+        if success and 'access_token' in response:
+            self.super_admin_token = response['access_token']
+            user_data = response.get('user', {})
+            is_super_admin = user_data.get('is_super_admin', False)
+            
+            if is_super_admin:
+                message = f"Super admin login successful. Email: {user_data.get('email')}, is_super_admin: {is_super_admin}, Role: {user_data.get('role')}"
+            else:
+                message = f"Super admin login successful but is_super_admin field is False: {user_data}"
+                success = False
+        else:
+            message = f"Super admin login failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Super Admin Login", success, message, response)
+
+    def test_regular_admin_login(self):
+        """Test regular admin login with admin@example.com / admin123"""
+        login_data = {
+            "email": "admin@example.com",
+            "password": "admin123"
+        }
+        
+        success, response = self.make_request('POST', 'auth/login', login_data, expected_status=200)
+        
+        if success and 'access_token' in response:
+            self.regular_admin_token = response['access_token']
+            user_data = response.get('user', {})
+            permissions = user_data.get('permissions', {})
+            
+            message = f"Regular admin login successful. Email: {user_data.get('email')}, Role: {user_data.get('role')}, HRIS Access: {permissions.get('hris_access')}, Payroll Access: {permissions.get('payroll_access')}"
+        else:
+            message = f"Regular admin login failed: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Regular Admin Login", success, message, response)
+
+    def test_payroll_employees_super_admin(self):
+        """Test GET /api/payroll/employees with super admin credentials"""
+        if not self.super_admin_token:
+            return self.log_test("Payroll Employees (Super Admin)", False, "No super admin token available")
+
+        success, response = self.make_request('GET', 'payroll/employees', token=self.super_admin_token)
+        
+        if success:
+            employees_count = len(response) if isinstance(response, list) else 0
+            
+            if employees_count > 0:
+                # Analyze response structure
+                first_employee = response[0]
+                required_fields = ['id', 'employee_id', 'full_name', 'email', 'branch', 'position', 'department', 'salary', 'is_minimum_wage', 'status']
+                missing_fields = [field for field in required_fields if field not in first_employee]
+                
+                if missing_fields:
+                    message = f"Retrieved {employees_count} payroll employees but missing fields: {missing_fields}"
+                    success = False
+                else:
+                    message = f"Retrieved {employees_count} payroll employees with correct structure. Sample: {first_employee.get('full_name')} ({first_employee.get('email')}) - Salary: ₱{first_employee.get('salary')}, Status: {first_employee.get('status')}"
+            else:
+                message = f"No payroll employees found in database (empty array returned)"
+        else:
+            message = f"Failed to get payroll employees: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Payroll Employees (Super Admin)", success, message, response)
+
+    def test_payroll_employees_regular_admin(self):
+        """Test GET /api/payroll/employees with regular admin credentials"""
+        if not self.regular_admin_token:
+            return self.log_test("Payroll Employees (Regular Admin)", False, "No regular admin token available")
+
+        success, response = self.make_request('GET', 'payroll/employees', token=self.regular_admin_token)
+        
+        if success:
+            employees_count = len(response) if isinstance(response, list) else 0
+            
+            if employees_count > 0:
+                # Analyze response structure
+                first_employee = response[0]
+                required_fields = ['id', 'employee_id', 'full_name', 'email', 'branch', 'position', 'department', 'salary', 'is_minimum_wage', 'status']
+                missing_fields = [field for field in required_fields if field not in first_employee]
+                
+                if missing_fields:
+                    message = f"Retrieved {employees_count} payroll employees but missing fields: {missing_fields}"
+                    success = False
+                else:
+                    message = f"Retrieved {employees_count} payroll employees with correct structure. Sample: {first_employee.get('full_name')} ({first_employee.get('email')}) - Salary: ₱{first_employee.get('salary')}, Status: {first_employee.get('status')}"
+            else:
+                message = f"No payroll employees found in database (empty array returned)"
+        else:
+            # Check if it's a permission error
+            if response.get('status_code') == 403:
+                message = f"Regular admin forbidden from accessing payroll employees: {response.get('detail', 'Forbidden')}"
+            else:
+                message = f"Failed to get payroll employees: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Payroll Employees (Regular Admin)", success, message, response)
+
+    def test_payroll_dashboard_stats_super_admin(self):
+        """Test GET /api/payroll/dashboard/stats with super admin credentials"""
+        if not self.super_admin_token:
+            return self.log_test("Payroll Dashboard Stats (Super Admin)", False, "No super admin token available")
+
+        success, response = self.make_request('GET', 'payroll/dashboard/stats', token=self.super_admin_token)
+        
+        if success:
+            total_employees = response.get('total_payroll_employees', 0)
+            active_employees = response.get('active_employees', 0)
+            minimum_wage = response.get('minimum_wage_employees', 0)
+            above_minimum = response.get('above_minimum_wage_employees', 0)
+            total_payroll = response.get('total_monthly_payroll', 0)
+            avg_salary = response.get('average_salary', 0)
+            
+            message = f"Payroll dashboard stats: Total: {total_employees}, Active: {active_employees}, Min Wage: {minimum_wage}, Above Min: {above_minimum}, Total Payroll: ₱{total_payroll}, Avg Salary: ₱{avg_salary}"
+        else:
+            message = f"Failed to get payroll dashboard stats: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Payroll Dashboard Stats (Super Admin)", success, message, response)
+
+    def test_payroll_dashboard_stats_regular_admin(self):
+        """Test GET /api/payroll/dashboard/stats with regular admin credentials"""
+        if not self.regular_admin_token:
+            return self.log_test("Payroll Dashboard Stats (Regular Admin)", False, "No regular admin token available")
+
+        success, response = self.make_request('GET', 'payroll/dashboard/stats', token=self.regular_admin_token)
+        
+        if success:
+            total_employees = response.get('total_payroll_employees', 0)
+            active_employees = response.get('active_employees', 0)
+            minimum_wage = response.get('minimum_wage_employees', 0)
+            above_minimum = response.get('above_minimum_wage_employees', 0)
+            total_payroll = response.get('total_monthly_payroll', 0)
+            avg_salary = response.get('average_salary', 0)
+            
+            message = f"Payroll dashboard stats: Total: {total_employees}, Active: {active_employees}, Min Wage: {minimum_wage}, Above Min: {above_minimum}, Total Payroll: ₱{total_payroll}, Avg Salary: ₱{avg_salary}"
+        else:
+            # Check if it's a permission error
+            if response.get('status_code') == 403:
+                message = f"Regular admin forbidden from accessing payroll dashboard stats: {response.get('detail', 'Forbidden')}"
+            else:
+                message = f"Failed to get payroll dashboard stats: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Payroll Dashboard Stats (Regular Admin)", success, message, response)
+
+    def test_database_verification_via_hris_employees(self):
+        """Test if there are HRIS employees that could be registered for payroll"""
+        if not self.super_admin_token:
+            return self.log_test("Database Verification (HRIS Employees)", False, "No super admin token available")
+
+        success, response = self.make_request('GET', 'employees', token=self.super_admin_token)
+        
+        if success:
+            employees_count = len(response) if isinstance(response, list) else 0
+            
+            if employees_count > 0:
+                message = f"Found {employees_count} HRIS employees available for payroll registration"
+                
+                # Show sample employee data
+                first_employee = response[0]
+                sample_info = f"Sample: {first_employee.get('full_name')} ({first_employee.get('email')}) - Branch: {first_employee.get('branch')}, Position: {first_employee.get('position')}"
+                message += f". {sample_info}"
+            else:
+                message = f"No HRIS employees found in database"
+        else:
+            message = f"Failed to get HRIS employees: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Database Verification (HRIS Employees)", success, message, response)
+
+    def test_create_sample_payroll_employee(self):
+        """Test creating a sample payroll employee to verify the system works"""
+        if not self.super_admin_token:
+            return self.log_test("Create Sample Payroll Employee", False, "No super admin token available")
+
+        # First get HRIS employees to find one to register
+        hris_success, hris_response = self.make_request('GET', 'employees', token=self.super_admin_token)
+        if not hris_success or not hris_response:
+            return self.log_test("Create Sample Payroll Employee", False, "No HRIS employees available")
+
+        # Find an employee not already in payroll
+        payroll_success, payroll_response = self.make_request('GET', 'payroll/employees', token=self.super_admin_token)
+        existing_employee_ids = []
+        if payroll_success and payroll_response:
+            existing_employee_ids = [emp.get('employee_id') for emp in payroll_response]
+
+        # Find first HRIS employee not in payroll
+        target_employee = None
+        for emp in hris_response:
+            if emp.get('id') not in existing_employee_ids:
+                target_employee = emp
+                break
+
+        if not target_employee:
+            return self.log_test("Create Sample Payroll Employee", True, "All HRIS employees already registered in payroll system")
+
+        # Create payroll employee
+        payroll_data = {
+            "employee_id": target_employee.get('id'),
+            "salary": 35000.0,
+            "is_minimum_wage": False,
+            "tax_enabled": True,
+            "leave_credits": 15,
+            "allowances": {
+                "mf": 2000.0,
+                "gas_allowance": 1500.0,
+                "load_allowance": 500.0,
+                "housing_allowance": 3000.0
+            },
+            "deductions": {
+                "sss": True,
+                "phic": True,
+                "hdmf": True
+            }
+        }
+        
+        success, response = self.make_request('POST', 'payroll/employees', payroll_data, self.super_admin_token)
+        
+        if success:
+            message = f"Successfully created payroll employee: {response.get('full_name')} ({response.get('email')}) - Salary: ₱{response.get('salary')}"
+        else:
+            if 'already registered' in response.get('detail', ''):
+                message = f"Employee already registered in payroll: {response.get('detail')}"
+                success = True  # This is acceptable
+            else:
+                message = f"Failed to create payroll employee: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Create Sample Payroll Employee", success, message, response)
+
+    def test_response_structure_analysis(self):
+        """Test and analyze the response structure from payroll endpoints"""
+        if not self.super_admin_token:
+            return self.log_test("Response Structure Analysis", False, "No super admin token available")
+
+        # Test payroll employees endpoint
+        success, response = self.make_request('GET', 'payroll/employees', token=self.super_admin_token)
+        
+        if success:
+            if isinstance(response, list):
+                if len(response) > 0:
+                    first_employee = response[0]
+                    actual_fields = list(first_employee.keys())
+                    expected_fields = ['id', 'employee_id', 'full_name', 'email', 'branch', 'position', 'department', 'salary', 'is_minimum_wage', 'tax_enabled', 'leave_credits', 'allowances', 'deductions', 'status', 'created_at', 'updated_at']
+                    
+                    missing_fields = [field for field in expected_fields if field not in actual_fields]
+                    extra_fields = [field for field in actual_fields if field not in expected_fields]
+                    
+                    message = f"Response structure analysis: {len(response)} employees returned. "
+                    if missing_fields:
+                        message += f"Missing fields: {missing_fields}. "
+                    if extra_fields:
+                        message += f"Extra fields: {extra_fields}. "
+                    if not missing_fields and not extra_fields:
+                        message += "All expected fields present. "
+                    
+                    message += f"Sample data: {first_employee.get('full_name')} - ₱{first_employee.get('salary')}"
+                else:
+                    message = f"Response is empty array - no payroll employees in database"
+            else:
+                message = f"Response is not an array: {type(response)} - {response}"
+                success = False
+        else:
+            message = f"Failed to analyze response structure: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Response Structure Analysis", success, message, response)
+
+    def run_payroll_employee_tests(self):
+        """Run all payroll employee fetching tests"""
+        print("💰 Starting Payroll Employee Fetching Debug Tests")
+        print("=" * 70)
+        
+        print("\n🔐 Phase 1: Authentication Testing")
+        print("-" * 50)
+        self.test_super_admin_login()
+        self.test_regular_admin_login()
+        
+        print("\n👥 Phase 2: Payroll Employee Endpoint Testing")
+        print("-" * 50)
+        self.test_payroll_employees_super_admin()
+        self.test_payroll_employees_regular_admin()
+        
+        print("\n📊 Phase 3: Dashboard Stats Testing")
+        print("-" * 50)
+        self.test_payroll_dashboard_stats_super_admin()
+        self.test_payroll_dashboard_stats_regular_admin()
+        
+        print("\n🔍 Phase 4: Database Verification")
+        print("-" * 50)
+        self.test_database_verification_via_hris_employees()
+        self.test_create_sample_payroll_employee()
+        
+        print("\n📋 Phase 5: Response Analysis")
+        print("-" * 50)
+        self.test_response_structure_analysis()
+        
+        print("=" * 70)
+        print(f"🏁 Payroll Employee Tests Complete: {self.tests_passed}/{self.tests_run} passed")
+        
+        if self.tests_passed == self.tests_run:
+            print("✅ All payroll employee tests PASSED!")
+        else:
+            print(f"❌ {self.tests_run - self.tests_passed} payroll employee tests FAILED!")
+            
+        return self.tests_passed == self.tests_run
+
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         test_type = sys.argv[1].lower()

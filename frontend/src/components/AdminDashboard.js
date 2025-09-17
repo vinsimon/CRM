@@ -456,6 +456,139 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     }
   };
 
+  const fetchPayrollAttendanceData = async () => {
+    if (!payrollAttendanceFilters.start_date || !payrollAttendanceFilters.end_date) {
+      toast.error('Please select both start and end dates');
+      return;
+    }
+
+    setIsLoadingPayrollAttendance(true);
+    
+    try {
+      // Fetch attendance records from HRIS database
+      const params = new URLSearchParams({
+        start_date: payrollAttendanceFilters.start_date,
+        end_date: payrollAttendanceFilters.end_date,
+        ...(payrollAttendanceFilters.name && { name: payrollAttendanceFilters.name }),
+        ...(payrollAttendanceFilters.branch !== 'all' && { branch: payrollAttendanceFilters.branch })
+      });
+
+      const response = await axiosInstance.get(`/attendance/records?${params}`);
+      const attendanceRecords = response.data;
+      
+      // Get payroll employees to filter only relevant attendance
+      const payrollResponse = await axiosInstance.get('/payroll/employees');
+      const payrollEmployees = payrollResponse.data;
+      const payrollEmployeeIds = new Set(payrollEmployees.map(emp => emp.employee_id));
+      
+      // Filter attendance records for payroll employees only
+      const payrollAttendance = attendanceRecords.filter(record => 
+        payrollEmployeeIds.has(record.user_id)
+      );
+
+      setPayrollAttendanceData(payrollAttendance);
+      
+      // Calculate analytics
+      calculatePayrollAttendanceAnalytics(payrollAttendance, payrollEmployees);
+      
+    } catch (error) {
+      console.error('Error fetching payroll attendance data:', error);
+      toast.error('Failed to fetch attendance data');
+    } finally {
+      setIsLoadingPayrollAttendance(false);
+    }
+  };
+
+  const calculatePayrollAttendanceAnalytics = (attendanceRecords, payrollEmployees) => {
+    const startDate = new Date(payrollAttendanceFilters.start_date);
+    const endDate = new Date(payrollAttendanceFilters.end_date);
+    
+    // Calculate working days (excluding weekends)
+    let workingDays = 0;
+    let currentDate = new Date(startDate);
+    while (currentDate <= endDate) {
+      const dayOfWeek = currentDate.getDay();
+      if (dayOfWeek !== 0 && dayOfWeek !== 6) { // Not Sunday (0) or Saturday (6)
+        workingDays++;
+      }
+      currentDate.setDate(currentDate.getDate() + 1);
+    }
+
+    // Group records by employee and date
+    const employeeAttendance = {};
+    
+    attendanceRecords.forEach(record => {
+      const recordDate = record.date;
+      const employeeId = record.user_id;
+      
+      if (!employeeAttendance[employeeId]) {
+        employeeAttendance[employeeId] = {};
+      }
+      
+      if (!employeeAttendance[employeeId][recordDate]) {
+        employeeAttendance[employeeId][recordDate] = {
+          present: false,
+          late_minutes: 0,
+          undertime_minutes: 0
+        };
+      }
+      
+      // Mark as present if there's a time_in record
+      if (record.type === 'time_in') {
+        employeeAttendance[employeeId][recordDate].present = true;
+        
+        // Calculate late minutes
+        if (record.late_minutes > 0) {
+          employeeAttendance[employeeId][recordDate].late_minutes = record.late_minutes;
+        }
+      }
+      
+      // Calculate undertime minutes
+      if (record.type === 'time_out' && record.undertime_minutes > 0) {
+        employeeAttendance[employeeId][recordDate].undertime_minutes = record.undertime_minutes;
+      }
+    });
+
+    // Calculate analytics
+    let totalDaysPresent = 0;
+    let totalDaysAbsent = 0;
+    let totalMinutesLate = 0;
+    let totalMinutesUndertime = 0;
+    
+    const employeeIds = Object.keys(employeeAttendance);
+    
+    employeeIds.forEach(employeeId => {
+      const employeeDates = employeeAttendance[employeeId];
+      
+      // Check each working day in the date range
+      let currentDate = new Date(startDate);
+      while (currentDate <= endDate) {
+        const dayOfWeek = currentDate.getDay();
+        if (dayOfWeek !== 0 && dayOfWeek !== 6) { // Working day
+          const dateStr = currentDate.toISOString().split('T')[0];
+          
+          if (employeeDates[dateStr] && employeeDates[dateStr].present) {
+            totalDaysPresent++;
+            totalMinutesLate += employeeDates[dateStr].late_minutes;
+            totalMinutesUndertime += employeeDates[dateStr].undertime_minutes;
+          } else {
+            totalDaysAbsent++;
+          }
+        }
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
+    });
+
+    setPayrollAttendanceAnalytics({
+      total_employees: payrollEmployees.length,
+      days_present: totalDaysPresent,
+      days_absent: totalDaysAbsent,
+      total_minutes_late: totalMinutesLate,
+      total_minutes_undertime: totalMinutesUndertime,
+      working_days: workingDays
+    });
+  };
+
   const handleCreatePayrollEmployee = async () => {
     if (!selectedHRISEmployee) {
       toast.error('Please select an employee first');

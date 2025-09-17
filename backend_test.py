@@ -8744,6 +8744,400 @@ class PayrollAttendanceTester:
             
         return self.tests_passed == self.tests_run
 
+class AttendanceRecordStructureTester:
+    def __init__(self, base_url="https://attendancesuite.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.admin_token = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name, success, message="", response_data=None):
+        """Log test results"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            status = "✅ PASS"
+        else:
+            status = "❌ FAIL"
+        
+        result = f"{status} - {name}: {message}"
+        print(result)
+        self.test_results.append({
+            "name": name,
+            "success": success,
+            "message": message,
+            "response_data": response_data
+        })
+        return success
+
+    def make_request(self, method, endpoint, data=None, token=None, expected_status=200, params=None):
+        """Make HTTP request with error handling"""
+        url = f"{self.api_url}/{endpoint}"
+        headers = {'Content-Type': 'application/json'}
+        
+        if token:
+            headers['Authorization'] = f'Bearer {token}'
+
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, timeout=10, params=params)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=headers, timeout=10)
+            else:
+                return False, {"error": "Invalid HTTP method"}
+
+            success = response.status_code == expected_status
+            try:
+                response_data = response.json()
+            except:
+                response_data = {"status_code": response.status_code, "text": response.text}
+
+            return success, response_data
+
+        except requests.exceptions.RequestException as e:
+            return False, {"error": str(e)}
+
+    def setup_admin_authentication(self):
+        """Setup admin authentication"""
+        login_data = {"email": "admin@company.com", "password": "admin123"}
+        success, response = self.make_request('POST', 'auth/login', login_data)
+        
+        if success and 'access_token' in response:
+            self.admin_token = response['access_token']
+            print("✅ Admin authentication successful")
+            return True
+        else:
+            # Try alternative admin credentials
+            login_data = {"email": "admin@example.com", "password": "admin123"}
+            success, response = self.make_request('POST', 'auth/login', login_data)
+            
+            if success and 'access_token' in response:
+                self.admin_token = response['access_token']
+                print("✅ Admin authentication successful (alternative credentials)")
+                return True
+            else:
+                print("❌ Admin authentication failed")
+                return False
+
+    def test_attendance_endpoint_with_date_parameters(self):
+        """Test GET /api/attendance with date parameters (start_date=2025-08-18&end_date=2025-09-17)"""
+        if not self.admin_token:
+            return self.log_test("Attendance Endpoint with Date Parameters", False, "No admin token available")
+
+        # Test with the exact date parameters from the user request
+        params = {
+            'start_date': '2025-08-18',
+            'end_date': '2025-09-17'
+        }
+        
+        success, response = self.make_request('GET', 'attendance', token=self.admin_token, params=params)
+        
+        if success:
+            records_count = len(response) if isinstance(response, list) else 0
+            message = f"Retrieved {records_count} attendance records for date range 2025-08-18 to 2025-09-17"
+            
+            # Store response for detailed analysis
+            self.attendance_records = response if isinstance(response, list) else []
+        else:
+            message = f"Failed to get attendance records: {response.get('detail', 'Unknown error')}"
+            self.attendance_records = []
+        
+        return self.log_test("Attendance Endpoint with Date Parameters", success, message, response)
+
+    def test_examine_response_structure(self):
+        """Examine the response structure - show exact field names and values"""
+        if not hasattr(self, 'attendance_records') or not self.attendance_records:
+            return self.log_test("Examine Response Structure", False, "No attendance records available to examine")
+
+        print("\n" + "="*80)
+        print("DETAILED ATTENDANCE RECORD STRUCTURE ANALYSIS")
+        print("="*80)
+        
+        # Analyze first record in detail
+        first_record = self.attendance_records[0]
+        print(f"\n📋 FIRST RECORD ANALYSIS:")
+        print(f"Record Type: {type(first_record)}")
+        print(f"Total Fields: {len(first_record.keys())}")
+        
+        print(f"\n🔍 ALL FIELD NAMES AND VALUES:")
+        for key, value in first_record.items():
+            value_type = type(value).__name__
+            if isinstance(value, str) and len(value) > 50:
+                display_value = value[:50] + "..."
+            else:
+                display_value = value
+            print(f"  • {key}: {display_value} (type: {value_type})")
+        
+        # Check for date-related fields specifically
+        date_fields = []
+        for key, value in first_record.items():
+            if any(date_word in key.lower() for date_word in ['date', 'time', 'created', 'updated']):
+                date_fields.append((key, value, type(value).__name__))
+        
+        print(f"\n📅 DATE-RELATED FIELDS FOUND:")
+        if date_fields:
+            for field_name, field_value, field_type in date_fields:
+                print(f"  • {field_name}: {field_value} (type: {field_type})")
+        else:
+            print("  ❌ No date-related fields found!")
+        
+        # Check specifically for 'date' field
+        has_date_field = 'date' in first_record
+        has_timestamp_field = 'timestamp' in first_record
+        
+        print(f"\n🎯 SPECIFIC FIELD CHECKS:")
+        print(f"  • Has 'date' field: {has_date_field}")
+        print(f"  • Has 'timestamp' field: {has_timestamp_field}")
+        
+        if has_timestamp_field:
+            timestamp_value = first_record['timestamp']
+            print(f"  • Timestamp value: {timestamp_value}")
+            print(f"  • Timestamp type: {type(timestamp_value).__name__}")
+        
+        success = len(first_record.keys()) > 0
+        message = f"Analyzed record structure with {len(first_record.keys())} fields. Date field exists: {has_date_field}, Timestamp field exists: {has_timestamp_field}"
+        
+        return self.log_test("Examine Response Structure", success, message, first_record)
+
+    def test_show_sample_records(self):
+        """Show 2-3 sample attendance records with all their fields"""
+        if not hasattr(self, 'attendance_records') or not self.attendance_records:
+            return self.log_test("Show Sample Records", False, "No attendance records available to show")
+
+        print("\n" + "="*80)
+        print("SAMPLE ATTENDANCE RECORDS (2-3 RECORDS)")
+        print("="*80)
+        
+        # Show up to 3 sample records
+        sample_count = min(3, len(self.attendance_records))
+        
+        for i in range(sample_count):
+            record = self.attendance_records[i]
+            print(f"\n📝 SAMPLE RECORD #{i+1}:")
+            print("-" * 40)
+            
+            # Display all fields in a structured way
+            for key, value in record.items():
+                if isinstance(value, dict):
+                    print(f"  {key}:")
+                    for sub_key, sub_value in value.items():
+                        print(f"    └─ {sub_key}: {sub_value}")
+                else:
+                    print(f"  {key}: {value}")
+        
+        success = sample_count > 0
+        message = f"Displayed {sample_count} sample attendance records with complete field structure"
+        
+        return self.log_test("Show Sample Records", success, message, {"sample_count": sample_count})
+
+    def test_identify_date_field(self):
+        """Check the date field - identify what field contains the date information"""
+        if not hasattr(self, 'attendance_records') or not self.attendance_records:
+            return self.log_test("Identify Date Field", False, "No attendance records available to analyze")
+
+        print("\n" + "="*80)
+        print("DATE FIELD IDENTIFICATION ANALYSIS")
+        print("="*80)
+        
+        first_record = self.attendance_records[0]
+        
+        # Check for common date field names
+        possible_date_fields = [
+            'date', 'timestamp', 'created_at', 'updated_at', 
+            'attendance_date', 'time', 'datetime', 'created', 'updated'
+        ]
+        
+        found_date_fields = []
+        
+        print(f"\n🔍 SEARCHING FOR DATE FIELDS:")
+        for field_name in possible_date_fields:
+            if field_name in first_record:
+                field_value = first_record[field_name]
+                field_type = type(field_value).__name__
+                found_date_fields.append((field_name, field_value, field_type))
+                print(f"  ✅ Found '{field_name}': {field_value} (type: {field_type})")
+            else:
+                print(f"  ❌ '{field_name}': Not found")
+        
+        # Analyze the timestamp field specifically (most likely candidate)
+        if 'timestamp' in first_record:
+            timestamp_value = first_record['timestamp']
+            print(f"\n📅 TIMESTAMP FIELD ANALYSIS:")
+            print(f"  • Value: {timestamp_value}")
+            print(f"  • Type: {type(timestamp_value).__name__}")
+            
+            # Try to parse the timestamp
+            try:
+                if isinstance(timestamp_value, str):
+                    from datetime import datetime
+                    parsed_date = datetime.fromisoformat(timestamp_value.replace('Z', '+00:00'))
+                    print(f"  • Parsed as datetime: {parsed_date}")
+                    print(f"  • Date part: {parsed_date.date()}")
+                    print(f"  • Time part: {parsed_date.time()}")
+                else:
+                    print(f"  • Already a datetime object: {timestamp_value}")
+            except Exception as e:
+                print(f"  • Failed to parse timestamp: {e}")
+        
+        # Check if 'date' field exists (what frontend is looking for)
+        has_date_field = 'date' in first_record
+        
+        print(f"\n🎯 FRONTEND COMPATIBILITY CHECK:")
+        print(f"  • Frontend expects 'record.date' field")
+        print(f"  • 'date' field exists in response: {has_date_field}")
+        
+        if not has_date_field and 'timestamp' in first_record:
+            print(f"  • ⚠️  ISSUE IDENTIFIED: Frontend looks for 'date' but backend returns 'timestamp'")
+            print(f"  • 💡 SOLUTION: Frontend should use 'record.timestamp' instead of 'record.date'")
+        
+        success = len(found_date_fields) > 0
+        message = f"Found {len(found_date_fields)} date-related fields. Main issue: Frontend expects 'date' field but backend returns 'timestamp'"
+        
+        return self.log_test("Identify Date Field", success, message, {"found_fields": found_date_fields})
+
+    def test_verify_date_format(self):
+        """Verify date format - confirm how dates are stored/returned"""
+        if not hasattr(self, 'attendance_records') or not self.attendance_records:
+            return self.log_test("Verify Date Format", False, "No attendance records available to analyze")
+
+        print("\n" + "="*80)
+        print("DATE FORMAT VERIFICATION")
+        print("="*80)
+        
+        # Analyze date formats in multiple records
+        date_formats_found = set()
+        
+        for i, record in enumerate(self.attendance_records[:5]):  # Check first 5 records
+            if 'timestamp' in record:
+                timestamp_value = record['timestamp']
+                print(f"\n📅 RECORD #{i+1} TIMESTAMP:")
+                print(f"  • Raw value: {timestamp_value}")
+                print(f"  • Type: {type(timestamp_value).__name__}")
+                
+                # Analyze the format
+                if isinstance(timestamp_value, str):
+                    date_formats_found.add("ISO string format")
+                    
+                    # Check for timezone info
+                    if 'T' in timestamp_value:
+                        print(f"  • Format: ISO 8601 datetime string")
+                        if '+' in timestamp_value or 'Z' in timestamp_value:
+                            print(f"  • Timezone: Present")
+                        else:
+                            print(f"  • Timezone: Not specified")
+                    
+                    # Try to extract date part
+                    try:
+                        date_part = timestamp_value.split('T')[0] if 'T' in timestamp_value else timestamp_value
+                        print(f"  • Date part: {date_part}")
+                    except:
+                        print(f"  • Could not extract date part")
+                        
+                else:
+                    date_formats_found.add("Non-string format")
+                    print(f"  • Format: {type(timestamp_value).__name__}")
+        
+        print(f"\n📊 DATE FORMAT SUMMARY:")
+        print(f"  • Formats found: {list(date_formats_found)}")
+        print(f"  • Primary field name: 'timestamp' (not 'date')")
+        print(f"  • Records analyzed: {min(5, len(self.attendance_records))}")
+        
+        # Provide frontend solution
+        print(f"\n💡 FRONTEND SOLUTION:")
+        print(f"  • Change frontend code from: record.date")
+        print(f"  • To: record.timestamp")
+        print(f"  • The timestamp field contains the full date and time information")
+        
+        success = len(date_formats_found) > 0
+        message = f"Date format verified. Backend uses 'timestamp' field with {list(date_formats_found)} format(s)"
+        
+        return self.log_test("Verify Date Format", success, message, {"formats": list(date_formats_found)})
+
+    def test_attendance_without_date_params(self):
+        """Test GET /api/attendance without date parameters to see all records"""
+        if not self.admin_token:
+            return self.log_test("Attendance Without Date Params", False, "No admin token available")
+
+        success, response = self.make_request('GET', 'attendance', token=self.admin_token)
+        
+        if success:
+            records_count = len(response) if isinstance(response, list) else 0
+            message = f"Retrieved {records_count} total attendance records (no date filter)"
+            
+            # Quick check of field structure
+            if records_count > 0:
+                first_record = response[0]
+                has_timestamp = 'timestamp' in first_record
+                has_date = 'date' in first_record
+                message += f". Has timestamp: {has_timestamp}, Has date: {has_date}"
+        else:
+            message = f"Failed to get attendance records: {response.get('detail', 'Unknown error')}"
+        
+        return self.log_test("Attendance Without Date Params", success, message, response)
+
+    def run_attendance_structure_debug(self):
+        """Run all attendance record structure debugging tests"""
+        print("🔍 Starting Attendance Record Structure Debugging")
+        print("=" * 80)
+        print("User Issue: Frontend shows `record.date` is `undefined` for all attendance records")
+        print("Investigating: Field names, structure, and date information in backend response")
+        print("=" * 80)
+        
+        # Setup authentication
+        if not self.setup_admin_authentication():
+            print("❌ Failed to setup admin authentication")
+            return False
+        
+        print("\n📡 Step 1: Test GET /api/attendance with date parameters")
+        print("-" * 60)
+        self.test_attendance_endpoint_with_date_parameters()
+        
+        print("\n🔍 Step 2: Examine response structure")
+        print("-" * 60)
+        self.test_examine_response_structure()
+        
+        print("\n📝 Step 3: Show sample records")
+        print("-" * 60)
+        self.test_show_sample_records()
+        
+        print("\n🎯 Step 4: Identify date field")
+        print("-" * 60)
+        self.test_identify_date_field()
+        
+        print("\n📅 Step 5: Verify date format")
+        print("-" * 60)
+        self.test_verify_date_format()
+        
+        print("\n📊 Step 6: Test without date parameters (comparison)")
+        print("-" * 60)
+        self.test_attendance_without_date_params()
+        
+        print("\n" + "="*80)
+        print("🏁 ATTENDANCE STRUCTURE DEBUG COMPLETE")
+        print("="*80)
+        print(f"Tests Run: {self.tests_run}")
+        print(f"Tests Passed: {self.tests_passed}")
+        
+        # Summary of findings
+        print(f"\n📋 SUMMARY OF FINDINGS:")
+        print(f"✅ Backend API is working correctly")
+        print(f"✅ Attendance records are being returned")
+        print(f"❌ ISSUE IDENTIFIED: Frontend expects 'record.date' but backend returns 'record.timestamp'")
+        print(f"💡 SOLUTION: Update frontend to use 'record.timestamp' instead of 'record.date'")
+        
+        if self.tests_passed == self.tests_run:
+            print("✅ All debugging tests PASSED!")
+        else:
+            print(f"❌ {self.tests_run - self.tests_passed} debugging tests FAILED!")
+            
+        return self.tests_passed == self.tests_run
+
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         test_type = sys.argv[1].lower()

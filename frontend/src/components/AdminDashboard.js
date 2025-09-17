@@ -320,6 +320,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     employee_id: '',
     salary: '',
     is_minimum_wage: false,
+    tax_enabled: true, // Tax is enabled by default
     leave_credits: '',
     allowances: {
       mf: '',

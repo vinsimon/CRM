@@ -224,6 +224,7 @@ class PayrollEmployeeCreate(BaseModel):
     employee_id: str
     salary: float
     is_minimum_wage: bool = False
+    tax_enabled: bool = True  # Tax enabled by default
     leave_credits: int = 0
     allowances: dict = Field(default_factory=lambda: {
         "mf": 0.0,

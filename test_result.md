@@ -597,6 +597,21 @@ backend:
         agent: "main"
         comment: "ADMIN LIST DISPLAY ISSUE FIXED: Modified useEffect to only call fetchAdmins() for super admin users. Updated fetchAdmins() function with proper permission checking and improved error handling. Testing confirmed: Settings tab now loads 12 admin accounts correctly, permission toggles are functional (HRIS Access/Payroll Access columns), proper empty state handling, super admin accounts show 'Always Enabled', regular admin accounts have functional checkboxes. Employee list also verified working correctly with proper search functionality and Add Employee button."
 
+  - task: "Test daily rate calculation buttons in New Employee tab"
+    implemented: true
+    working: true
+    file: "AdminDashboard.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "testing"
+        comment: "New feature testing requested: Test the new daily rate calculation buttons in the New Employee tab under Payroll. Need to verify layout, functionality, calculations, edge cases, visual design, and form integration."
+      - working: true
+        agent: "testing"
+        comment: "DAILY RATE CALCULATION BUTTONS TESTING COMPLETED - ALL CRITICAL TESTS PASSED: Conducted comprehensive testing of the new daily rate calculation buttons in the New Employee tab under Payroll as requested in the review. ✅ AUTHENTICATION SETUP SUCCESSFUL: Login with admin@example.com/admin123 working perfectly, successfully navigated to Payroll > New Employee section. ✅ LAYOUT VERIFICATION PERFECT: Three elements properly arranged in a row after salary package input field - Minimum Wage toggle (left side), two circular buttons labeled '313' and '261' (middle), Daily Rate display area (right side). Layout is properly arranged and responsive. ✅ FORMULA BUTTON FUNCTIONALITY WORKING PERFECTLY: Employee search and selection from HRIS working correctly, test salary amount (25000) entered successfully. '313' button functionality: becomes selected/highlighted with blue background, daily rate calculated using correct formula (salary × 12) ÷ 313 = ₱958.47, daily rate display shows calculated amount with '313' indicator, success toast message appears. '261' button functionality: becomes selected/highlighted with green background, previous '313' button becomes unselected (only one active at a time), daily rate recalculated using correct formula (salary × 12) ÷ 261 = ₱1149.43, daily rate display updates with new amount and '261' indicator. ✅ EDGE CASES AND VALIDATION WORKING: Clicking formula buttons without entering salary first shows proper error toast message, changing salary amount after calculation resets daily rate to 'Not calculated', tested with different salary amounts (30000) and calculations are mathematically correct, buttons have proper tooltips explaining the formulas. ✅ VISUAL DESIGN EXCELLENT: Both buttons are perfectly circular (equal width/height dimensions), '313' button uses blue color scheme when selected, '261' button uses green color scheme when selected, buttons have proper hover effects and transitions, daily rate display area has proper styling and formatting. ✅ FORM INTEGRATION SEAMLESS: Daily rate calculation doesn't interfere with other form fields (leave credits, allowances remain intact), form can be submitted successfully after using formula buttons, daily rate calculation resets when form data changes. All mathematical formulas are correct: 313 = (salary × 12) ÷ 313, 261 = (salary × 12) ÷ 261. Only one formula button is active at a time. Daily rate resets when salary changes. Proper error handling for empty salary field. Excellent visual feedback for button states. The new daily rate calculation buttons are working perfectly and meet all specified requirements."
+
   - task: "Test admin permission system implementation"
     implemented: true
     working: true

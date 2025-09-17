@@ -320,6 +320,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const [searchEmployeeQuery, setSearchEmployeeQuery] = useState('');
   const [selectedHRISEmployee, setSelectedHRISEmployee] = useState(null);
   const [showTaxInfoModal, setShowTaxInfoModal] = useState(false);
+  const [showPhilHealthInfoModal, setShowPhilHealthInfoModal] = useState(false);
+  const [showHDMFInfoModal, setShowHDMFInfoModal] = useState(false);
   const [editingPayrollEmployee, setEditingPayrollEmployee] = useState(null);
   const [isEditPayrollDialogOpen, setIsEditPayrollDialogOpen] = useState(false);
   const [payrollData, setPayrollData] = useState({

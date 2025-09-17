@@ -474,7 +474,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         ...(payrollAttendanceFilters.branch !== 'all' && { branch: payrollAttendanceFilters.branch })
       });
 
-      const response = await axiosInstance.get(`/attendance/records?${params}`);
+      const response = await axiosInstance.get(`/attendance?${params}`);
       const attendanceRecords = response.data;
       
       // Get payroll employees to filter only relevant attendance

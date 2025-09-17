@@ -921,11 +921,32 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
 
   const handleUpdateEmployee = async (e) => {
     e.preventDefault();
+    
+    // Validate password if provided
+    if (newPassword && newPassword !== confirmPassword) {
+      toast.error('Passwords do not match');
+      return;
+    }
+    
+    if (newPassword && newPassword.length < 6) {
+      toast.error('Password must be at least 6 characters long');
+      return;
+    }
+    
     try {
-      await axiosInstance.put(`/employees/${selectedEmployee.id}`, selectedEmployee);
-      toast.success('Employee updated successfully!');
+      const updateData = { ...selectedEmployee };
+      
+      // Only include password if it's being changed
+      if (newPassword) {
+        updateData.password = newPassword;
+      }
+      
+      await axiosInstance.put(`/employees/${selectedEmployee.id}`, updateData);
+      toast.success(newPassword ? 'Employee and password updated successfully!' : 'Employee updated successfully!');
       setIsEditDialogOpen(false);
       setSelectedEmployee(null);
+      setNewPassword('');
+      setConfirmPassword('');
       fetchEmployees();
     } catch (error) {
       console.error('Error updating employee:', error);

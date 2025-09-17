@@ -3681,6 +3681,262 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         </DialogContent>
       </Dialog>
 
+      {/* Edit Payroll Employee Dialog */}
+      <Dialog open={isEditPayrollDialogOpen} onOpenChange={setIsEditPayrollDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold text-indigo-700">
+              Edit Payroll Employee
+            </DialogTitle>
+          </DialogHeader>
+          {editingPayrollEmployee && (
+            <form onSubmit={handleUpdatePayrollEmployee} className="space-y-6">
+              {/* Employee Info (Read-only) */}
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h3 className="font-semibold text-gray-800 mb-2">Employee Information</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <span className="font-medium text-gray-600">Name:</span> {editingPayrollEmployee.full_name}
+                  </div>
+                  <div>
+                    <span className="font-medium text-gray-600">Email:</span> {editingPayrollEmployee.email}
+                  </div>
+                  <div>
+                    <span className="font-medium text-gray-600">Branch:</span> {editingPayrollEmployee.branch}
+                  </div>
+                  <div>
+                    <span className="font-medium text-gray-600">Position:</span> {editingPayrollEmployee.position}
+                  </div>
+                </div>
+              </div>
+
+              {/* Salary Information */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="edit-salary">Monthly Salary (₱)</Label>
+                  <Input
+                    id="edit-salary"
+                    type="number"
+                    step="0.01"
+                    value={payrollData.salary}
+                    onChange={(e) => setPayrollData({...payrollData, salary: e.target.value})}
+                    placeholder="Enter monthly salary"
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="edit-leave-credits">Leave Credits</Label>
+                  <Input
+                    id="edit-leave-credits"
+                    type="number"
+                    value={payrollData.leave_credits}
+                    onChange={(e) => setPayrollData({...payrollData, leave_credits: e.target.value})}
+                    placeholder="Enter leave credits"
+                  />
+                </div>
+              </div>
+
+              {/* Allowances */}
+              <div>
+                <Label className="text-base font-semibold">Allowances</Label>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                  <div>
+                    <Label htmlFor="edit-mf">MF Allowance (₱)</Label>
+                    <Input
+                      id="edit-mf"
+                      type="number"
+                      step="0.01"
+                      value={payrollData.allowances.mf}
+                      onChange={(e) => setPayrollData({
+                        ...payrollData, 
+                        allowances: {...payrollData.allowances, mf: e.target.value}
+                      })}
+                      placeholder="0.00"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="edit-gas">Gas Allowance (₱)</Label>
+                    <Input
+                      id="edit-gas"
+                      type="number"
+                      step="0.01"
+                      value={payrollData.allowances.gas_allowance}
+                      onChange={(e) => setPayrollData({
+                        ...payrollData, 
+                        allowances: {...payrollData.allowances, gas_allowance: e.target.value}
+                      })}
+                      placeholder="0.00"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="edit-load">Load Allowance (₱)</Label>
+                    <Input
+                      id="edit-load"
+                      type="number"
+                      step="0.01"
+                      value={payrollData.allowances.load_allowance}
+                      onChange={(e) => setPayrollData({
+                        ...payrollData, 
+                        allowances: {...payrollData.allowances, load_allowance: e.target.value}
+                      })}
+                      placeholder="0.00"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="edit-housing">Housing Allowance (₱)</Label>
+                    <Input
+                      id="edit-housing"
+                      type="number"
+                      step="0.01"
+                      value={payrollData.allowances.housing_allowance}
+                      onChange={(e) => setPayrollData({
+                        ...payrollData, 
+                        allowances: {...payrollData.allowances, housing_allowance: e.target.value}
+                      })}
+                      placeholder="0.00"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Deductions */}
+              <div>
+                <Label className="text-base font-semibold">Government Deductions</Label>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id="edit-sss"
+                      checked={payrollData.deductions.sss}
+                      onChange={(e) => setPayrollData({
+                        ...payrollData, 
+                        deductions: {...payrollData.deductions, sss: e.target.checked}
+                      })}
+                    />
+                    <Label htmlFor="edit-sss">SSS</Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id="edit-phic"
+                      checked={payrollData.deductions.phic}
+                      onChange={(e) => setPayrollData({
+                        ...payrollData, 
+                        deductions: {...payrollData.deductions, phic: e.target.checked}
+                      })}
+                    />
+                    <Label htmlFor="edit-phic">PhilHealth</Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id="edit-hdmf"
+                      checked={payrollData.deductions.hdmf}
+                      onChange={(e) => setPayrollData({
+                        ...payrollData, 
+                        deductions: {...payrollData.deductions, hdmf: e.target.checked}
+                      })}
+                    />
+                    <Label htmlFor="edit-hdmf">HDMF (Pag-IBIG)</Label>
+                  </div>
+                </div>
+              </div>
+
+              {/* Tax and Minimum Wage Toggles */}
+              <div className="flex items-center space-x-8 pt-6">
+                {/* Tax Toggle */}
+                <div className="flex items-center space-x-3">
+                  <div className="relative">
+                    <input
+                      type="checkbox"
+                      id="edit-tax-enabled"
+                      checked={payrollData.tax_enabled}
+                      disabled={payrollData.is_minimum_wage}
+                      onChange={(e) => setPayrollData({
+                        ...payrollData, 
+                        tax_enabled: e.target.checked
+                      })}
+                      className="sr-only"
+                    />
+                    <label
+                      htmlFor="edit-tax-enabled"
+                      className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
+                        payrollData.is_minimum_wage 
+                          ? 'border-gray-300 bg-gray-100 cursor-not-allowed' 
+                          : payrollData.tax_enabled 
+                            ? 'border-green-500 bg-green-500' 
+                            : 'border-gray-300 bg-white hover:border-green-400'
+                      }`}
+                    >
+                      {payrollData.tax_enabled && !payrollData.is_minimum_wage && (
+                        <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                      )}
+                    </label>
+                  </div>
+                  <Label 
+                    htmlFor="edit-tax-enabled" 
+                    className={payrollData.is_minimum_wage ? 'text-gray-400' : 'cursor-pointer'}
+                  >
+                    Tax Enabled
+                  </Label>
+                </div>
+
+                {/* Minimum Wage Toggle */}
+                <div className="flex items-center space-x-3">
+                  <div className="relative">
+                    <input
+                      type="checkbox"
+                      id="edit-minimum-wage"
+                      checked={payrollData.is_minimum_wage}
+                      onChange={(e) => setPayrollData({
+                        ...payrollData, 
+                        is_minimum_wage: e.target.checked,
+                        tax_enabled: e.target.checked ? false : true
+                      })}
+                      className="sr-only"
+                    />
+                    <label
+                      htmlFor="edit-minimum-wage"
+                      className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
+                        payrollData.is_minimum_wage 
+                          ? 'border-orange-500 bg-orange-500' 
+                          : 'border-gray-300 bg-white hover:border-orange-400'
+                      }`}
+                    >
+                      {payrollData.is_minimum_wage && (
+                        <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                      )}
+                    </label>
+                  </div>
+                  <Label htmlFor="edit-minimum-wage" className="cursor-pointer">Minimum Wage</Label>
+                </div>
+              </div>
+
+              {/* Form Actions */}
+              <div className="flex justify-end space-x-2 pt-4">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => {
+                    setIsEditPayrollDialogOpen(false);
+                    setEditingPayrollEmployee(null);
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700">
+                  Update Employee
+                </Button>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
       {/* Tax Information Modal */}
       <Dialog open={showTaxInfoModal} onOpenChange={setShowTaxInfoModal}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto">

@@ -3921,7 +3921,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                     }`}
                   >
                     <CalendarCheck className="h-3 w-3" />
-                    Attendance
+                    Generate
                   </button>
                   <button
                     onClick={() => setActiveMenuItem('payslip')}

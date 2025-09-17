@@ -2210,9 +2210,9 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
               <div className="max-h-40 overflow-y-auto border rounded-lg">
                 {employees
                   .filter(emp => 
-                    emp.full_name.toLowerCase().includes(searchEmployeeQuery.toLowerCase()) ||
-                    emp.employee_id.toLowerCase().includes(searchEmployeeQuery.toLowerCase()) ||
-                    emp.email.toLowerCase().includes(searchEmployeeQuery.toLowerCase())
+                    (emp.full_name?.toLowerCase().includes(searchEmployeeQuery.toLowerCase())) ||
+                    (emp.employee_id?.toLowerCase().includes(searchEmployeeQuery.toLowerCase())) ||
+                    (emp.email?.toLowerCase().includes(searchEmployeeQuery.toLowerCase()))
                   )
                   .map(employee => (
                     <div

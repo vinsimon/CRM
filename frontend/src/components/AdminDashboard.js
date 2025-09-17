@@ -20,6 +20,7 @@ import {
   Users, 
   FileText, 
   Calendar, 
+  Clock,
   LogOut, 
   Plus, 
   Edit, 

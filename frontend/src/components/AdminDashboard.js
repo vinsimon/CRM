@@ -2695,42 +2695,134 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
             {/* Deductions */}
             <div>
               <Label className="text-base font-medium">Deductions</Label>
-              <div className="flex space-x-6 mt-2">
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    id="sss"
-                    checked={payrollData.deductions.sss}
-                    onChange={(e) => setPayrollData({
-                      ...payrollData, 
-                      deductions: {...payrollData.deductions, sss: e.target.checked}
-                    })}
-                  />
-                  <Label htmlFor="sss">SSS</Label>
+              <div className="grid grid-cols-2 gap-4 mt-2">
+                {/* Tax Deduction (Read-only) */}
+                <div className="flex items-center space-x-3">
+                  <div className="relative">
+                    <div
+                      className={`flex items-center justify-center w-6 h-6 rounded-full border-2 transition-all duration-200 ${
+                        payrollData.is_minimum_wage 
+                          ? 'border-gray-300 bg-gray-100' 
+                          : payrollData.tax_enabled 
+                            ? 'border-green-500 bg-green-500' 
+                            : 'border-gray-300 bg-white'
+                      }`}
+                    >
+                      {payrollData.tax_enabled && !payrollData.is_minimum_wage && (
+                        <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Label className={payrollData.is_minimum_wage ? 'text-gray-400' : ''}>
+                      Tax (Auto)
+                    </Label>
+                    <button
+                      type="button"
+                      onClick={() => setShowTaxInfoModal(true)}
+                      className="flex items-center justify-center w-4 h-4 rounded-full bg-blue-100 hover:bg-blue-200 text-blue-600 transition-colors duration-200"
+                      title="View BIR Withholding Tax Table"
+                    >
+                      <svg className="w-2 h-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clipRule="evenodd" />
+                      </svg>
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    id="phic"
-                    checked={payrollData.deductions.phic}
-                    onChange={(e) => setPayrollData({
-                      ...payrollData, 
-                      deductions: {...payrollData.deductions, phic: e.target.checked}
-                    })}
-                  />
-                  <Label htmlFor="phic">PHIC</Label>
+
+                {/* SSS Deduction */}
+                <div className="flex items-center space-x-3">
+                  <div className="relative">
+                    <input
+                      type="checkbox"
+                      id="sss"
+                      checked={payrollData.deductions.sss}
+                      onChange={(e) => setPayrollData({
+                        ...payrollData, 
+                        deductions: {...payrollData.deductions, sss: e.target.checked}
+                      })}
+                      className="sr-only"
+                    />
+                    <label
+                      htmlFor="sss"
+                      className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
+                        payrollData.deductions.sss 
+                          ? 'border-blue-500 bg-blue-500' 
+                          : 'border-gray-300 bg-white hover:border-blue-400'
+                      }`}
+                    >
+                      {payrollData.deductions.sss && (
+                        <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                      )}
+                    </label>
+                  </div>
+                  <Label htmlFor="sss" className="cursor-pointer">SSS</Label>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    id="hdmf"
-                    checked={payrollData.deductions.hdmf}
-                    onChange={(e) => setPayrollData({
-                      ...payrollData, 
-                      deductions: {...payrollData.deductions, hdmf: e.target.checked}
-                    })}
-                  />
-                  <Label htmlFor="hdmf">HDMF</Label>
+
+                {/* PhilHealth Deduction */}
+                <div className="flex items-center space-x-3">
+                  <div className="relative">
+                    <input
+                      type="checkbox"
+                      id="phic"
+                      checked={payrollData.deductions.phic}
+                      onChange={(e) => setPayrollData({
+                        ...payrollData, 
+                        deductions: {...payrollData.deductions, phic: e.target.checked}
+                      })}
+                      className="sr-only"
+                    />
+                    <label
+                      htmlFor="phic"
+                      className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
+                        payrollData.deductions.phic 
+                          ? 'border-red-500 bg-red-500' 
+                          : 'border-gray-300 bg-white hover:border-red-400'
+                      }`}
+                    >
+                      {payrollData.deductions.phic && (
+                        <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                      )}
+                    </label>
+                  </div>
+                  <Label htmlFor="phic" className="cursor-pointer">PhilHealth</Label>
+                </div>
+
+                {/* HDMF Deduction */}
+                <div className="flex items-center space-x-3">
+                  <div className="relative">
+                    <input
+                      type="checkbox"
+                      id="hdmf"
+                      checked={payrollData.deductions.hdmf}
+                      onChange={(e) => setPayrollData({
+                        ...payrollData, 
+                        deductions: {...payrollData.deductions, hdmf: e.target.checked}
+                      })}
+                      className="sr-only"
+                    />
+                    <label
+                      htmlFor="hdmf"
+                      className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
+                        payrollData.deductions.hdmf 
+                          ? 'border-purple-500 bg-purple-500' 
+                          : 'border-gray-300 bg-white hover:border-purple-400'
+                      }`}
+                    >
+                      {payrollData.deductions.hdmf && (
+                        <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                      )}
+                    </label>
+                  </div>
+                  <Label htmlFor="hdmf" className="cursor-pointer">HDMF (Pag-IBIG)</Label>
                 </div>
               </div>
             </div>

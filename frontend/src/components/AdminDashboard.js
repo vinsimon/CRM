@@ -2553,47 +2553,109 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
             </div>
 
             {/* Salary Package */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label>Salary Package</Label>
-                <Input
-                  type="number"
-                  placeholder="Enter salary amount"
-                  value={payrollData.salary}
-                  onChange={(e) => setPayrollData({...payrollData, salary: e.target.value})}
-                />
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-4">
+                <div>
+                  <Label>Salary Package</Label>
+                  <Input
+                    type="number"
+                    placeholder="Enter salary amount"
+                    value={payrollData.salary}
+                    onChange={(e) => {
+                      setPayrollData({...payrollData, salary: e.target.value});
+                      // Reset daily rate calculation when salary changes
+                      setDailyRateFormula(null);
+                      setCalculatedDailyRate(0);
+                    }}
+                  />
+                </div>
               </div>
               
-              {/* Minimum Wage Toggle (kept separate) */}
-              <div className="flex items-center space-x-3 pt-4">
-                <div className="relative">
-                  <input
-                    type="checkbox"
-                    id="minimum-wage"
-                    checked={payrollData.is_minimum_wage}
-                    onChange={(e) => setPayrollData({
-                      ...payrollData, 
-                      is_minimum_wage: e.target.checked,
-                      tax_enabled: e.target.checked ? false : true // Disable tax when minimum wage is enabled
-                    })}
-                    className="sr-only"
-                  />
-                  <label
-                    htmlFor="minimum-wage"
-                    className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
-                      payrollData.is_minimum_wage 
-                        ? 'border-orange-500 bg-orange-500' 
-                        : 'border-gray-300 bg-white hover:border-orange-400'
-                    }`}
-                  >
-                    {payrollData.is_minimum_wage && (
-                      <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                      </svg>
-                    )}
-                  </label>
+              {/* Daily Rate Calculation and Controls */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                {/* Minimum Wage Toggle */}
+                <div className="flex items-center space-x-3">
+                  <div className="relative">
+                    <input
+                      type="checkbox"
+                      id="minimum-wage"
+                      checked={payrollData.is_minimum_wage}
+                      onChange={(e) => setPayrollData({
+                        ...payrollData, 
+                        is_minimum_wage: e.target.checked,
+                        tax_enabled: e.target.checked ? false : true // Disable tax when minimum wage is enabled
+                      })}
+                      className="sr-only"
+                    />
+                    <label
+                      htmlFor="minimum-wage"
+                      className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
+                        payrollData.is_minimum_wage 
+                          ? 'border-orange-500 bg-orange-500' 
+                          : 'border-gray-300 bg-white hover:border-orange-400'
+                      }`}
+                    >
+                      {payrollData.is_minimum_wage && (
+                        <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                      )}
+                    </label>
+                  </div>
+                  <Label htmlFor="minimum-wage" className="cursor-pointer">Minimum Wage</Label>
                 </div>
-                <Label htmlFor="minimum-wage" className="cursor-pointer">Minimum Wage</Label>
+
+                {/* Daily Rate Formula Buttons */}
+                <div className="flex items-center space-x-4">
+                  <Label className="text-sm text-gray-600">Daily Rate Formula:</Label>
+                  
+                  {/* 313 Formula Button */}
+                  <div className="flex items-center space-x-2">
+                    <button
+                      type="button"
+                      onClick={() => calculateDailyRate('313')}
+                      className={`flex items-center justify-center w-8 h-8 rounded-full border-2 cursor-pointer transition-all duration-200 text-sm font-semibold ${
+                        dailyRateFormula === '313'
+                          ? 'border-blue-500 bg-blue-500 text-white' 
+                          : 'border-gray-300 bg-white text-gray-700 hover:border-blue-400 hover:bg-blue-50'
+                      }`}
+                      title="Calculate daily rate using 313 formula: (salary × 12) ÷ 313"
+                    >
+                      313
+                    </button>
+                  </div>
+                  
+                  {/* 261 Formula Button */}
+                  <div className="flex items-center space-x-2">
+                    <button
+                      type="button"
+                      onClick={() => calculateDailyRate('261')}
+                      className={`flex items-center justify-center w-8 h-8 rounded-full border-2 cursor-pointer transition-all duration-200 text-sm font-semibold ${
+                        dailyRateFormula === '261'
+                          ? 'border-green-500 bg-green-500 text-white' 
+                          : 'border-gray-300 bg-white text-gray-700 hover:border-green-400 hover:bg-green-50'
+                      }`}
+                      title="Calculate daily rate using 261 formula: (salary × 12) ÷ 261"
+                    >
+                      261
+                    </button>
+                  </div>
+                </div>
+
+                {/* Daily Rate Display */}
+                <div className="flex items-center space-x-2">
+                  <Label className="text-sm text-gray-600">Daily Rate:</Label>
+                  <div className={`px-3 py-1 rounded-lg border text-sm font-medium ${
+                    calculatedDailyRate > 0 
+                      ? 'bg-indigo-50 border-indigo-200 text-indigo-700' 
+                      : 'bg-gray-50 border-gray-200 text-gray-500'
+                  }`}>
+                    {calculatedDailyRate > 0 ? `₱${calculatedDailyRate.toFixed(2)}` : 'Not calculated'}
+                    {dailyRateFormula && (
+                      <span className="ml-1 text-xs">({dailyRateFormula})</span>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
 

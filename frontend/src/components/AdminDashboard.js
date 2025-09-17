@@ -2539,90 +2539,36 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                 />
               </div>
               
-              {/* Tax and Minimum Wage Toggles */}
-              <div className="flex items-center space-x-8 pt-6">
-                {/* Tax Toggle */}
-                <div className="flex items-center space-x-3">
-                  <div className="relative">
-                    <input
-                      type="checkbox"
-                      id="tax-enabled"
-                      checked={payrollData.tax_enabled}
-                      disabled={payrollData.is_minimum_wage} // Disabled when minimum wage is enabled
-                      onChange={(e) => setPayrollData({
-                        ...payrollData, 
-                        tax_enabled: e.target.checked
-                      })}
-                      className="sr-only"
-                    />
-                    <label
-                      htmlFor="tax-enabled"
-                      className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
-                        payrollData.is_minimum_wage 
-                          ? 'border-gray-300 bg-gray-100 cursor-not-allowed' 
-                          : payrollData.tax_enabled 
-                            ? 'border-green-500 bg-green-500' 
-                            : 'border-gray-300 bg-white hover:border-green-400'
-                      }`}
-                    >
-                      {payrollData.tax_enabled && !payrollData.is_minimum_wage && (
-                        <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                        </svg>
-                      )}
-                    </label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Label 
-                      htmlFor="tax-enabled" 
-                      className={payrollData.is_minimum_wage ? 'text-gray-400' : 'cursor-pointer'}
-                    >
-                      Tax Enabled
-                    </Label>
-                    <button
-                      type="button"
-                      onClick={() => setShowTaxInfoModal(true)}
-                      className="flex items-center justify-center w-5 h-5 rounded-full bg-blue-100 hover:bg-blue-200 text-blue-600 transition-colors duration-200"
-                      title="View BIR Withholding Tax Table"
-                    >
-                      <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clipRule="evenodd" />
+              {/* Minimum Wage Toggle (kept separate) */}
+              <div className="flex items-center space-x-3 pt-4">
+                <div className="relative">
+                  <input
+                    type="checkbox"
+                    id="minimum-wage"
+                    checked={payrollData.is_minimum_wage}
+                    onChange={(e) => setPayrollData({
+                      ...payrollData, 
+                      is_minimum_wage: e.target.checked,
+                      tax_enabled: e.target.checked ? false : true // Disable tax when minimum wage is enabled
+                    })}
+                    className="sr-only"
+                  />
+                  <label
+                    htmlFor="minimum-wage"
+                    className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
+                      payrollData.is_minimum_wage 
+                        ? 'border-orange-500 bg-orange-500' 
+                        : 'border-gray-300 bg-white hover:border-orange-400'
+                    }`}
+                  >
+                    {payrollData.is_minimum_wage && (
+                      <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                       </svg>
-                    </button>
-                  </div>
+                    )}
+                  </label>
                 </div>
-
-                {/* Minimum Wage Toggle */}
-                <div className="flex items-center space-x-3">
-                  <div className="relative">
-                    <input
-                      type="checkbox"
-                      id="minimum-wage"
-                      checked={payrollData.is_minimum_wage}
-                      onChange={(e) => setPayrollData({
-                        ...payrollData, 
-                        is_minimum_wage: e.target.checked,
-                        tax_enabled: e.target.checked ? false : true // Disable tax when minimum wage is enabled
-                      })}
-                      className="sr-only"
-                    />
-                    <label
-                      htmlFor="minimum-wage"
-                      className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
-                        payrollData.is_minimum_wage 
-                          ? 'border-orange-500 bg-orange-500' 
-                          : 'border-gray-300 bg-white hover:border-orange-400'
-                      }`}
-                    >
-                      {payrollData.is_minimum_wage && (
-                        <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                        </svg>
-                      )}
-                    </label>
-                  </div>
-                  <Label htmlFor="minimum-wage" className="cursor-pointer">Minimum Wage</Label>
-                </div>
+                <Label htmlFor="minimum-wage" className="cursor-pointer">Minimum Wage</Label>
               </div>
             </div>
 

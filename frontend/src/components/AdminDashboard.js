@@ -3545,7 +3545,14 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
       </div>
 
       {/* Edit Employee Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+      <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
+        setIsEditDialogOpen(open);
+        if (!open) {
+          setSelectedEmployee(null);
+          setNewPassword('');
+          setConfirmPassword('');
+        }
+      }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit Employee</DialogTitle>

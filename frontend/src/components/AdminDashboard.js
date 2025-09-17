@@ -2631,10 +2631,21 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                        <Button size="sm" variant="ghost">
+                        <Button 
+                          size="sm" 
+                          variant="ghost"
+                          onClick={() => handleEditPayrollEmployee(employee)}
+                          title="Edit Employee"
+                        >
                           <Edit className="h-3 w-3" />
                         </Button>
-                        <Button size="sm" variant="ghost" className="text-red-600 hover:text-red-800">
+                        <Button 
+                          size="sm" 
+                          variant="ghost" 
+                          className="text-red-600 hover:text-red-800"
+                          onClick={() => handleDeletePayrollEmployee(employee)}
+                          title="Delete Employee"
+                        >
                           <Trash2 className="h-3 w-3" />
                         </Button>
                       </td>

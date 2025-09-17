@@ -174,11 +174,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Test circular deduction buttons in Employee Management edit dialog"
-    - "Test Generate tab functionality and payslip modal"
-    - "Test updated payroll system deduction calculations"
-    - "Test days absent calculation fix"
-    - "Test daily rate calculation buttons in New Employee tab"
+    - "Test Employee Running Status tab in Payroll section"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"

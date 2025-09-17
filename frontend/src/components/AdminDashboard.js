@@ -459,6 +459,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         employee_id: selectedHRISEmployee.id,
         salary: parseFloat(payrollData.salary),
         is_minimum_wage: payrollData.is_minimum_wage,
+        tax_enabled: payrollData.tax_enabled,
         leave_credits: parseInt(payrollData.leave_credits) || 0,
         allowances: {
           mf: parseFloat(payrollData.allowances.mf) || 0,

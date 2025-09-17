@@ -344,6 +344,16 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     type: 'all',
     branch: 'all'
   });
+  const [payrollAttendanceData, setPayrollAttendanceData] = useState([]);
+  const [payrollAttendanceAnalytics, setPayrollAttendanceAnalytics] = useState({
+    total_employees: 0,
+    days_present: 0,
+    days_absent: 0,
+    total_minutes_late: 0,
+    total_minutes_undertime: 0,
+    working_days: 0
+  });
+  const [isLoadingPayrollAttendance, setIsLoadingPayrollAttendance] = useState(false);
   const [payslipFilters, setPayslipFilters] = useState({
     employee_query: '',
     segment: 'mf' // 'mf' or 'payroll'

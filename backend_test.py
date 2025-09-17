@@ -9214,8 +9214,14 @@ if __name__ == "__main__":
             success = tester.run_payroll_attendance_tests()
             sys.exit(0 if success else 1)
             
+        elif test_type == "attendance-debug":
+            print("🔍 Running Attendance Record Structure Debug Tests Only")
+            tester = AttendanceRecordStructureTester()
+            success = tester.run_attendance_structure_debug()
+            sys.exit(0 if success else 1)
+            
         else:
-            print("❌ Invalid test type. Use: superadmin, late, auth, enhanced, gps, payroll, permissions, enforcement, hris, debug, payroll-debug, or payroll-attendance")
+            print("❌ Invalid test type. Use: superadmin, late, auth, enhanced, gps, payroll, permissions, enforcement, hris, debug, payroll-debug, payroll-attendance, or attendance-debug")
             sys.exit(1)
     else:
         # Default behavior - run super admin tests as requested in the review

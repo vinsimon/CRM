@@ -914,49 +914,16 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
       }
     });
 
-    // Calculate analytics - count actual present days from attendance records
+    // Calculate analytics - employee-specific when filtered, all employees when not filtered
     let totalDaysPresent = 0;
     let totalDaysAbsent = 0;
     let totalMinutesLate = 0;
     let totalMinutesUndertime = 0;
-    
-    // Get payroll employee IDs for proper counting
-    const payrollEmployeeIds = payrollEmployees.map(emp => emp.employee_id);
-    console.log('Payroll employee IDs for analytics:', payrollEmployeeIds);
-    
-    // Count present days directly from attendance records
-    payrollEmployeeIds.forEach(employeeId => {
-      const employeeDates = employeeAttendance[employeeId] || {};
-      const presentDates = Object.keys(employeeDates).filter(date => employeeDates[date].present);
-      
-      console.log(`Employee ${employeeId}: Present on ${presentDates.length} days:`, presentDates);
-      
-      presentDates.forEach(date => {
-        totalDaysPresent++;
-        totalMinutesLate += employeeDates[date].late_minutes || 0;
-        totalMinutesUndertime += employeeDates[date].undertime_minutes || 0;
-      });
-    });
-    
-    // Calculate total expected days (payroll employees × working days)
-    const totalExpectedDays = payrollEmployeeIds.length * workingDays;
-    totalDaysAbsent = totalExpectedDays - totalDaysPresent;
-    
-    console.log('Analytics Summary:');
-    console.log(`- Payroll employees: ${payrollEmployees.length}`);
-    console.log(`- Working days in range: ${workingDays}`);
-    console.log(`- Total expected days: ${totalExpectedDays}`);
-    console.log(`- Days present: ${totalDaysPresent}`);
-    console.log(`- Days absent: ${totalDaysAbsent}`);
-    console.log(`- Late minutes: ${totalMinutesLate}`);
-    console.log(`- Undertime minutes: ${totalMinutesUndertime}`);
-
-    // Calculate total gross pay based on employee filter and daily rate
     let totalGrossPay = 0;
     let employeeDailyRate = 0;
     
     if (payrollAttendanceFilters.name.trim()) {
-      // Find the specific employee from the filter
+      // Employee-specific calculation when filter is applied
       const filteredEmployee = payrollEmployees.find(emp => 
         emp.full_name?.toLowerCase().includes(payrollAttendanceFilters.name.toLowerCase()) ||
         emp.employee_id?.toLowerCase().includes(payrollAttendanceFilters.name.toLowerCase())
@@ -966,23 +933,56 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         const basicSalary = parseFloat(filteredEmployee.salary) || 0;
         employeeDailyRate = (basicSalary * 12) / 313; // Using 313 formula
         
-        // Calculate employee's present days in the date range
+        // Calculate only for the filtered employee
         const employeeId = filteredEmployee.employee_id;
         const employeeDates = employeeAttendance[employeeId] || {};
-        const employeePresentDays = Object.keys(employeeDates).filter(date => employeeDates[date].present).length;
+        const presentDates = Object.keys(employeeDates).filter(date => employeeDates[date].present);
         
-        // Calculate gross pay = (present days × daily rate) + allowances
-        const dailyPay = employeePresentDays * employeeDailyRate;
-        const allowances = Object.values(filteredEmployee.allowances || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-        totalGrossPay = dailyPay + allowances;
+        totalDaysPresent = presentDates.length;
+        totalDaysAbsent = Math.max(0, workingDays - totalDaysPresent); // Expected working days minus present days
         
-        console.log(`Gross pay calculation for ${filteredEmployee.full_name}:`);
+        // Calculate late/undertime minutes for this employee only
+        presentDates.forEach(date => {
+          totalMinutesLate += employeeDates[date].late_minutes || 0;
+          totalMinutesUndertime += employeeDates[date].undertime_minutes || 0;
+        });
+        
+        // Calculate total gross pay = daily rate × days present (no allowances)
+        totalGrossPay = employeeDailyRate * totalDaysPresent;
+        
+        console.log(`Employee-specific calculation for ${filteredEmployee.full_name}:`);
         console.log(`- Daily rate: ₱${employeeDailyRate.toFixed(2)}`);
-        console.log(`- Present days: ${employeePresentDays}`);
-        console.log(`- Daily pay: ₱${dailyPay.toFixed(2)}`);
-        console.log(`- Allowances: ₱${allowances.toFixed(2)}`);
+        console.log(`- Present days: ${totalDaysPresent}`);
+        console.log(`- Absent days: ${totalDaysAbsent}`);
+        console.log(`- Working days in range: ${workingDays}`);
+        console.log(`- Late minutes: ${totalMinutesLate}`);
+        console.log(`- Undertime minutes: ${totalMinutesUndertime}`);
         console.log(`- Total gross pay: ₱${totalGrossPay.toFixed(2)}`);
       }
+    } else {
+      // All employees calculation when no filter is applied (original logic)
+      const payrollEmployeeIds = payrollEmployees.map(emp => emp.employee_id);
+      
+      payrollEmployeeIds.forEach(employeeId => {
+        const employeeDates = employeeAttendance[employeeId] || {};
+        const presentDates = Object.keys(employeeDates).filter(date => employeeDates[date].present);
+        
+        presentDates.forEach(date => {
+          totalDaysPresent++;
+          totalMinutesLate += employeeDates[date].late_minutes || 0;
+          totalMinutesUndertime += employeeDates[date].undertime_minutes || 0;
+        });
+      });
+      
+      const totalExpectedDays = payrollEmployeeIds.length * workingDays;
+      totalDaysAbsent = totalExpectedDays - totalDaysPresent;
+      
+      console.log('All employees calculation:');
+      console.log(`- Payroll employees: ${payrollEmployees.length}`);
+      console.log(`- Working days in range: ${workingDays}`);
+      console.log(`- Total expected days: ${totalExpectedDays}`);
+      console.log(`- Days present: ${totalDaysPresent}`);
+      console.log(`- Days absent: ${totalDaysAbsent}`);
     }
 
     setPayrollAttendanceAnalytics({

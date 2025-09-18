@@ -5689,6 +5689,439 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* New Employee Modal */}
+      <Dialog open={isNewEmployeeModalOpen} onOpenChange={setIsNewEmployeeModalOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold text-indigo-700">
+              Register New Employee
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-6">
+            {/* Employee Search */}
+            <Card className="glass shadow-lg border-0">
+              <CardHeader>
+                <CardTitle>Search HRIS Employee</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label>Search Employee</Label>
+                  <Input
+                    placeholder="Search by name or employee ID..."
+                    value={searchEmployeeQuery}
+                    onChange={(e) => setSearchEmployeeQuery(e.target.value)}
+                  />
+                </div>
+                
+                {searchEmployeeQuery && (
+                  <div className="space-y-2">
+                    <Label>Search Results</Label>
+                    <div className="max-h-40 overflow-y-auto border rounded-lg">
+                      {filteredHRISEmployees
+                        .filter(emp => !payrollEmployees.some(pe => pe.employee_id === emp.id))
+                        .map(employee => (
+                          <div
+                            key={employee.id}
+                            onClick={() => setSelectedHRISEmployee(employee)}
+                            className={`p-3 cursor-pointer hover:bg-gray-50 border-b ${
+                              selectedHRISEmployee?.id === employee.id ? 'bg-indigo-50' : ''
+                            }`}
+                          >
+                            <div className="font-medium">{employee.full_name}</div>
+                            <div className="text-sm text-gray-500">
+                              ID: {employee.employee_id} | {employee.email} | {employee.branch}
+                            </div>
+                          </div>
+                        ))
+                      }
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Selected Employee Details */}
+            {selectedHRISEmployee && (
+              <Card className="glass shadow-lg border-0 bg-indigo-50 border-indigo-200">
+                <CardHeader>
+                  <CardTitle className="text-indigo-800">Selected Employee</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <span className="font-medium text-indigo-700">Name:</span> {selectedHRISEmployee.full_name}
+                    </div>
+                    <div>
+                      <span className="font-medium text-indigo-700">ID:</span> {selectedHRISEmployee.employee_id}
+                    </div>
+                    <div>
+                      <span className="font-medium text-indigo-700">Email:</span> {selectedHRISEmployee.email}
+                    </div>
+                    <div>
+                      <span className="font-medium text-indigo-700">Branch:</span> {selectedHRISEmployee.branch}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Payroll Information Form */}
+            {selectedHRISEmployee && (
+              <Card className="glass shadow-lg border-0">
+                <CardHeader>
+                  <CardTitle>Payroll Information</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  {/* Salary Package */}
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 gap-4">
+                      <div>
+                        <Label>Salary Package</Label>
+                        <Input
+                          type="number"
+                          placeholder="Enter salary amount"
+                          value={payrollData.salary}
+                          onChange={(e) => {
+                            setPayrollData({...payrollData, salary: e.target.value});
+                            // Reset daily rate calculation when salary changes
+                            setDailyRateFormula(null);
+                            setCalculatedDailyRate(0);
+                          }}
+                        />
+                      </div>
+                    </div>
+                    
+                    {/* Daily Rate Calculation and Controls */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                      {/* Minimum Wage Toggle */}
+                      <div className="flex items-center space-x-3">
+                        <div className="relative">
+                          <input
+                            type="checkbox"
+                            id="minimum-wage"
+                            checked={payrollData.is_minimum_wage}
+                            onChange={(e) => setPayrollData({
+                              ...payrollData, 
+                              is_minimum_wage: e.target.checked,
+                              tax_enabled: e.target.checked ? false : true
+                            })}
+                            className="sr-only"
+                          />
+                          <label
+                            htmlFor="minimum-wage"
+                            className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
+                              payrollData.is_minimum_wage 
+                                ? 'border-orange-500 bg-orange-500' 
+                                : 'border-gray-300 bg-white hover:border-orange-400'
+                            }`}
+                          >
+                            {payrollData.is_minimum_wage && (
+                              <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                              </svg>
+                            )}
+                          </label>
+                        </div>
+                        <Label htmlFor="minimum-wage" className="cursor-pointer">Minimum Wage</Label>
+                      </div>
+
+                      {/* Daily Rate Formula Buttons */}
+                      <div className="flex items-center space-x-4">
+                        <Label className="text-sm text-gray-600">Daily Rate Formula:</Label>
+                        
+                        {/* 313 Formula Button */}
+                        <div className="flex items-center space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => calculateDailyRate('313')}
+                            className={`flex items-center justify-center w-8 h-8 rounded-full border-2 cursor-pointer transition-all duration-200 text-sm font-semibold ${
+                              dailyRateFormula === '313'
+                                ? 'border-blue-500 bg-blue-500 text-white' 
+                                : 'border-gray-300 bg-white text-gray-700 hover:border-blue-400 hover:bg-blue-50'
+                            }`}
+                            title="Calculate daily rate using 313 formula: (salary × 12) ÷ 313"
+                          >
+                            313
+                          </button>
+                        </div>
+                        
+                        {/* 261 Formula Button */}
+                        <div className="flex items-center space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => calculateDailyRate('261')}
+                            className={`flex items-center justify-center w-8 h-8 rounded-full border-2 cursor-pointer transition-all duration-200 text-sm font-semibold ${
+                              dailyRateFormula === '261'
+                                ? 'border-green-500 bg-green-500 text-white' 
+                                : 'border-gray-300 bg-white text-gray-700 hover:border-green-400 hover:bg-green-50'
+                            }`}
+                            title="Calculate daily rate using 261 formula: (salary × 12) ÷ 261"
+                          >
+                            261
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Daily Rate Display */}
+                      <div className="flex items-center space-x-2">
+                        <Label className="text-sm text-gray-600">Daily Rate:</Label>
+                        <div className={`px-3 py-1 rounded-lg border text-sm font-medium ${
+                          calculatedDailyRate > 0 
+                            ? 'bg-indigo-50 border-indigo-200 text-indigo-700' 
+                            : 'bg-gray-50 border-gray-200 text-gray-500'
+                        }`}>
+                          {calculatedDailyRate > 0 ? `₱${calculatedDailyRate.toFixed(2)}` : 'Not calculated'}
+                          {dailyRateFormula && (
+                            <span className="ml-1 text-xs">({dailyRateFormula})</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Leave Credits */}
+                  <div>
+                    <Label>Leave Credits</Label>
+                    <Input
+                      type="number"
+                      placeholder="Enter leave credits"
+                      value={payrollData.leave_credits}
+                      onChange={(e) => setPayrollData({...payrollData, leave_credits: e.target.value})}
+                    />
+                  </div>
+
+                  {/* Allowances */}
+                  <div>
+                    <Label className="text-base font-semibold">Allowances</Label>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                      <div>
+                        <Label>MF Allowance</Label>
+                        <Input
+                          type="number"
+                          placeholder="0.00"
+                          value={payrollData.allowances.mf}
+                          onChange={(e) => setPayrollData({
+                            ...payrollData, 
+                            allowances: {...payrollData.allowances, mf: e.target.value}
+                          })}
+                        />
+                      </div>
+                      <div>
+                        <Label>Gas Allowance</Label>
+                        <Input
+                          type="number"
+                          placeholder="0.00"
+                          value={payrollData.allowances.gas_allowance}
+                          onChange={(e) => setPayrollData({
+                            ...payrollData, 
+                            allowances: {...payrollData.allowances, gas_allowance: e.target.value}
+                          })}
+                        />
+                      </div>
+                      <div>
+                        <Label>Load Allowance</Label>
+                        <Input
+                          type="number"
+                          placeholder="0.00"
+                          value={payrollData.allowances.load_allowance}
+                          onChange={(e) => setPayrollData({
+                            ...payrollData, 
+                            allowances: {...payrollData.allowances, load_allowance: e.target.value}
+                          })}
+                        />
+                      </div>
+                      <div>
+                        <Label>Housing Allowance</Label>
+                        <Input
+                          type="number"
+                          placeholder="0.00"
+                          value={payrollData.allowances.housing_allowance}
+                          onChange={(e) => setPayrollData({
+                            ...payrollData, 
+                            allowances: {...payrollData.allowances, housing_allowance: e.target.value}
+                          })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Government Deductions */}
+                  <div>
+                    <Label className="text-base font-semibold">Government Deductions</Label>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
+                      {/* Tax - Circular Button */}
+                      <div className="flex items-center space-x-3">
+                        <div className="relative">
+                          <input
+                            type="checkbox"
+                            id="tax-enabled"
+                            checked={payrollData.tax_enabled && !payrollData.is_minimum_wage}
+                            disabled={payrollData.is_minimum_wage}
+                            onChange={(e) => setPayrollData({
+                              ...payrollData, 
+                              tax_enabled: e.target.checked
+                            })}
+                            className="sr-only"
+                          />
+                          <label
+                            htmlFor="tax-enabled"
+                            className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
+                              payrollData.is_minimum_wage 
+                                ? 'border-gray-300 bg-gray-100 cursor-not-allowed' 
+                                : payrollData.tax_enabled 
+                                  ? 'border-green-500 bg-green-500' 
+                                  : 'border-gray-300 bg-white hover:border-green-400'
+                            }`}
+                          >
+                            {payrollData.tax_enabled && !payrollData.is_minimum_wage && (
+                              <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                              </svg>
+                            )}
+                          </label>
+                        </div>
+                        <Label 
+                          htmlFor="tax-enabled" 
+                          className={`cursor-pointer ${payrollData.is_minimum_wage ? 'text-gray-400' : ''}`}
+                        >
+                          Tax {payrollData.is_minimum_wage && '(Auto-disabled)'}
+                        </Label>
+                      </div>
+                      
+                      {/* SSS - Circular Button */}
+                      <div className="flex items-center space-x-3">
+                        <div className="relative">
+                          <input
+                            type="checkbox"
+                            id="sss"
+                            checked={payrollData.deductions.sss}
+                            onChange={(e) => setPayrollData({
+                              ...payrollData, 
+                              deductions: {...payrollData.deductions, sss: e.target.checked}
+                            })}
+                            className="sr-only"
+                          />
+                          <label
+                            htmlFor="sss"
+                            className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
+                              payrollData.deductions.sss 
+                                ? 'border-blue-500 bg-blue-500' 
+                                : 'border-gray-300 bg-white hover:border-blue-400'
+                            }`}
+                          >
+                            {payrollData.deductions.sss && (
+                              <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                              </svg>
+                            )}
+                          </label>
+                        </div>
+                        <Label htmlFor="sss" className="cursor-pointer">SSS</Label>
+                      </div>
+                      
+                      {/* PhilHealth - Circular Button */}
+                      <div className="flex items-center space-x-3">
+                        <div className="relative">
+                          <input
+                            type="checkbox"
+                            id="phic"
+                            checked={payrollData.deductions.phic}
+                            onChange={(e) => setPayrollData({
+                              ...payrollData, 
+                              deductions: {...payrollData.deductions, phic: e.target.checked}
+                            })}
+                            className="sr-only"
+                          />
+                          <label
+                            htmlFor="phic"
+                            className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
+                              payrollData.deductions.phic 
+                                ? 'border-green-500 bg-green-500' 
+                                : 'border-gray-300 bg-white hover:border-green-400'
+                            }`}
+                          >
+                            {payrollData.deductions.phic && (
+                              <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                              </svg>
+                            )}
+                          </label>
+                        </div>
+                        <Label htmlFor="phic" className="cursor-pointer">PhilHealth</Label>
+                      </div>
+                      
+                      {/* HDMF - Circular Button */}  
+                      <div className="flex items-center space-x-3">
+                        <div className="relative">
+                          <input
+                            type="checkbox"
+                            id="hdmf"
+                            checked={payrollData.deductions.hdmf}
+                            onChange={(e) => setPayrollData({
+                              ...payrollData, 
+                              deductions: {...payrollData.deductions, hdmf: e.target.checked}
+                            })}
+                            className="sr-only"
+                          />
+                          <label
+                            htmlFor="hdmf"
+                            className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
+                              payrollData.deductions.hdmf 
+                                ? 'border-purple-500 bg-purple-500' 
+                                : 'border-gray-300 bg-white hover:border-purple-400'
+                            }`}
+                          >
+                            {payrollData.deductions.hdmf && (
+                              <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                              </svg>
+                            )}
+                          </label>
+                        </div>
+                        <Label htmlFor="hdmf" className="cursor-pointer">HDMF (Pag-IBIG)</Label>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex justify-end space-x-2 pt-4">
+              <Button 
+                variant="outline"
+                onClick={() => {
+                  setIsNewEmployeeModalOpen(false);
+                  setSelectedHRISEmployee(null);
+                  setSearchEmployeeQuery('');
+                  setDailyRateFormula(null);
+                  setCalculatedDailyRate(0);
+                  setPayrollData({
+                    employee_id: '',
+                    salary: '',
+                    is_minimum_wage: false,
+                    tax_enabled: true,
+                    leave_credits: '',
+                    allowances: { mf: '', gas_allowance: '', load_allowance: '', housing_allowance: '' },
+                    deductions: { sss: false, phic: false, hdmf: false }
+                  });
+                }}
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleCreatePayrollEmployee}
+                disabled={!selectedHRISEmployee || !payrollData.salary}
+                className="bg-indigo-600 hover:bg-indigo-700"
+              >
+                Register Employee
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

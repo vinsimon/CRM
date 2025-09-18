@@ -174,7 +174,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Test Employee Running Status tab in Payroll section"
+    - "Test enhanced payslip modal functionality in Generate tab"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"

@@ -512,47 +512,61 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const recalculateDeductions = () => {
     if (!payrollEmployeeData) return;
 
-    const basicSalary = calculatedPayslip.basicSalary;
     const dailyRate = calculatedPayslip.dailyRate;
+    const hourlyRate = calculatedPayslip.hourlyRate;
+    
+    // Get present days for this employee from analytics
+    const presentDays = payrollAttendanceAnalytics.days_present;
+    const grossPay = dailyRate * presentDays; // Gross pay = daily rate × days present (no allowances)
 
-    // Recalculate government deductions based on current toggle states
+    // Recalculate government deductions based on current toggle states and correct formulas
     let sssDeduction = 0;
     let phicDeduction = 0;
     let hdmfDeduction = 0;
     let taxDeduction = 0;
 
     if (payslipDeductions.sss) {
-      sssDeduction = Math.min(basicSalary * 0.045, 1125);
+      // SSS calculation using bracket system with gross salary
+      sssDeduction = calculateSSSDeduction(grossPay);
     }
 
     if (payslipDeductions.phic) {
-      phicDeduction = Math.min(basicSalary * 0.05, 5000);
+      // PhilHealth = (gross salary × 0.05) ÷ 2
+      phicDeduction = (grossPay * 0.05) / 2;
     }
 
     if (payslipDeductions.hdmf) {
-      hdmfDeduction = Math.min(basicSalary * 0.02, 100);
+      // HDMF = fixed ₱200 deduction
+      hdmfDeduction = 200;
     }
 
     if (payslipDeductions.tax && !payrollEmployeeData.is_minimum_wage) {
-      const taxableIncome = basicSalary - sssDeduction - phicDeduction - hdmfDeduction;
+      // Keep existing tax calculation for now
+      const taxableIncome = grossPay - sssDeduction - phicDeduction - hdmfDeduction;
       if (taxableIncome > 20833) {
         taxDeduction = (taxableIncome - 20833) * 0.20;
       }
     }
 
+    // Calculate late and undertime deductions with correct formulas
+    const lateDeduction = (hourlyRate / 60) * payrollAttendanceAnalytics.total_minutes_late;
+    const undertimeDeduction = (hourlyRate / 60) * payrollAttendanceAnalytics.total_minutes_undertime;
+
     const updatedDeductions = {
-      ...calculatedPayslip.deductions,
       sss: sssDeduction,
       phic: phicDeduction,
       hdmf: hdmfDeduction,
-      tax: taxDeduction
+      tax: taxDeduction,
+      late: lateDeduction,
+      undertime: undertimeDeduction
     };
 
     const totalDeductions = Object.values(updatedDeductions).reduce((sum, val) => sum + val, 0);
-    const netPay = calculatedPayslip.grossPay - totalDeductions;
+    const netPay = grossPay - totalDeductions;
 
     setCalculatedPayslip({
       ...calculatedPayslip,
+      grossPay: grossPay, // Update gross pay to exclude allowances
       deductions: updatedDeductions,
       totalDeductions,
       netPay: Math.max(0, netPay)

@@ -3505,72 +3505,81 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
             </div>
           ) : (
             <div className="space-y-6">
-              {/* Analytics Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* Analytics Cards - Compressed */}
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                 <Card className="bg-green-50 border-green-200">
-                  <CardContent className="p-4">
+                  <CardContent className="p-3">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm font-medium text-green-700">Days Present</p>
-                        <p className="text-2xl font-bold text-green-900">{payrollAttendanceAnalytics.days_present}</p>
-                        <p className="text-xs text-green-600">Working days: {payrollAttendanceAnalytics.working_days}</p>
+                        <p className="text-xs font-medium text-green-700">Days Present</p>
+                        <p className="text-lg font-bold text-green-900">{payrollAttendanceAnalytics.days_present}</p>
+                        <p className="text-xs text-green-600">Working: {payrollAttendanceAnalytics.working_days}</p>
                       </div>
-                      <CalendarCheck className="h-8 w-8 text-green-600" />
+                      <CalendarCheck className="h-6 w-6 text-green-600" />
                     </div>
                   </CardContent>
                 </Card>
                 
                 <Card className="bg-red-50 border-red-200">
-                  <CardContent className="p-4">
+                  <CardContent className="p-3">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm font-medium text-red-700">Days Absent</p>
-                        <p className="text-2xl font-bold text-red-900">{payrollAttendanceAnalytics.days_absent}</p>
+                        <p className="text-xs font-medium text-red-700">Days Absent</p>
+                        <p className="text-lg font-bold text-red-900">{payrollAttendanceAnalytics.days_absent}</p>
                       </div>
-                      <Calendar className="h-8 w-8 text-red-600" />
+                      <Calendar className="h-6 w-6 text-red-600" />
                     </div>
                   </CardContent>
                 </Card>
                 
                 <Card className="bg-orange-50 border-orange-200">
-                  <CardContent className="p-4">
+                  <CardContent className="p-3">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm font-medium text-orange-700">Total Late Minutes</p>
-                        <p className="text-2xl font-bold text-orange-900">{payrollAttendanceAnalytics.total_minutes_late}</p>
-                        <p className="text-xs text-orange-600">≈ {Math.round(payrollAttendanceAnalytics.total_minutes_late / 60 * 100) / 100} hours</p>
+                        <p className="text-xs font-medium text-orange-700">Late Minutes</p>
+                        <p className="text-lg font-bold text-orange-900">{payrollAttendanceAnalytics.total_minutes_late}</p>
+                        <p className="text-xs text-orange-600">≈ {Math.round(payrollAttendanceAnalytics.total_minutes_late / 60 * 100) / 100}h</p>
                       </div>
-                      <Clock className="h-8 w-8 text-orange-600" />
+                      <Clock className="h-6 w-6 text-orange-600" />
                     </div>
                   </CardContent>
                 </Card>
                 
                 <Card className="bg-purple-50 border-purple-200">
-                  <CardContent className="p-4">
+                  <CardContent className="p-3">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm font-medium text-purple-700">Total Undertime Minutes</p>
-                        <p className="text-2xl font-bold text-purple-900">{payrollAttendanceAnalytics.total_minutes_undertime}</p>
-                        <p className="text-xs text-purple-600">≈ {Math.round(payrollAttendanceAnalytics.total_minutes_undertime / 60 * 100) / 100} hours</p>
+                        <p className="text-xs font-medium text-purple-700">Undertime</p>
+                        <p className="text-lg font-bold text-purple-900">{payrollAttendanceAnalytics.total_minutes_undertime}</p>
+                        <p className="text-xs text-purple-600">≈ {Math.round(payrollAttendanceAnalytics.total_minutes_undertime / 60 * 100) / 100}h</p>
                       </div>
-                      <Clock className="h-8 w-8 text-purple-600" />
+                      <Clock className="h-6 w-6 text-purple-600" />
                     </div>
                   </CardContent>
                 </Card>
                 
-                <Card className="bg-gray-50 border-gray-200">
-                  <CardContent className="p-4">
+                <Card className="bg-blue-50 border-blue-200">
+                  <CardContent className="p-3">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm font-medium text-gray-700">Date Range</p>
-                        <p className="text-lg font-bold text-gray-900">
-                          {payrollAttendanceFilters.start_date} to {payrollAttendanceFilters.end_date}
-                        </p>
-                        <p className="text-xs text-gray-600">
-                          {payrollAttendanceFilters.branch !== 'all' ? `Branch: ${payrollAttendanceFilters.branch}` : 'All Branches'}
-                        </p>
+                        <p className="text-xs font-medium text-blue-700">Daily Rate</p>
+                        <p className="text-lg font-bold text-blue-900">₱{payrollAttendanceAnalytics.daily_rate.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 0})}</p>
+                        <p className="text-xs text-blue-600">313 formula</p>
                       </div>
-                      <Calendar className="h-8 w-8 text-gray-600" />
+                      <Users className="h-6 w-6 text-blue-600" />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-emerald-50 border-emerald-200">
+                  <CardContent className="p-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-medium text-emerald-700">Total Gross</p>
+                        <p className="text-lg font-bold text-emerald-900">₱{payrollAttendanceAnalytics.total_gross_pay.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 0})}</p>
+                        <p className="text-xs text-emerald-600">Period total</p>
+                      </div>
+                      <FileText className="h-6 w-6 text-emerald-600" />
                     </div>
                   </CardContent>
                 </Card>

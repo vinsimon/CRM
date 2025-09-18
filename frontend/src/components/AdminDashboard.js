@@ -1616,12 +1616,12 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
       // Payroll menu items
       case 'payroll-dashboard':
         return renderPayrollDashboard();
-      case 'new-employee':
-        return renderNewEmployee();
       case 'employee-management':
         return renderEmployeeManagement();
       case 'payroll-attendance':
         return renderPayrollAttendance();
+      case 'payroll-database':
+        return renderPayrollDatabase();
       case 'employee-running-status':
         return renderEmployeeRunningStatus();
       default:

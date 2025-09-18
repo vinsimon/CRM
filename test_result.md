@@ -741,7 +741,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Test new payroll attendance functionality"
+    - "Test compressed analytics cards and new Total Gross tile in Generate tab"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"

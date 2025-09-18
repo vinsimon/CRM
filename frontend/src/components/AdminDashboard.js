@@ -615,7 +615,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
       const dailyRate = (basicSalary * 12) / 313; // Using 313 formula as default
       const hourlyRate = dailyRate / 8;
 
-      // Get allowances
+      // Get allowances (for display only, not included in gross pay)
       const allowances = {
         mf: parseFloat(payrollEmployee.allowances?.mf) || 0,
         gas_allowance: parseFloat(payrollEmployee.allowances?.gas_allowance) || 0,
@@ -623,38 +623,44 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         housing_allowance: parseFloat(payrollEmployee.allowances?.housing_allowance) || 0
       };
 
-      // Calculate late and undertime deductions from attendance analytics
-      const lateDeduction = (payrollAttendanceAnalytics.total_minutes_late * dailyRate) / (8 * 60);
-      const undertimeDeduction = (payrollAttendanceAnalytics.total_minutes_undertime * dailyRate) / (8 * 60);
+      // Get present days for this employee from analytics
+      const presentDays = payrollAttendanceAnalytics.days_present;
+      
+      // Calculate gross pay = daily rate × days present (no allowances)
+      const grossPay = dailyRate * presentDays;
 
-      // Calculate government deductions
+      // Calculate government deductions with correct formulas
       let sssDeduction = 0;
       let phicDeduction = 0;
       let hdmfDeduction = 0;
       let taxDeduction = 0;
 
       if (payslipDeductions.sss) {
-        // SSS calculation (simplified - real calculation should use the bracket system)
-        sssDeduction = Math.min(basicSalary * 0.045, 1125); // 4.5% capped at 1125
+        // SSS calculation using bracket system with gross salary
+        sssDeduction = calculateSSSDeduction(grossPay);
       }
 
       if (payslipDeductions.phic) {
-        // PhilHealth calculation
-        phicDeduction = Math.min(basicSalary * 0.05, 5000); // 5% capped at 5000
+        // PhilHealth = (gross salary × 0.05) ÷ 2
+        phicDeduction = (grossPay * 0.05) / 2;
       }
 
       if (payslipDeductions.hdmf) {
-        // HDMF calculation
-        hdmfDeduction = Math.min(basicSalary * 0.02, 100); // 2% capped at 100
+        // HDMF = fixed ₱200 deduction
+        hdmfDeduction = 200;
       }
 
       if (payslipDeductions.tax && !payrollEmployee.is_minimum_wage) {
-        // Simplified tax calculation (real calculation should use tax brackets)
-        const taxableIncome = basicSalary - sssDeduction - phicDeduction - hdmfDeduction;
-        if (taxableIncome > 20833) { // Above minimum threshold
-          taxDeduction = (taxableIncome - 20833) * 0.20; // 20% on excess
+        // Simplified tax calculation (should be improved with proper tax brackets)
+        const taxableIncome = grossPay - sssDeduction - phicDeduction - hdmfDeduction;
+        if (taxableIncome > 20833) {
+          taxDeduction = (taxableIncome - 20833) * 0.20;
         }
       }
+
+      // Calculate late and undertime deductions with correct formulas
+      const lateDeduction = (hourlyRate / 60) * payrollAttendanceAnalytics.total_minutes_late;
+      const undertimeDeduction = (hourlyRate / 60) * payrollAttendanceAnalytics.total_minutes_undertime;
 
       const deductions = {
         sss: sssDeduction,
@@ -665,7 +671,6 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
         undertime: undertimeDeduction
       };
 
-      const grossPay = basicSalary + Object.values(allowances).reduce((sum, val) => sum + val, 0);
       const totalDeductions = Object.values(deductions).reduce((sum, val) => sum + val, 0);
       const netPay = grossPay - totalDeductions;
 

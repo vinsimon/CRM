@@ -366,6 +366,9 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
   const [dailyRateFormula, setDailyRateFormula] = useState(null); // '313' or '261'
   const [calculatedDailyRate, setCalculatedDailyRate] = useState(0);
   
+  // New Employee Modal state
+  const [isNewEmployeeModalOpen, setIsNewEmployeeModalOpen] = useState(false);
+  
   // Employee Running Status states
   const [employeeStatusFilters, setEmployeeStatusFilters] = useState({
     employee_query: ''

@@ -4525,6 +4525,17 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                     Generate
                   </button>
                   <button
+                    onClick={() => setActiveMenuItem('payroll-database')}
+                    className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                      activeMenuItem === 'payroll-database' 
+                        ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
+                        : 'text-gray-600 hover:bg-gray-50'
+                    }`}
+                  >
+                    <FileText className="h-3 w-3" />
+                    Payroll Database
+                  </button>
+                  <button
                     onClick={() => setActiveMenuItem('employee-running-status')}
                     className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
                       activeMenuItem === 'employee-running-status' 

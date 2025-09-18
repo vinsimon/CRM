@@ -1346,6 +1346,17 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     return branches;
   };
 
+  // Get filtered HRIS employees for new employee modal
+  const filteredHRISEmployees = employees.filter(emp => {
+    if (!searchEmployeeQuery.trim()) return false;
+    const query = searchEmployeeQuery.toLowerCase();
+    return (
+      emp.full_name?.toLowerCase().includes(query) ||
+      emp.employee_id?.toLowerCase().includes(query) ||
+      emp.email?.toLowerCase().includes(query)
+    );
+  });
+
   // Helper function to format timestamp from backend
   const formatTimestampFromBackend = (timestamp) => {
     let timeStr;

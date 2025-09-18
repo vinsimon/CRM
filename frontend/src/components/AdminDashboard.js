@@ -423,6 +423,13 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     fetchPayrollStats();
   }, [user.is_super_admin]);
 
+  // Effect to recalculate deductions when toggles change
+  useEffect(() => {
+    if (payrollEmployeeData && selectedPayslipEmployee) {
+      recalculateDeductions();
+    }
+  }, [payslipDeductions]);
+
   const recalculateDeductions = () => {
     if (!payrollEmployeeData) return;
 

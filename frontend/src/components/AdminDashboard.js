@@ -951,13 +951,49 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     console.log(`- Late minutes: ${totalMinutesLate}`);
     console.log(`- Undertime minutes: ${totalMinutesUndertime}`);
 
+    // Calculate total gross pay based on employee filter and daily rate
+    let totalGrossPay = 0;
+    let employeeDailyRate = 0;
+    
+    if (payrollAttendanceFilters.name.trim()) {
+      // Find the specific employee from the filter
+      const filteredEmployee = payrollEmployees.find(emp => 
+        emp.full_name?.toLowerCase().includes(payrollAttendanceFilters.name.toLowerCase()) ||
+        emp.employee_id?.toLowerCase().includes(payrollAttendanceFilters.name.toLowerCase())
+      );
+      
+      if (filteredEmployee) {
+        const basicSalary = parseFloat(filteredEmployee.salary) || 0;
+        employeeDailyRate = (basicSalary * 12) / 313; // Using 313 formula
+        
+        // Calculate employee's present days in the date range
+        const employeeId = filteredEmployee.employee_id;
+        const employeeDates = employeeAttendance[employeeId] || {};
+        const employeePresentDays = Object.keys(employeeDates).filter(date => employeeDates[date].present).length;
+        
+        // Calculate gross pay = (present days × daily rate) + allowances
+        const dailyPay = employeePresentDays * employeeDailyRate;
+        const allowances = Object.values(filteredEmployee.allowances || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+        totalGrossPay = dailyPay + allowances;
+        
+        console.log(`Gross pay calculation for ${filteredEmployee.full_name}:`);
+        console.log(`- Daily rate: ₱${employeeDailyRate.toFixed(2)}`);
+        console.log(`- Present days: ${employeePresentDays}`);
+        console.log(`- Daily pay: ₱${dailyPay.toFixed(2)}`);
+        console.log(`- Allowances: ₱${allowances.toFixed(2)}`);
+        console.log(`- Total gross pay: ₱${totalGrossPay.toFixed(2)}`);
+      }
+    }
+
     setPayrollAttendanceAnalytics({
       total_employees: payrollEmployees.length,
       days_present: totalDaysPresent,
       days_absent: totalDaysAbsent,
       total_minutes_late: totalMinutesLate,
       total_minutes_undertime: totalMinutesUndertime,
-      working_days: workingDays
+      working_days: workingDays,
+      total_gross_pay: totalGrossPay,
+      daily_rate: employeeDailyRate
     });
   };
 

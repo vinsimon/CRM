@@ -3391,6 +3391,13 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
           <h2 className="text-2xl font-bold text-gray-900">Employee Management</h2>
           <p className="text-gray-600">Manage payroll employees and their details</p>
         </div>
+        <Button 
+          onClick={() => setIsNewEmployeeModalOpen(true)}
+          className="bg-indigo-600 hover:bg-indigo-700"
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          New Employee
+        </Button>
       </div>
 
       <Card className="glass shadow-lg border-0">

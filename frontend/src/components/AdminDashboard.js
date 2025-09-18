@@ -357,7 +357,9 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     days_absent: 0,
     total_minutes_late: 0,
     total_minutes_undertime: 0,
-    working_days: 0
+    working_days: 0,
+    total_gross_pay: 0,
+    daily_rate: 0
   });
   const [isLoadingPayrollAttendance, setIsLoadingPayrollAttendance] = useState(false);
   const [isPayslipModalOpen, setIsPayslipModalOpen] = useState(false);

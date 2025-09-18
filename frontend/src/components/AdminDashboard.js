@@ -432,6 +432,83 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
     }
   }, [payslipDeductions]);
 
+  // SSS Bracket Calculation Function
+  const calculateSSSDeduction = (grossSalary) => {
+    const brackets = [
+      { min: 0, max: 4249.99, deduction: 180.00 },
+      { min: 4250, max: 4749.99, deduction: 202.50 },
+      { min: 4750, max: 5249.99, deduction: 225.00 },
+      { min: 5250, max: 5749.99, deduction: 247.50 },
+      { min: 5750, max: 6249.99, deduction: 270.00 },
+      { min: 6250, max: 6749.99, deduction: 292.50 },
+      { min: 6750, max: 7249.99, deduction: 315.00 },
+      { min: 7250, max: 7749.99, deduction: 337.50 },
+      { min: 7750, max: 8249.99, deduction: 360.00 },
+      { min: 8250, max: 8749.99, deduction: 382.50 },
+      { min: 8750, max: 9249.99, deduction: 405.00 },
+      { min: 9250, max: 9749.99, deduction: 427.50 },
+      { min: 9750, max: 10249.99, deduction: 450.00 },
+      { min: 10250, max: 10749.99, deduction: 472.50 },
+      { min: 10750, max: 11249.99, deduction: 495.00 },
+      { min: 11250, max: 11749.99, deduction: 517.50 },
+      { min: 11750, max: 12249.99, deduction: 540.00 },
+      { min: 12250, max: 12749.99, deduction: 562.50 },
+      { min: 12750, max: 13249.99, deduction: 585.00 },
+      { min: 13250, max: 13749.99, deduction: 607.50 },
+      { min: 13750, max: 14249.99, deduction: 630.00 },
+      { min: 14250, max: 14749.99, deduction: 652.50 },
+      { min: 14750, max: 15249.99, deduction: 675.00 },
+      { min: 15250, max: 15749.99, deduction: 697.50 },
+      { min: 15750, max: 16249.99, deduction: 720.00 },
+      { min: 16250, max: 16749.99, deduction: 742.50 },
+      { min: 16750, max: 17249.99, deduction: 765.00 },
+      { min: 17250, max: 17749.99, deduction: 787.50 },
+      { min: 17750, max: 18249.99, deduction: 810.00 },
+      { min: 18250, max: 18749.99, deduction: 832.50 },
+      { min: 18750, max: 19249.99, deduction: 855.00 },
+      { min: 19250, max: 19749.99, deduction: 877.50 },
+      { min: 19750, max: 20249.99, deduction: 900.00 },
+      { min: 20250, max: 20749.99, deduction: 922.50 },
+      { min: 20750, max: 21249.99, deduction: 945.00 },
+      { min: 21250, max: 21749.99, deduction: 967.50 },
+      { min: 21750, max: 22249.99, deduction: 990.00 },
+      { min: 22250, max: 22749.99, deduction: 1012.50 },
+      { min: 22750, max: 23249.99, deduction: 1035.00 },
+      { min: 23250, max: 23749.99, deduction: 1057.50 },
+      { min: 23750, max: 24249.99, deduction: 1080.00 },
+      { min: 24250, max: 24749.99, deduction: 1102.50 },
+      { min: 24750, max: 25249.99, deduction: 1125.00 },
+      { min: 25250, max: 25749.99, deduction: 1147.50 },
+      { min: 25750, max: 26249.99, deduction: 1170.00 },
+      { min: 26250, max: 26749.99, deduction: 1192.50 },
+      { min: 26750, max: 27249.99, deduction: 1215.00 },
+      { min: 27250, max: 27749.99, deduction: 1237.50 },
+      { min: 27750, max: 28249.99, deduction: 1260.00 },
+      { min: 28250, max: 28749.99, deduction: 1282.50 },
+      { min: 28750, max: 29249.99, deduction: 1305.00 },
+      { min: 29250, max: 29749.99, deduction: 1327.50 },
+      { min: 29750, max: 30249.99, deduction: 1350.00 },
+      { min: 30250, max: 30749.99, deduction: 1372.50 },
+      { min: 30750, max: 31249.99, deduction: 1395.00 },
+      { min: 31250, max: 31749.99, deduction: 1417.50 },
+      { min: 31750, max: 32249.99, deduction: 1440.00 },
+      { min: 32250, max: 32749.99, deduction: 1462.50 },
+      { min: 32750, max: 33249.99, deduction: 1485.00 },
+      { min: 33250, max: 33749.99, deduction: 1507.50 },
+      { min: 33750, max: 34249.99, deduction: 1530.00 },
+      { min: 34250, max: 34749.99, deduction: 1552.50 },
+      { min: 34750, max: 35249.99, deduction: 1575.00 },
+      { min: 35250, max: Infinity, deduction: 1597.50 }
+    ];
+
+    for (let bracket of brackets) {
+      if (grossSalary >= bracket.min && grossSalary <= bracket.max) {
+        return bracket.deduction;
+      }
+    }
+    return 0;
+  };
+
   const recalculateDeductions = () => {
     if (!payrollEmployeeData) return;
 

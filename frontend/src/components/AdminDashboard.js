@@ -3563,7 +3563,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-xs font-medium text-blue-700">Daily Rate</p>
-                        <p className="text-lg font-bold text-blue-900">₱{payrollAttendanceAnalytics.daily_rate.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 0})}</p>
+                        <p className="text-lg font-bold text-blue-900">₱{payrollAttendanceAnalytics.daily_rate.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</p>
                         <p className="text-xs text-blue-600">313 formula</p>
                       </div>
                       <Users className="h-6 w-6 text-blue-600" />
@@ -3576,8 +3576,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-xs font-medium text-emerald-700">Total Gross</p>
-                        <p className="text-lg font-bold text-emerald-900">₱{payrollAttendanceAnalytics.total_gross_pay.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 0})}</p>
-                        <p className="text-xs text-emerald-600">Period total</p>
+                        <p className="text-lg font-bold text-emerald-900">₱{payrollAttendanceAnalytics.total_gross_pay.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</p>
+                        <p className="text-xs text-emerald-600">Daily rate × Present days</p>
                       </div>
                       <FileText className="h-6 w-6 text-emerald-600" />
                     </div>

@@ -5203,7 +5203,7 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
             </DialogTitle>
           </DialogHeader>
           
-          {payrollAttendanceFilters.name ? (
+          {payrollAttendanceFilters.name && selectedPayslipEmployee ? (
             <div className="space-y-6">
               {/* Employee Details Header */}
               <div className="bg-indigo-50 p-6 rounded-lg border border-indigo-200">
@@ -5211,22 +5211,165 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                   <div>
                     <h3 className="font-bold text-indigo-800 text-lg mb-2">Employee Information</h3>
                     <div className="space-y-1 text-sm">
-                      <p><span className="font-medium text-indigo-700">Name:</span> {payrollAttendanceFilters.name}</p>
-                      <p><span className="font-medium text-indigo-700">ID#:</span> {payrollAttendanceFilters.name}</p>
-                      <p><span className="font-medium text-indigo-700">Branch:</span> {payrollAttendanceFilters.branch !== 'all' ? payrollAttendanceFilters.branch : 'All Branches'}</p>
+                      <p><span className="font-medium text-indigo-700">Name:</span> {selectedPayslipEmployee.full_name}</p>
+                      <p><span className="font-medium text-indigo-700">ID#:</span> {selectedPayslipEmployee.employee_id}</p>
+                      <p><span className="font-medium text-indigo-700">Branch:</span> {selectedPayslipEmployee.branch}</p>
                       <p><span className="font-medium text-indigo-700">Period:</span> {payrollAttendanceFilters.start_date} to {payrollAttendanceFilters.end_date}</p>
                     </div>
                   </div>
                   <div>
                     <h3 className="font-bold text-indigo-800 text-lg mb-2">Salary Package</h3>
                     <div className="space-y-1 text-sm">
-                      <p><span className="font-medium text-indigo-700">Basic Salary:</span> ₱25,000.00</p>
-                      <p><span className="font-medium text-indigo-700">Daily Rate:</span> ₱961.54</p>
-                      <p><span className="font-medium text-indigo-700">Hourly Rate:</span> ₱120.19</p>
+                      <p><span className="font-medium text-indigo-700">Basic Salary:</span> ₱{calculatedPayslip.basicSalary.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</p>
+                      <p><span className="font-medium text-indigo-700">Daily Rate:</span> ₱{calculatedPayslip.dailyRate.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</p>
+                      <p><span className="font-medium text-indigo-700">Hourly Rate:</span> ₱{calculatedPayslip.hourlyRate.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</p>
                     </div>
                   </div>
                 </div>
               </div>
+
+              {/* Deduction Toggles */}
+              <Card className="bg-gray-50 border-gray-200">
+                <CardHeader>
+                  <CardTitle className="text-gray-800">Deduction Settings</CardTitle>
+                  <p className="text-sm text-gray-600">Enable or disable specific deductions for this payslip</p>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {/* SSS Toggle */}
+                    <div className="flex items-center space-x-3">
+                      <div className="relative">
+                        <input
+                          type="checkbox"
+                          id="payslip-sss"
+                          checked={payslipDeductions.sss}
+                          onChange={(e) => {
+                            setPayslipDeductions({...payslipDeductions, sss: e.target.checked});
+                            setTimeout(recalculateDeductions, 100);
+                          }}
+                          className="sr-only"
+                        />
+                        <label
+                          htmlFor="payslip-sss"
+                          className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
+                            payslipDeductions.sss 
+                              ? 'border-blue-500 bg-blue-500' 
+                              : 'border-gray-300 bg-white hover:border-blue-400'
+                          }`}
+                        >
+                          {payslipDeductions.sss && (
+                            <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                            </svg>
+                          )}
+                        </label>
+                      </div>
+                      <Label htmlFor="payslip-sss" className="cursor-pointer text-sm">SSS</Label>
+                    </div>
+
+                    {/* PhilHealth Toggle */}
+                    <div className="flex items-center space-x-3">
+                      <div className="relative">
+                        <input
+                          type="checkbox"
+                          id="payslip-phic"
+                          checked={payslipDeductions.phic}
+                          onChange={(e) => {
+                            setPayslipDeductions({...payslipDeductions, phic: e.target.checked});
+                            setTimeout(recalculateDeductions, 100);
+                          }}
+                          className="sr-only"
+                        />
+                        <label
+                          htmlFor="payslip-phic"
+                          className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
+                            payslipDeductions.phic 
+                              ? 'border-green-500 bg-green-500' 
+                              : 'border-gray-300 bg-white hover:border-green-400'
+                          }`}
+                        >
+                          {payslipDeductions.phic && (
+                            <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                            </svg>
+                          )}
+                        </label>
+                      </div>
+                      <Label htmlFor="payslip-phic" className="cursor-pointer text-sm">PhilHealth</Label>
+                    </div>
+
+                    {/* HDMF Toggle */}
+                    <div className="flex items-center space-x-3">
+                      <div className="relative">
+                        <input
+                          type="checkbox"
+                          id="payslip-hdmf"
+                          checked={payslipDeductions.hdmf}
+                          onChange={(e) => {
+                            setPayslipDeductions({...payslipDeductions, hdmf: e.target.checked});
+                            setTimeout(recalculateDeductions, 100);
+                          }}
+                          className="sr-only"
+                        />
+                        <label
+                          htmlFor="payslip-hdmf"
+                          className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
+                            payslipDeductions.hdmf 
+                              ? 'border-purple-500 bg-purple-500' 
+                              : 'border-gray-300 bg-white hover:border-purple-400'
+                          }`}
+                        >
+                          {payslipDeductions.hdmf && (
+                            <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                            </svg>
+                          )}
+                        </label>
+                      </div>
+                      <Label htmlFor="payslip-hdmf" className="cursor-pointer text-sm">HDMF (Pag-IBIG)</Label>
+                    </div>
+
+                    {/* Tax Toggle */}
+                    <div className="flex items-center space-x-3">
+                      <div className="relative">
+                        <input
+                          type="checkbox"
+                          id="payslip-tax"
+                          checked={payslipDeductions.tax}
+                          disabled={payrollEmployeeData?.is_minimum_wage}
+                          onChange={(e) => {
+                            setPayslipDeductions({...payslipDeductions, tax: e.target.checked});
+                            setTimeout(recalculateDeductions, 100);
+                          }}
+                          className="sr-only"
+                        />
+                        <label
+                          htmlFor="payslip-tax"
+                          className={`flex items-center justify-center w-6 h-6 rounded-full border-2 cursor-pointer transition-all duration-200 ${
+                            payrollEmployeeData?.is_minimum_wage 
+                              ? 'border-gray-300 bg-gray-100 cursor-not-allowed' 
+                              : payslipDeductions.tax 
+                                ? 'border-orange-500 bg-orange-500' 
+                                : 'border-gray-300 bg-white hover:border-orange-400'
+                          }`}
+                        >
+                          {payslipDeductions.tax && !payrollEmployeeData?.is_minimum_wage && (
+                            <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                            </svg>
+                          )}
+                        </label>
+                      </div>
+                      <Label 
+                        htmlFor="payslip-tax" 
+                        className={`cursor-pointer text-sm ${payrollEmployeeData?.is_minimum_wage ? 'text-gray-400' : ''}`}
+                      >
+                        Tax {payrollEmployeeData?.is_minimum_wage && '(Minimum Wage)'}
+                      </Label>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
 
               {/* Payslip Content */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -5239,23 +5382,23 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                     <div className="space-y-3">
                       <div className="flex justify-between items-center py-2 border-b border-gray-100">
                         <span className="text-gray-700">MF Allowance</span>
-                        <span className="font-medium text-green-600">₱2,000.00</span>
+                        <span className="font-medium text-green-600">₱{calculatedPayslip.allowances.mf.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                       </div>
                       <div className="flex justify-between items-center py-2 border-b border-gray-100">
                         <span className="text-gray-700">Gas Allowance</span>
-                        <span className="font-medium text-green-600">₱1,500.00</span>
+                        <span className="font-medium text-green-600">₱{calculatedPayslip.allowances.gas_allowance.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                       </div>
                       <div className="flex justify-between items-center py-2 border-b border-gray-100">
                         <span className="text-gray-700">Load Allowance</span>
-                        <span className="font-medium text-green-600">₱500.00</span>
+                        <span className="font-medium text-green-600">₱{calculatedPayslip.allowances.load_allowance.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                       </div>
                       <div className="flex justify-between items-center py-2 border-b border-gray-100">
                         <span className="text-gray-700">Housing Allowance</span>
-                        <span className="font-medium text-green-600">₱3,000.00</span>
+                        <span className="font-medium text-green-600">₱{calculatedPayslip.allowances.housing_allowance.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                       </div>
                       <div className="flex justify-between items-center py-2 font-bold text-green-700 border-t-2 border-green-200 mt-3">
                         <span>Total Additional Income</span>
-                        <span>₱7,000.00</span>
+                        <span>₱{Object.values(calculatedPayslip.allowances).reduce((sum, val) => sum + val, 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                       </div>
                     </div>
                   </CardContent>
@@ -5268,33 +5411,41 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
-                      <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                        <span className="text-gray-700">SSS Contribution</span>
-                        <span className="font-medium text-red-600">₱1,125.00</span>
-                      </div>
-                      <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                        <span className="text-gray-700">PhilHealth</span>
-                        <span className="font-medium text-red-600">₱1,250.00</span>
-                      </div>
-                      <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                        <span className="text-gray-700">HDMF (Pag-IBIG)</span>
-                        <span className="font-medium text-red-600">₱100.00</span>
-                      </div>
-                      <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                        <span className="text-gray-700">Withholding Tax</span>
-                        <span className="font-medium text-red-600">₱2,500.00</span>
-                      </div>
+                      {payslipDeductions.sss && (
+                        <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                          <span className="text-gray-700">SSS Contribution</span>
+                          <span className="font-medium text-red-600">₱{calculatedPayslip.deductions.sss.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+                      )}
+                      {payslipDeductions.phic && (
+                        <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                          <span className="text-gray-700">PhilHealth</span>
+                          <span className="font-medium text-red-600">₱{calculatedPayslip.deductions.phic.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+                      )}
+                      {payslipDeductions.hdmf && (
+                        <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                          <span className="text-gray-700">HDMF (Pag-IBIG)</span>
+                          <span className="font-medium text-red-600">₱{calculatedPayslip.deductions.hdmf.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+                      )}
+                      {payslipDeductions.tax && (
+                        <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                          <span className="text-gray-700">Withholding Tax</span>
+                          <span className="font-medium text-red-600">₱{calculatedPayslip.deductions.tax.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+                      )}
                       <div className="flex justify-between items-center py-2 border-b border-gray-100">
                         <span className="text-gray-700">Late Deduction</span>
-                        <span className="font-medium text-red-600">₱{Math.round(payrollAttendanceAnalytics.total_minutes_late * 5.77)}.00</span>
+                        <span className="font-medium text-red-600">₱{calculatedPayslip.deductions.late.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                       </div>
                       <div className="flex justify-between items-center py-2 border-b border-gray-100">
                         <span className="text-gray-700">Undertime Deduction</span>
-                        <span className="font-medium text-red-600">₱{Math.round(payrollAttendanceAnalytics.total_minutes_undertime * 5.77)}.00</span>
+                        <span className="font-medium text-red-600">₱{calculatedPayslip.deductions.undertime.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                       </div>
                       <div className="flex justify-between items-center py-2 font-bold text-red-700 border-t-2 border-red-200 mt-3">
                         <span>Total Deductions</span>
-                        <span>₱{4975 + Math.round(payrollAttendanceAnalytics.total_minutes_late * 5.77) + Math.round(payrollAttendanceAnalytics.total_minutes_undertime * 5.77)}.00</span>
+                        <span>₱{calculatedPayslip.totalDeductions.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                       </div>
                     </div>
                   </CardContent>
@@ -5307,16 +5458,16 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                   <div className="space-y-4">
                     <div className="flex justify-between items-center text-lg">
                       <span className="font-semibold text-blue-800">Gross Pay:</span>
-                      <span className="font-bold text-blue-900">₱32,000.00</span>
+                      <span className="font-bold text-blue-900">₱{calculatedPayslip.grossPay.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
                     <div className="flex justify-between items-center text-lg">
                       <span className="font-semibold text-blue-800">Total Deductions:</span>
-                      <span className="font-bold text-red-700">₱{4975 + Math.round(payrollAttendanceAnalytics.total_minutes_late * 5.77) + Math.round(payrollAttendanceAnalytics.total_minutes_undertime * 5.77)}.00</span>
+                      <span className="font-bold text-red-700">₱{calculatedPayslip.totalDeductions.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
                     <hr className="border-blue-300" />
                     <div className="flex justify-between items-center text-xl">
                       <span className="font-bold text-blue-800">Net Pay:</span>
-                      <span className="font-bold text-green-700">₱{32000 - 4975 - Math.round(payrollAttendanceAnalytics.total_minutes_late * 5.77) - Math.round(payrollAttendanceAnalytics.total_minutes_undertime * 5.77)}.00</span>
+                      <span className="font-bold text-green-700">₱{calculatedPayslip.netPay.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -5334,16 +5485,8 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                 <Button 
                   variant="outline"
                   onClick={() => {
-                    // PDF download functionality
-                    const element = document.querySelector('[data-payslip-content]');
-                    if (element) {
-                      html2canvas(element).then(canvas => {
-                        const pdf = new jsPDF();
-                        const imgData = canvas.toDataURL('image/png');
-                        pdf.addImage(imgData, 'PNG', 10, 10, 190, 250);
-                        pdf.save(`payslip-${payrollAttendanceFilters.name}-${payrollAttendanceFilters.start_date}.pdf`);
-                      });
-                    }
+                    // PDF download functionality would go here
+                    toast.success('PDF download functionality not implemented yet');
                   }}
                 >
                   <Download className="h-4 w-4 mr-2" />

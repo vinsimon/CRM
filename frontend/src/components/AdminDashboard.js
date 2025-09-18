@@ -4503,17 +4503,6 @@ const AdminDashboard = ({ user, onLogout, axiosInstance }) => {
                     Dashboard
                   </button>
                   <button
-                    onClick={() => setActiveMenuItem('new-employee')}
-                    className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
-                      activeMenuItem === 'new-employee' 
-                        ? 'bg-indigo-50 text-indigo-600 border-l-2 border-indigo-400' 
-                        : 'text-gray-600 hover:bg-gray-50'
-                    }`}
-                  >
-                    <Plus className="h-3 w-3" />
-                    New Employee
-                  </button>
-                  <button
                     onClick={() => setActiveMenuItem('employee-management')}
                     className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors ${
                       activeMenuItem === 'employee-management' 
